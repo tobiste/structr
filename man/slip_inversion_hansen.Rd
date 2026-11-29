@@ -192,6 +192,8 @@ independent of adopted hypothesis. Journal of Structural Geology, 51, 3–13.
 \doi{10.1016/j.jsg.2013.03.014}
 }
 \seealso{
+\code{\link[=vorticity_hansen]{vorticity_hansen()}}
+
 Other stress-inversion:
 \code{\link[=Fault_PT]{Fault_PT()}},
 \code{\link[=slip_inversion]{slip_inversion()}},

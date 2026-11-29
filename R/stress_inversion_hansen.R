@@ -105,6 +105,7 @@
 #'
 #' @family stress-inversion
 #' @family hansen
+#' @seealso [vorticity_hansen()]
 #'
 #' @examples
 #' # Osmundsen et al. 2010 dataset
@@ -507,4 +508,40 @@ slip_inversion_hansen_boot <- function(
       res
     }
   }
+}
+
+#' Convert Hansen's vorticity parameter to the kinematic vorticity number.
+#'
+#' @param omega numeric. Hansen's vorticity magnitude
+#' @param phi numeric. Finite strain geometry parameter (see details)
+#' @param X,Y,Z numeric. Finite stretching axes.
+#' 
+#' @returns numeric. The kinematic vorticity number
+#'
+#' @details The kinematic vorticity number \eqn{W_k} can be derived from Hansen's 
+#' vorticity magnitude parameter \eqn{\omega} via
+#' \deqn{
+#' W_k = \frac{|\omega|}{
+#' \sqrt{2} \sqrt{1 + \varphi^2 - (1 + \varphi)^2 / 3}}
+#' } 
+#' where \eqn{\varphi = \frac{\ln(Y/Z)}{\ln(X/Z)}} is the finite strain geometry
+#' with the finite stretching axes \eqn{X \ge Y \ge Z}.
+#' 
+#' Without quantitative markers you can only classify \eqn{\varphi} qualitatively. 
+#' L-tectonites point to \eqn{\varphi \to 0}, S-tectonites to \eqn{\varphi \to 1}, 
+#' and L–S tectonites to \eqn{\varphi \approx 0.5}. 
+#' In the latter case, the equation reduces to 
+#' \eqn{W_k = |\omega|}.
+#' 
+#' @export
+#' 
+#' @seealso [slip_inversion_hansen()]
+#' 
+#' 
+#' @examples
+#' vorticity_hansen(0.87, phi = c(1, 0.5, 0))
+vorticity_hansen <- function(omega, phi = log(Y/Z) / log(X/Z), X = NULL, Y = NULL, Z = NULL){
+  abs(omega) / (
+    sqrt(2) * sqrt((1 + phi^2 - (1-phi)^2)/2)
+  )
 }
