@@ -124,6 +124,8 @@ Geology, 51, 3–13.
 
 ## See also
 
+[`vorticity_hansen()`](https://tobiste.github.io/structr/reference/vorticity_hansen.md)
+
 Other stress-inversion:
 [`Fault_PT()`](https://tobiste.github.io/structr/reference/Fault_PT.md),
 [`slip_inversion()`](https://tobiste.github.io/structr/reference/slip_inversion.md),

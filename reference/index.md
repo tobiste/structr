@@ -689,6 +689,10 @@
   [`instantaneous_stretching_axes()`](https://tobiste.github.io/structr/reference/vorticity.md)
   : Flow Apophyses, Vorticity, and Instantaneous Stretching Axes
 
+- [`vorticity_hansen()`](https://tobiste.github.io/structr/reference/vorticity_hansen.md)
+  : Convert Hansen's vorticity parameter to the kinematic vorticity
+  number.
+
 - [`watson_inference()`](https://tobiste.github.io/structr/reference/watson-inference.md)
   : One-sample inference about the mean of the Watson distribution.
 
