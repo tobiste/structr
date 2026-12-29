@@ -23,12 +23,16 @@ where the rows are the observations and the columns are the coordinates.}
 Inertia Tensor
 }
 \details{
-\deqn{D = n - (x_i, y_i, z_i) (x_i, y_i, z_i)^T}
+\deqn{\mathbf{I} = n - (x_i, y_i, z_i) \mathbf{T} (x_i, y_i, z_i)^{\mathsf{T}}}
 }
 \examples{
 set.seed(20250411)
 x <- rfb(100, mu = Line(120, 50), k = 1, A = diag(c(10, 0, 0)))
 inertia_tensor(x)
+}
+\references{
+Fisher, N. I., Lewis, T., & Embleton, B. J. J. (1987).
+Statistical Analysis of Spherical Data. Cambridge: Cambridge University Press.
 }
 \seealso{
 \code{\link[=ortensor]{ortensor()}}

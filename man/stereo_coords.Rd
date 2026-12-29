@@ -2,7 +2,7 @@
 % Please edit documentation in R/stereonet_base.R
 \name{stereo_coords}
 \alias{stereo_coords}
-\title{Stereographic and Equal-Area Projection}
+\title{Projections of Spherical Data}
 \usage{
 stereo_coords(az, inc, upper.hem = NULL, earea = NULL, radius = 1, fix = TRUE)
 }
@@ -13,8 +13,8 @@ stereo_coords(az, inc, upper.hem = NULL, earea = NULL, radius = 1, fix = TRUE)
 hemisphere (\code{TRUE}) or lower hemisphere (\code{FALSE}). Defaults to
 \code{getOption("structr.upper.hem")}.}
 
-\item{earea}{logical. Projection, either \code{TRUE} for Lambert equal-area
-projection, or \code{FALSE} for meridional stereographic projection.
+\item{earea}{logical. Projection, either \code{TRUE} for equal-area (Lambert of Schmidt)
+projection, or \code{FALSE} for equal-angle (Wulff or stereographic) projection.
 Defaults to \code{getOption("structr.earea")}.}
 
 \item{radius}{numeric. Radius of circle. Defaults to \code{getOption("structr.radius")}.}
@@ -25,11 +25,52 @@ Defaults to \code{getOption("structr.earea")}.}
 two-column vector with the transformed coordinates
 }
 \description{
-Transformation of spherical coordinates into the stereographic or equal-area projection
+Transformation of spherical coordinates into the equal-angle (Wulff or "stereographic")
+or equal-area (Lambert of Schmidt) projection
+}
+\details{
+In the equations below, \eqn{\theta} is the angle between the vector and the
+centre of the net, i.e. \eqn{\theta = 90^\circ - \mathrm{inc}}{theta = 90 - inc}
+for the lower hemisphere, \eqn{\phi} is the azimuth measured clockwise from
+north, and \eqn{r} is the radius of the net (\code{radius}). A point with the polar
+coordinates \eqn{(\rho, \psi)}{(rho, psi)} is plotted at
+\deqn{x = \rho \sin{\psi}, \quad y = \rho \cos{\psi}}{x = rho sin(psi), y = rho cos(psi)}
+\subsection{Wulff, or "stereographic", projection}{
+
+\strong{Definition} \eqn{\rho = r \tan{\frac{\theta}{2}}}{rho = r tan(theta/2)},
+\eqn{\psi = \phi}{psi = phi}, \eqn{0 \le \rho \le r}{0 <= rho <= r}, and
+\eqn{0 \le \psi < 2\pi}{0 <= psi < 2 pi}.
+
+\strong{Properties} This is an equal-angle projection: great and small circles project as circular
+arcs, hence, for example, a contour plot of a unimodal data set which exhibits
+circular contours following projection onto a Wulff net indicates that the data
+are isotropic about their preferred direction.
+}
+
+\subsection{Lambert, or Schmidt, projection}{
+
+\strong{Definition} \eqn{\rho = r \sqrt{2} \sin{\frac{\theta}{2}}}{rho = r sqrt(2) sin(theta/2)},
+\eqn{\psi = \phi}{psi = phi}, \eqn{0 \le \rho \le r}{0 <= rho <= r}, and
+\eqn{0 \le \psi < 2\pi}{0 <= psi < 2 pi}.
+
+\strong{Properties} This is an equal-area projection: equal areas on the surface of the sphere map
+to equal areas on the plane of projection. Hence, densities of points are
+preserved, an important consideration when using contoured densities.
+
+Note that Fisher et al. (1987) define this projection as
+\eqn{\rho = 2 \sin{\frac{\theta}{2}}}{rho = 2 sin(theta/2)} with
+\eqn{0 \le \rho \le \sqrt{2}}{0 <= rho <= sqrt(2)}, which corresponds to
+\eqn{r = \sqrt{2}}{r = sqrt(2)}. Here, the projection is scaled so that both
+nets have the same radius.
+}
 }
 \examples{
 stereo_coords(90, 10)
 stereo_coords(90, 10, earea = TRUE, upper.hem = TRUE)
+}
+\references{
+Fisher, N. I., Lewis, T., & Embleton, B. J. J. (1987). \emph{Statistical Analysis
+of Spherical Data}. Cambridge University Press.
 }
 \seealso{
 \link{structr-options}

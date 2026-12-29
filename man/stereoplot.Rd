@@ -2,7 +2,7 @@
 % Please edit documentation in R/stereonet_base.R
 \name{stereoplot}
 \alias{stereoplot}
-\title{Stereographic and Equal Area Projection}
+\title{Meridional Projections}
 \usage{
 stereoplot(
   earea = NULL,
@@ -24,8 +24,8 @@ stereoplot(
 )
 }
 \arguments{
-\item{earea}{logical. Projection, either \code{TRUE} for Lambert equal-area
-projection, or \code{FALSE} for meridional stereographic projection.
+\item{earea}{logical. Projection, either \code{TRUE} for equal-area (Lambert of Schmidt)
+projection, or \code{FALSE} for equal-angle (Wulff or stereographic) projection.
 Defaults to \code{getOption("structr.earea")}.}
 
 \item{guides}{logical. Whether guides of the projection grid should be added
@@ -63,11 +63,11 @@ Defaults to \code{getOption("structr.ticks")}.}
 
 \item{center}{object of class \code{"Vec3"}, \code{"Line"}, \code{"Ray"}, or \code{"Plane"}
 specifying the center of the projection grid. If \code{NULL} (the default), the center
-is at the origin of the plot. Overwrites \code{guides}.}
+is at the origin of the plot (i.e. meridonal). Overwrites \code{guides}.}
 }
 \description{
-Initialize the plot for equal-angle stereographic projections (Wulff) or Lambert
-equal-area projections (Schmidt).
+Initialize the plot for meridional equal-angle projections (Wulff or "stereographic")
+or equal-area (Schmidt or Lambert) projections.
 }
 \examples{
 stereoplot(guides = TRUE)

@@ -17,7 +17,7 @@ rows are the observations and the columns are the coordinates, or an \code{"orte
 Vector in coordinate system of \code{x}
 }
 \description{
-Eigenvector with largest eigenvalue of the orientation tensor
+Eigenvector with largest eigenvalue of the orientation tensor. Also called \emph{principal axis}
 }
 \examples{
 projected_mean(example_lines, w = runif(nrow(example_lines)))

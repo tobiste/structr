@@ -4,7 +4,7 @@
 \alias{ot_eigen}
 \alias{ot_eigen.spherical}
 \alias{ot_eigen.ortensor}
-\title{Eigenvalues and Eigenvectors of a Set of Vectors}
+\title{Eigenvalues and Eigenvectors of a Set of Vectors or Axes}
 \usage{
 ot_eigen(x, scaled = FALSE, ...)
 
@@ -30,7 +30,7 @@ list containing
 }
 }
 \description{
-Decomposition of Orientation Tensor Eigenvectors \eqn{\nu} and Eigenvalues \eqn{\lambda}
+Decomposition of Orientation Tensor into Eigenvectors \eqn{\nu} and Eigenvalues \eqn{\lambda}
 }
 \examples{
 set.seed(20250411)

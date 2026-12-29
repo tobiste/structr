@@ -18,8 +18,8 @@ stereoplot_guides(
 \arguments{
 \item{d}{angle spacing between grid lines of the projection}
 
-\item{earea}{logical. Projection, either \code{TRUE} for Lambert equal-area
-projection, or \code{FALSE} for meridional stereographic projection.
+\item{earea}{logical. Projection, either \code{TRUE} for equal-area (Lambert of Schmidt)
+projection, or \code{FALSE} for equal-angle (Wulff or stereographic) projection.
 Defaults to \code{getOption("structr.earea")}.}
 
 \item{radius}{numeric. Radius of circle. Defaults to \code{getOption("structr.radius")}.}

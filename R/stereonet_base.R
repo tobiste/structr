@@ -27,32 +27,20 @@ rotz3 <- function(deg) {
 
 #' @keywords internal
 .fix_inc <- function(az, inc) {
-  tinc <- deg2rad(inc %% 360)
-  co <- cos(tinc)
-  si <- sin(tinc)
-  ang <- atan2d(si, co)
-  quad <- rep(1, length(inc))
-  quad[co >= 0 & si >= 0] <- 1
-  quad[co < 0 & si >= 0] <- 2
-  quad[co < 0 & si < 0] <- 3
-  quad[co >= 0 & si < 0] <- 4
-  tinc[quad == 1] <- ang[quad == 1]
-  tinc[quad == 2] <- 180 - ang[quad == 2]
-  tinc[quad == 3] <- 180 + ang[quad == 3]
-  tinc[quad == 4] <- -ang[quad == 4]
-  az[quad == 1] <- az[quad == 1]
-  az[quad == 2] <- 180 + az[quad == 2]
-  az[quad == 3] <- az[quad == 3]
-  az[quad == 4] <- 180 + az[quad == 4]
-  az <- az %% 360
-  inc <- tinc
-  return(cbind(az, inc))
+  theta <- deg2rad(inc %% 360)
+  si <- sin(theta)
+  co <- cos(theta)
+  cbind(
+    az = (az + 180 * (si * co < 0)) %% 360,
+    inc = atan2d(abs(si), abs(co))
+  )
 }
 
 
-#' Stereographic and Equal-Area Projection
+#' Projections of Spherical Data
 #'
-#' Transformation of spherical coordinates into the stereographic or equal-area projection
+#' Transformation of spherical coordinates into the equal-angle (Wulff or "stereographic") 
+#' or equal-area (Lambert of Schmidt) projection
 #'
 #' @param az,inc numeric vectors. Azimuth and Inclination in degrees.
 #' @param upper.hem logical. Whether the projection is shown for upper
@@ -62,6 +50,44 @@ rotz3 <- function(deg) {
 #' @inheritParams stereoplot
 #'
 #' @returns two-column vector with the transformed coordinates
+#' 
+#' @details
+#' In the equations below, \eqn{\theta} is the angle between the vector and the
+#' centre of the net, i.e. \eqn{\theta = 90^\circ - \mathrm{inc}}{theta = 90 - inc}
+#' for the lower hemisphere, \eqn{\phi} is the azimuth measured clockwise from
+#' north, and \eqn{r} is the radius of the net (`radius`). A point with the polar
+#' coordinates \eqn{(\rho, \psi)}{(rho, psi)} is plotted at
+#' \deqn{x = \rho \sin{\psi}, \quad y = \rho \cos{\psi}}{x = rho sin(psi), y = rho cos(psi)}
+#'
+#' ## Wulff, or "stereographic", projection
+#' **Definition** \eqn{\rho = r \tan{\frac{\theta}{2}}}{rho = r tan(theta/2)},
+#' \eqn{\psi = \phi}{psi = phi}, \eqn{0 \le \rho \le r}{0 <= rho <= r}, and
+#' \eqn{0 \le \psi < 2\pi}{0 <= psi < 2 pi}.
+#'
+#' **Properties** This is an equal-angle projection: great and small circles project as circular
+#' arcs, hence, for example, a contour plot of a unimodal data set which exhibits
+#' circular contours following projection onto a Wulff net indicates that the data
+#' are isotropic about their preferred direction.
+#'
+#' ## Lambert, or Schmidt, projection
+#' **Definition** \eqn{\rho = r \sqrt{2} \sin{\frac{\theta}{2}}}{rho = r sqrt(2) sin(theta/2)},
+#' \eqn{\psi = \phi}{psi = phi}, \eqn{0 \le \rho \le r}{0 <= rho <= r}, and
+#' \eqn{0 \le \psi < 2\pi}{0 <= psi < 2 pi}.
+#'
+#' **Properties** This is an equal-area projection: equal areas on the surface of the sphere map
+#' to equal areas on the plane of projection. Hence, densities of points are
+#' preserved, an important consideration when using contoured densities.
+#'
+#' Note that Fisher et al. (1987) define this projection as
+#' \eqn{\rho = 2 \sin{\frac{\theta}{2}}}{rho = 2 sin(theta/2)} with
+#' \eqn{0 \le \rho \le \sqrt{2}}{0 <= rho <= sqrt(2)}, which corresponds to
+#' \eqn{r = \sqrt{2}}{r = sqrt(2)}. Here, the projection is scaled so that both
+#' nets have the same radius.
+#'
+#' 
+#' @references
+#' Fisher, N. I., Lewis, T., & Embleton, B. J. J. (1987). *Statistical Analysis
+#' of Spherical Data*. Cambridge University Press.
 #'
 #' @seealso [structr-options]
 #'
@@ -73,30 +99,19 @@ rotz3 <- function(deg) {
 stereo_coords <- function(az, inc, upper.hem = NULL, earea = NULL, radius = 1, fix = TRUE) {
   earea <- earea %||% getOption("structr.earea")
   upper.hem <- upper.hem %||% getOption("structr.upper.hem")
-  r <- radius %||% getOption("structr.radius")
-
-  if (upper.hem) {
-    az <- az + 180
-  }
-
+  radius <- radius %||% getOption("structr.radius")
+  
+  if (upper.hem) az <- az + 180
+  
+  theta <- 90 - inc # angle from the centre of the net
   if (fix) {
-    B <- .fix_inc(az = az, inc = 90 - inc)
-    azi <- deg2rad(B[, 1])
-    inc <- deg2rad(B[, 2])
-  } else {
-    azi <- deg2rad(az)
-    inc <- deg2rad(90 - inc)
+    folded <- .fix_inc(az, theta)
+    az <- folded[, "az"]
+    theta <- folded[, "inc"]
   }
-
-
-  if (earea) {
-    tq <- sqrt(2) * sin(inc / 2)
-  } else {
-    tq <- tan(inc / 2)
-  }
-  pltx <- r * tq * sin(azi)
-  plty <- r * tq * cos(azi)
-  cbind(x = pltx, y = plty)
+  
+  projection <- if (earea) .schmidt_crds else .wulff_crds
+  projection(deg2rad(az), deg2rad(90 - theta), r = radius)
 }
 
 #' @keywords internal
@@ -303,15 +318,7 @@ stereo_smallcircle <- function(x, d = 90, col = par("col"), N = 1000, upper.hem 
       earea = earea, lty = lty, lwd = lwd, radius = radius, ...
     )
   } else if (nd > 1 & isFALSE(fill)) {
-    # stopifnot(nd == nx)
-
-    # for (par in list(pch, lwd, lty)) {
-    #   if (length(par) > 1 && length(par) != nx) {
-    #     warning("Graphical parameters with length > 1 will be recycled to match nrow(x)")
-    #     break
-    #   }
-    # }
-
+    
     col <- rep_len(col, nx)
     lwd <- rep_len(lwd, nx)
     lty <- rep_len(lty, nx)
@@ -489,34 +496,6 @@ close_primitive_arc <- function(X1, Y1, X2, Y2, r = 1, n = 64) {
   list(x = r * cos(a), y = r * sin(a))
 }
 
-# stereo_smallcircle_filled <- function(x, d,
-#                                        n = 512,
-#                                        col = "grey70", border = NA,
-#                                        ...,
-#                                        r = 1, upper.hem = NULL, earea = NULL){
-#   stopifnot(is.spherical(x))
-#
-#   earea <- earea %||% getOption("structr.earea")
-#   upper.hem <- upper.hem %||% getOption("structr.upper.hem")
-#   r <- r %||% getOption("structr.radius")
-#
-#   if (is.Vec3(x)) x <- Line(x)
-#   az <- x[, 1]
-#
-#   # invert here as the stereo_fill_cone_schmidt and stereo_fill_cone_wulff use upper.hem by default
-#   if (upper.hem) {
-#     az <- az + 180
-#   }
-#   xv2 <- Line(az, xv1[, 2]) |>
-#     Vec3() |>
-#     unclass()
-#
-#   if(earea) {
-#     stereo_fill_cone_schmidt(xv2, d, n = n, r = r, col = col, border = border, ...)
-#   } else {
-#   stereo_fill_cone_wulff(xv2, d, n = n, r = r, col = col, border = border, ...)
-#   }
-# }
 
 #' Great-circle Segment Between Two Vectors
 #'
@@ -557,7 +536,6 @@ stereo_segment <- function(x, y, upper.hem = NULL, earea = NULL, n = 100L, radiu
   
   stopifnot(nrow(x) == 1, nrow(y) == 1)
   vang <- angle(x, y)
-  #if (is.Vec3(x)) vang <- rad2deg(vang)
 
   if (vang <= 90) {
     n_part <- vang / 90
@@ -594,21 +572,9 @@ stereo_segment <- function(x, y, upper.hem = NULL, earea = NULL, n = 100L, radiu
 #' @keywords internal
 .draw_lines <- function(x, y, n = 100L, upper.hem, earea, radius = 1, ...) {
   t <- seq(0, 1, length.out = n)
-  D <- slerp(x, y, t) #|>
-  # Line() |>
-  # unclass()
+  D <- slerp(x, y, t) 
 
   stereo_lines(D, upper.hem, earea, radius, ...)
-
-  # Sc <- stereo_coords(D[, 1], D[, 2], upper.hem, earea)
-  #
-  # diss <- sqrt((Sc[1:(n - 1), "x"] - Sc[2:(n), "x"])^2 + (Sc[1:(n - 1), "y"] - Sc[2:(n), "y"])^2)
-  # ww <- which(diss > 0.9 * BALL.radius)
-  # if (length(ww) > 0) {
-  #   Sc[ww, "x"] <- NA
-  #   Sc[ww, "y"] <- NA
-  # }
-  # graphics::lines(Sc[, "x"], Sc[, "y"], ...)
 }
 
 #' Lines in a Stereoplot
@@ -671,13 +637,13 @@ stereoplot_frame <- function(n = 512L, radius = NULL, ...) {
 }
 
 
-#' Stereographic and Equal Area Projection
+#' Meridional Projections
 #'
-#' Initialize the plot for equal-angle stereographic projections (Wulff) or Lambert
-#' equal-area projections (Schmidt).
+#' Initialize the plot for meridional equal-angle projections (Wulff or "stereographic") 
+#' or equal-area (Schmidt or Lambert) projections.
 #'
-#' @param earea logical. Projection, either `TRUE` for Lambert equal-area
-#' projection, or `FALSE` for meridional stereographic projection.
+#' @param earea logical. Projection, either `TRUE` for equal-area (Lambert of Schmidt)
+#' projection, or `FALSE` for equal-angle (Wulff or stereographic) projection.
 #'  Defaults to `getOption("structr.earea")`.
 #' @param guides logical. Whether guides of the projection grid should be added
 #' to the plot. Defaults to `getOption("structr.guides")`.
@@ -701,7 +667,7 @@ stereoplot_frame <- function(n = 512L, radius = NULL, ...) {
 #' @param radius numeric. Radius of circle. Defaults to `getOption("structr.radius")`.
 #' @param center object of class `"Vec3"`, `"Line"`, `"Ray"`, or `"Plane"`
 #' specifying the center of the projection grid. If `NULL` (the default), the center
-#' is at the origin of the plot. Overwrites `guides`.
+#' is at the origin of the plot (i.e. meridonal). Overwrites `guides`.
 #'
 #' @family stereo-plot
 #' @seealso [structr-options]
@@ -739,8 +705,6 @@ stereoplot <- function(earea = NULL, guides = NULL, d = NULL, col = NULL,
   )
 
   graphics::title(main = title, sub = sub)
-  # graphics::mtext(origin.text, col = border.col, font = 2)
-
   graphics::text(0, (3 * ladj) + radius, label = "N", col = border.col, font = 2)
 
   if (guides | !is.null(center)) stereoplot_guides(d = d, earea = earea, col = col, lwd = lwd, lty = lty, radius = radius, center = center)
@@ -852,6 +816,7 @@ stereo_guides_wulff <- function(d = 9, n = 512, r = 1, rotation = 0,
   beta <- c(beta0[(n / 2):n], beta0[1:(n / 2 - 1)])
   cos_beta <- cos(beta)
   sin_beta <- sin(beta)
+  
   # great circles
   phi <- deg2rad(seq(0, 180, by = d))
   rcos_phi <- r / cos(phi)
@@ -862,6 +827,7 @@ stereo_guides_wulff <- function(d = 9, n = 512, r = 1, rotation = 0,
     condg <- sqrt(xg^2 + yg^2) <= r
     graphics::lines(xg[condg], yg[condg], lwd = lwd, ...)
   }
+  
   # small circles
   gamma <- phi
   rtan_gamma <- r * tan(gamma)

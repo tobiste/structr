@@ -24,8 +24,8 @@ vector of class \code{mu} of length \code{n}
 \description{
 A naive acceptance-rejection sampling algorithm, based on bounding the
 density (with respect to the distance from \code{mu}) with a constant. For large
-\code{kappa}, this method grows inefficient. For \code{kappa} == 100, about 13 tries
-are needed per success. For \code{kappa} == -100, about 18 tries are needed.
+\code{kappa}, this method grows inefficient. For \code{kappa == 100}, about 13 tries
+are needed per success. For \code{kappa == -100}, about 18 tries are needed.
 }
 \examples{
 set.seed(20250411)

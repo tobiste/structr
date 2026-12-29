@@ -18,7 +18,10 @@
 #'
 #' `as.ortensor` coerces a 3x3 matrix into an `"ortensor"` object.
 #'
-#' @details The normalized orientation tensor is given as \deqn{D = \frac{1}{n} (x_i, y_i, z_i) (x_i, y_i, z_i)^T}
+#' @details Let \eqn{(x_1, y_1, z_1), \ldots, (x_n, y_n, z_n)} be a collection of 
+#' unit vectors or axes, and define the *orientation matrix*
+#' \deqn{\mathbf{T} = \frac{1}{n} (x_i, y_i, z_i) (x_i, y_i, z_i)^\mathsf{T}}
+#' 
 #'
 #' @name ortensor
 #' @family ortensor
@@ -151,10 +154,15 @@ ortensor.Pair <- function(x, norm = TRUE, w = NULL, shift = FALSE) {
 #' @inheritParams ortensor
 #'
 #' @return 3 x 3 matrix
-#' @details \deqn{D = n - (x_i, y_i, z_i) (x_i, y_i, z_i)^T}
+#' 
+#' @details \deqn{\mathbf{I} = n - (x_i, y_i, z_i) \mathbf{T} (x_i, y_i, z_i)^{\mathsf{T}}}
+#' 
 #' @name inertia
 #' @method inertia_tensor spherical
 #' @seealso [ortensor()]
+#' 
+#' @references Fisher, N. I., Lewis, T., & Embleton, B. J. J. (1987). 
+#' Statistical Analysis of Spherical Data. Cambridge: Cambridge University Press.
 #'
 #' @examples
 #' set.seed(20250411)
@@ -193,9 +201,9 @@ inertia_tensor.default <- function(x, w = NULL) {
   inertia
 }
 
-#' Eigenvalues and Eigenvectors of a Set of Vectors
+#' Eigenvalues and Eigenvectors of a Set of Vectors or Axes
 #'
-#' Decomposition of Orientation Tensor Eigenvectors \eqn{\nu} and Eigenvalues \eqn{\lambda}
+#' Decomposition of Orientation Tensor into Eigenvectors \eqn{\nu} and Eigenvalues \eqn{\lambda}
 #'
 #' @param x either an object of class `"Vec3"`, `"Line"`, `"Ray"`, `"Plane"`,
 #' `"Pair"`, or `"Fault"` where the
@@ -264,7 +272,7 @@ ot_eigen.ortensor <- function(x, scaled = FALSE, ...) {
 
 #' Projected Mean
 #'
-#' Eigenvector with largest eigenvalue of the orientation tensor
+#' Eigenvector with largest eigenvalue of the orientation tensor. Also called *principal axis*
 #'
 #' @inheritParams ot_eigen
 #'

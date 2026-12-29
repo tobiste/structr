@@ -13,8 +13,8 @@ Adapted from \code{\link[rotasym:r_vMF]{rotasym::r_vMF()}} and \code{\link[rotas
 rvmf(
   n = 100,
   mu = Vec3(1, 0, 0),
-  k = 5,
-  method = c("geologyGeometry", "rotasym")
+  k = 1,
+  method = c("fisher", "geologyGeometry", "rotasym")
 )
 
 dvmf(x, mu, k = 5)
@@ -29,15 +29,16 @@ rows are the observations and the columns are the coordinates.}
 Mises-Fisher distribution}
 
 \item{method}{character. Algorithm to generate random vectors from a Fisher distribution.
-Either \code{"geologyGeometry"} (the default) to pick the \code{rayFisher()} algorithm  from the \emph{geologyGeometry} code compilation, or
-\code{"rotasym"} to pick the \code{\link[rotasym:r_vMF]{rotasym::r_vMF()}} algorithm from the \emph{rotasym} package.}
+Either \code{"fisher"} (the default) for the Fisher, Lewis and Wilcox (1981) algorithm, \code{"geologyGeometry"} to pick the \code{rayFisher()} algorithm  from the \emph{geologyGeometry} code compilation, or
+\code{"rotasym"} to pick the \code{\link[rotasym:r_vMF]{rotasym::r_vMF()}} algorithm from the \emph{rotasym} package after Wood (1994).}
 
 \item{x}{object of class \code{"Vec3"}, \code{"Line"}, \code{"Ray"}, or \code{"Plane"}, where the
 rows are the observations and the columns are the coordinates.}
 }
 \description{
 Density and random generation for the spherical normal distribution with mean
-and concentration parameter (\eqn{\kappa}) .
+and concentration parameter (\eqn{\kappa}). Sometimes called the \emph{Fisher distribution},
+or the \emph{von Mises-Arnold-Fisher} distribution.
 }
 \examples{
 set.seed(20250411)
@@ -49,6 +50,14 @@ dx <- dvmf(x, mu = Ray(120, 50))
 head(dx)
 
 plot(x, col = assign_col(dx))
+}
+\references{
+Fisher, N. I., Lewis, T., & Wilcox, M. E. (1981). Tests of discordancy
+for samples from Fisher's distribution on the sphere. Appl. Statist. 30, 230–237.
+\doi{10.2307/2346346}
+
+Wood, A. T. A. (1994) Simulation of the von Mises Fisher distribution. Commun. Stat.
+Simulat., 23(1):157–164. \doi{10.1080/03610919408813161}
 }
 \seealso{
 Other random:

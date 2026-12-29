@@ -11,7 +11,7 @@ Adapted from \code{\link[rotasym:r_unif_sphere]{rotasym::r_unif_sphere()}} and \
 runif.spherical(
   n = 100,
   class = c("Vec3", "Ray", "Line", "Plane"),
-  method = c("geologyGeometry", "gss", "sfs", "rotasym")
+  method = c("fisher", "geologyGeometry", "rotasym")
 )
 }
 \arguments{
@@ -20,10 +20,10 @@ runif.spherical(
 \item{class}{character. Coordinate class of the output vectors.}
 
 \item{method}{character. The algorithm for generating uniformly distributed
-vectors. Either \code{"geologyGeometry"} (the default) for generating random points in Cartesian coordinates
+vectors. Either \code{"fisher"} (the default) for the algorithm from Fisher, Lewis and Embleton (1987),
+\code{"geologyGeometry"} for generating random points in Cartesian coordinates
 (as in the \code{geologyGeometry} code compilation),
-\code{"sfs"} for the "Spherical Fibonacci Spiral points on a sphere",
-\code{"gss"} for "Golden Section Spiral points on a sphere", or the algorithm
+or the algorithm
 \code{\link[rotasym:r_unif_sphere]{rotasym::r_unif_sphere()}} from the rotasym package.}
 }
 \value{
@@ -32,23 +32,19 @@ object of class specified by \code{"class"} argument
 \description{
 Create uniformly distributed vectors on the sphere
 }
-\details{
-\code{"sfs"} algorithm is from on John Burkardt (http://people.sc.fsu.edu/~jburkardt/),
-\verb{"gss} is from  http://www.softimageblog.com/archives/115
-}
 \examples{
 set.seed(20250411)
-x1 <- runif.spherical(n = 100, "Ray", method = "sfs")
+x1 <- runif.spherical(n = 100, "Ray", method = "fisher")
 contour(x1)
 
-x2 <- runif.spherical(n = 100, "Ray", method = "gss")
+x2 <- runif.spherical(n = 100, "Ray", method = "rotasym")
 contour(x2)
 
-x3 <- runif.spherical(n = 100, "Ray", method = "rotasym")
+x3 <- runif.spherical(n = 100, "Ray", method = "geologyGeometry")
 contour(x3)
-
-x4 <- runif.spherical(n = 100, "Ray", method = "geologyGeometry")
-contour(x4)
+}
+\references{
+Fisher, N. I., Lewis, T., & Embleton, B. J. J. (1987). Statistical analysis of spherical data.
 }
 \seealso{
 Other random:

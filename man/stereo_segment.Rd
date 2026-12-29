@@ -21,8 +21,8 @@ stereo_segment(
 hemisphere (\code{TRUE}) or lower hemisphere (\code{FALSE}). Defaults to
 \code{getOption("structr.upper.hem")}.}
 
-\item{earea}{logical. Projection, either \code{TRUE} for Lambert equal-area
-projection, or \code{FALSE} for meridional stereographic projection.
+\item{earea}{logical. Projection, either \code{TRUE} for equal-area (Lambert of Schmidt)
+projection, or \code{FALSE} for equal-angle (Wulff or stereographic) projection.
 Defaults to \code{getOption("structr.earea")}.}
 
 \item{n}{integer. number of points along great-circle (100 by default)}
