@@ -12,6 +12,11 @@ rows are the observations and the columns are the coordinates.}
 
 \item{...}{arguments passed to \code{\link[graphics:abline]{graphics::abline()}}}
 }
+\value{
+\code{NULL}
+
+\code{NULL}, invisibly
+}
 \description{
 Graphical device to test the goodness-of-fit of the Fisher model. Three plots
 are generated which permit a general assessment of the plausibility of the model,
@@ -27,8 +32,29 @@ and the longitude of this deviation.
 Any outliers in the data set will tend to show up in the colatitude pot. The
 first and third plots provide separate graphical estimates of \eqn{\kappa},
 which should be in reasonable agreement if the underlying distribution is Fisherian.
+
+The first (\emph{Colatitude plot}) and second (\emph{Longitude plot}) plots are specifically concerned with the distribution
+of the deviations from the pole, and with the distribution of the longitudes or
+azimuths of these deviations.
+The third plot (\emph{Two-variable plot}) is a check on the independence or otherwise of the deviation
+and the longitude of this deviation.
+Any outliers in the data set will tend to show up in the colatitude plot. The
+first and third plots provide separate graphical estimates of \eqn{\kappa},
+which should be in reasonable agreement if the underlying distribution is Fisherian.
+
+The plotted samples are the ones tested by \code{\link[=fisher_goodness_of_fit]{fisher_goodness_of_fit()}}.
 }
 \examples{
+data(fisher_B2)
+fisher_B2_vec <- geological_to_vec3(fisher_B2[, 1], fisher_B2[, 2])
+sph_qqplot(fisher_B2_vec, col = 'red')
+Quantile-Quantile Plots
+
+Graphical device to test the goodness-of-fit of the Fisher model. Three plots
+are generated which permit a general assessment of the plausibility of the model,
+and ready identification of any isolated points subject to whose omission or
+adjustment the model would appear reasonable.
+
 data(fisher_B2)
 fisher_B2_vec <- geological_to_vec3(fisher_B2[, 1], fisher_B2[, 2])
 sph_qqplot(fisher_B2_vec, col = 'red')
@@ -36,4 +62,10 @@ sph_qqplot(fisher_B2_vec, col = 'red')
 \references{
 Fisher, N. I., Lewis, T., & Embleton, B. J. J. (1987). \emph{Statistical Analysis
 of Spherical Data}. Cambridge University Press.
+
+Fisher, N. I., Lewis, T., & Embleton, B. J. J. (1987). \emph{Statistical Analysis
+of Spherical Data}. Cambridge University Press.
+}
+\seealso{
+\code{\link[=fisher_goodness_of_fit]{fisher_goodness_of_fit()}} for formal testing the Fisher model
 }

@@ -3,9 +3,6 @@
 \name{fisher_goodness_of_fit}
 \alias{fisher_goodness_of_fit}
 \title{Goodness-of-fit tests of the Fisher distribution}
-\source{
-modified after the python package \code{apsg} (v.2.0.6) by O. Lexa
-}
 \usage{
 fisher_goodness_of_fit(x, level = 0.95)
 }
@@ -26,11 +23,14 @@ colatitudes \eqn{\theta'} give \eqn{1 - \cos\theta'} approximately exponential
 with rate \eqn{k = (n - 1) / \sum(1 - \cos\theta')} and the longitudes are
 uniform.
 
-The colatitude test \deqn{M_E = (D_n - \frac{0.2}{n})(\sqrt{n} + 0.26 + 
+The \emph{colatitude test} \deqn{M_E = (D_n - \frac{0.2}{n})(\sqrt{n} + 0.26 + 
  \frac{\sqrt{n}}{2})} uses the Kolmogorov statistic \eqn{D_n} against the
-exponential distribution, while the longitude test \deqn{M_U = V_n(\sqrt{n} - 0.467 +
+exponential distribution (Fisher et al., 1987; eq. 5.15), while the \emph{longitude test} \deqn{M_U = V_n(\sqrt{n} - 0.467 +
  \frac{1.623}{\sqrt{n}})} uses the Kuiper statistic \eqn{V_n} against the uniform
-distribution (Fisher et al., 1987; eq. 5.15-5.16).
+distribution (Fisher et al., 1987; eq. 5.16).
+The \emph{two-pair test} \deqn{M_N = D_N (\sqrt{n} - 0.01 + \frac{0.85}{\sqrt{n}})}
+uses the Kolmogorov-Smirnov statistic \eqn{D_N} against the normal distribution
+with mean 0 and estimated variance (Fisher et al., 1987; eq. 5.17).
 
 Critical values are known for the
 levels 0.90, 0.95 and 0.99.
@@ -44,11 +44,17 @@ The constants are FLE's, which are the original ones of Stephens
 set.seed(20250411)
 x <- rvmf(100)
 fisher_goodness_of_fit(x)
+
+data(fisher_B2)
+fisher_B2_vec <- geological_to_vec3(fisher_B2[, 1], fisher_B2[, 2])
+fisher_goodness_of_fit(fisher_B2_vec)
 }
 \references{
 Fisher, N.I., Lewis, T. and Embleton, B.J.J. (1987) Statistical Analysis of Spherical Data. Cambridge University Press, Cambridge.
 }
 \seealso{
+\code{\link[=sph_qqplot]{sph_qqplot()}} to assess the Fisher Goodness-of-fit graphically using Q-Q plots
+
 Other tests:
 \code{\link[=bingham_test]{bingham_test()}},
 \code{\link[=fisher_ftest]{fisher_ftest()}},

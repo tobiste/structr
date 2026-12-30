@@ -308,11 +308,12 @@ fisher_ftest <- function(x, y, level = 0.95, na.rm = TRUE) {
 
 ## ---- Fisher goodness of fit ------------------------------------------------
 
-# upper 10, 5 and 1 % points of M_E and M_U (FLE, with eq. 5.15-5.16)
+# upper 10, 5 and 1 % points of M_E and M_U and M_N (FLE, with eq. 5.15-5.17)
 .FISHER_GOF_POINTS <- data.frame(
   level = c(0.90, 0.95, 0.99),
   M_E   = c(0.990, 1.094, 1.308),
-  M_U   = c(1.138, 1.207, 1.347)
+  M_U   = c(1.138, 1.207, 1.347),
+  M_N   = c(0.819, 0.895, 1.035)
 )
 
 #' Goodness-of-fit tests of the Fisher distribution
@@ -326,11 +327,14 @@ fisher_ftest <- function(x, y, level = 0.95, na.rm = TRUE) {
 #'  with rate \eqn{k = (n - 1) / \sum(1 - \cos\theta')} and the longitudes are
 #'  uniform. 
 #'  
-#'  The colatitude test \deqn{M_E = (D_n - \frac{0.2}{n})(\sqrt{n} + 0.26 + 
+#'  The *colatitude test* \deqn{M_E = (D_n - \frac{0.2}{n})(\sqrt{n} + 0.26 + 
 #'  \frac{\sqrt{n}}{2})} uses the Kolmogorov statistic \eqn{D_n} against the
-#'  exponential distribution, while the longitude test \deqn{M_U = V_n(\sqrt{n} - 0.467 +
+#'  exponential distribution (Fisher et al., 1987; eq. 5.15), while the *longitude test* \deqn{M_U = V_n(\sqrt{n} - 0.467 +
 #'  \frac{1.623}{\sqrt{n}})} uses the Kuiper statistic \eqn{V_n} against the uniform 
-#'  distribution (Fisher et al., 1987; eq. 5.15-5.16). 
+#'  distribution (Fisher et al., 1987; eq. 5.16). 
+#'  The *two-pair test* \deqn{M_N = D_N (\sqrt{n} - 0.01 + \frac{0.85}{\sqrt{n}})} 
+#'  uses the Kolmogorov-Smirnov statistic \eqn{D_N} against the normal distribution
+#'  with mean 0 and estimated variance (Fisher et al., 1987; eq. 5.17).
 #'  
 #'  Critical values are known for the
 #'  levels 0.90, 0.95 and 0.99.
@@ -339,7 +343,6 @@ fisher_ftest <- function(x, y, level = 0.95, na.rm = TRUE) {
 #'  (1974) and Fisher & Best (1984). Mardia & Jupp (2000, eq. 12.3.1, 
 #'  12.3.4) misquote them.
 #'  
-#' @source modified after the python package `apsg` (v.2.0.6) by O. Lexa
 #' 
 #' @references Fisher, N.I., Lewis, T. and Embleton, B.J.J. (1987) Statistical Analysis of Spherical Data. Cambridge University Press, Cambridge.
 #' 
@@ -347,35 +350,40 @@ fisher_ftest <- function(x, y, level = 0.95, na.rm = TRUE) {
 #' @return object of class `"Test"`
 #' @family tests
 #' 
+#' @seealso [sph_qqplot()] to assess the Fisher Goodness-of-fit graphically using Q-Q plots
+#' 
 #' @examples
 #' set.seed(20250411)
 #' x <- rvmf(100)
 #' fisher_goodness_of_fit(x)
+#' 
+#' data(fisher_B2)
+#' fisher_B2_vec <- geological_to_vec3(fisher_B2[, 1], fisher_B2[, 2])
+#' fisher_goodness_of_fit(fisher_B2_vec)
 fisher_goodness_of_fit <- function(x, level = 0.95) {
-  X <- Vec3(x)
   row <- which(abs(.FISHER_GOF_POINTS$level - level) < 1e-8)
   if (length(row) != 1L) stop("`level` must be 0.90, 0.95 or 0.99")
-  n <- nrow(X)
   
-  mu <- colSums(X)
-  mu <- mu / sqrt(sum(mu^2))
-  B  <- .tangent_basis(mu)
-  i  <- seq_len(n)
+  s <- .fisher_samples(x)
+  n <- s$n
+  i <- seq_len(n)
   
-  # colatitudes: Kolmogorov D_n against the exponential
-  x <- sort(1 - pmin(pmax(drop(X %*% mu), -1), 1))
-  k <- (n - 1) / sum(x)
-  F <- 1 - exp(-k * x)
-  D <- max(i / n - F, F - (i - 1) / n)
+  # colatitudes: Kolmogorov D_n against the exponential (eq. 5.15)
+  k <- (n - 1) / sum(s$colatitude)
+  P <- stats::pexp(s$colatitude, rate = k)
+  D <- max(i / n - P, P - (i - 1) / n)
   m_e <- (D - 0.2 / n) * (sqrt(n) + 0.26 + 0.5 / sqrt(n))
   
-  # longitudes: Kuiper V_n against the uniform
-  phi <- atan2(drop(X %*% B$e2), drop(X %*% B$e1))
-  u <- .uniform_scores(phi)
-  V <- max(i / n - u) + max(u - (i - 1) / n)
-  m_u <- V * (sqrt(n) - 0.467 + 1.623 / sqrt(n))
+  # longitudes: Kuiper V_n against the uniform (eq. 5.16)
+  V <- max(i / n - s$longitude) + max(s$longitude - (i - 1) / n)
+  m_u <- V * (sqrt(n) - 0.567 + 1.623 / sqrt(n))
   
-  source <- "Fisher, Lewis & Embleton (1987), eq. 5.15-5.16"
+  # two-variable: Kolmogorov D_n against the normal (eq. 5.17)
+  P <- stats::pnorm(s$two_variable, sd = sqrt(mean(s$two_variable^2)))
+  Dn <- max(i / n - P, P - (i - 1) / n)
+  m_n <- Dn * (sqrt(n) - 0.01 + 0.85 / sqrt(n))
+  
+  source <- "Fisher, Lewis & Embleton (1987), eq. 5.15-5.17"
   list(
     colatitude = Test(
       "Fisher colatitude M_E", m_e,
@@ -386,6 +394,11 @@ fisher_goodness_of_fit <- function(x, level = 0.95) {
       "Fisher longitude M_U", m_u,
       critical = .FISHER_GOF_POINTS$M_U[row], level = level,
       source = source, extra = list(V = V)
+    ),
+    two.variable = Test(
+      "Fisher Two-Variable M_N", m_n,
+      critical = .FISHER_GOF_POINTS$M_N[row], level = level,
+      source = source, extra = list(D = Dn)
     )
   )
 }
