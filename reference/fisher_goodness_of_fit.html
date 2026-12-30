@@ -69,10 +69,6 @@
     </div>
 
     <div class="section level2">
-    <h2 id="source">Source<a class="anchor" aria-label="anchor" href="#source"></a></h2>
-    <p>modified after the python package <code>apsg</code> (v.2.0.6) by O. Lexa</p>
-    </div>
-    <div class="section level2">
     <h2 id="arguments">Arguments<a class="anchor" aria-label="anchor" href="#arguments"></a></h2>
 
 
@@ -94,11 +90,14 @@
 colatitudes \(\theta'\) give \(1 - \cos\theta'\) approximately exponential
 with rate \(k = (n - 1) / \sum(1 - \cos\theta')\) and the longitudes are
 uniform.</p>
-<p>The colatitude test $$M_E = (D_n - \frac{0.2}{n})(\sqrt{n} + 0.26 +
+<p>The <em>colatitude test</em> $$M_E = (D_n - \frac{0.2}{n})(\sqrt{n} + 0.26 +
  \frac{\sqrt{n}}{2})$$ uses the Kolmogorov statistic \(D_n\) against the
-exponential distribution, while the longitude test $$M_U = V_n(\sqrt{n} - 0.467 +
+exponential distribution (Fisher et al., 1987; eq. 5.15), while the <em>longitude test</em> $$M_U = V_n(\sqrt{n} - 0.467 +
  \frac{1.623}{\sqrt{n}})$$ uses the Kuiper statistic \(V_n\) against the uniform
-distribution (Fisher et al., 1987; eq. 5.15-5.16).</p>
+distribution (Fisher et al., 1987; eq. 5.16).
+The <em>two-pair test</em> $$M_N = D_N (\sqrt{n} - 0.01 + \frac{0.85}{\sqrt{n}})$$
+uses the Kolmogorov-Smirnov statistic \(D_N\) against the normal distribution
+with mean 0 and estimated variance (Fisher et al., 1987; eq. 5.17).</p>
 <p>Critical values are known for the
 levels 0.90, 0.95 and 0.99.</p>
     </div>
@@ -114,7 +113,8 @@ levels 0.90, 0.95 and 0.99.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
-    <div class="dont-index"><p>Other tests:
+    <div class="dont-index"><p><code><a href="sph_qqplot.html">sph_qqplot()</a></code> to assess the Fisher Goodness-of-fit graphically using Q-Q plots</p>
+<p>Other tests:
 <code><a href="bingham_test.html">bingham_test()</a></code>,
 <code><a href="fisher_ftest.html">fisher_ftest()</a></code>,
 <code><a href="fisher_kent_test.html">fisher_kent_test()</a></code>,
@@ -138,20 +138,76 @@ levels 0.90, 0.95 and 0.99.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> further statistics:</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>          D          k </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 0.08170719 1.31681767 </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> source: Fisher, Lewis &amp; Embleton (1987), eq. 5.15-5.16 </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> source: Fisher, Lewis &amp; Embleton (1987), eq. 5.15-5.17 </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> $longitude</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 	Fisher longitude M_U</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> statistic = 0.93715</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> statistic = 0.92748</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> critical value (95% confidence level) = 1.207</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> null hypothesis rejected at the 95% confidence level: no</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> further statistics:</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>          V </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 0.09665977 </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> source: Fisher, Lewis &amp; Embleton (1987), eq. 5.15-5.16 </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> source: Fisher, Lewis &amp; Embleton (1987), eq. 5.15-5.17 </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> $two.variable</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 	Fisher Two-Variable M_N</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> statistic = 0.71782</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> critical value (95% confidence level) = 0.895</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> null hypothesis rejected at the 95% confidence level: no</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> further statistics:</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>          D </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 0.07124813 </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> source: Fisher, Lewis &amp; Embleton (1987), eq. 5.15-5.17 </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/utils/data.html" class="external-link">data</a></span><span class="op">(</span><span class="va">fisher_B2</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">fisher_B2_vec</span> <span class="op">&lt;-</span> <span class="fu"><a href="spherical_to_vec3.html">geological_to_vec3</a></span><span class="op">(</span><span class="va">fisher_B2</span><span class="op">[</span>, <span class="fl">1</span><span class="op">]</span>, <span class="va">fisher_B2</span><span class="op">[</span>, <span class="fl">2</span><span class="op">]</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu">fisher_goodness_of_fit</span><span class="op">(</span><span class="va">fisher_B2_vec</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> $colatitude</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 	Fisher colatitude M_E</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> statistic = 0.56187</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> critical value (95% confidence level) = 1.094</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> null hypothesis rejected at the 95% confidence level: no</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> further statistics:</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>           D           k </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   0.1106539 108.9342157 </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> source: Fisher, Lewis &amp; Embleton (1987), eq. 5.15-5.17 </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> $longitude</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 	Fisher longitude M_U</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> statistic = 0.76408</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> critical value (95% confidence level) = 1.207</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> null hypothesis rejected at the 95% confidence level: no</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> further statistics:</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>         V </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 0.1575311 </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> source: Fisher, Lewis &amp; Embleton (1987), eq. 5.15-5.17 </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> $two.variable</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 	Fisher Two-Variable M_N</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> statistic = 0.54569</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> critical value (95% confidence level) = 0.895</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> null hypothesis rejected at the 95% confidence level: no</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> further statistics:</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>         D </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 0.1038287 </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> source: Fisher, Lewis &amp; Embleton (1987), eq. 5.15-5.17 </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 </code></pre></div>

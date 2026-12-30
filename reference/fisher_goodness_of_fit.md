@@ -8,10 +8,6 @@ Goodness-of-fit tests of the Fisher distribution
 fisher_goodness_of_fit(x, level = 0.95)
 ```
 
-## Source
-
-modified after the python package `apsg` (v.2.0.6) by O. Lexa
-
 ## Arguments
 
 - x:
@@ -33,12 +29,15 @@ colatitudes \\\theta'\\ give \\1 - \cos\theta'\\ approximately
 exponential with rate \\k = (n - 1) / \sum(1 - \cos\theta')\\ and the
 longitudes are uniform.
 
-The colatitude test \$\$M_E = (D_n - \frac{0.2}{n})(\sqrt{n} + 0.26 +
+The *colatitude test* \$\$M_E = (D_n - \frac{0.2}{n})(\sqrt{n} + 0.26 +
 \frac{\sqrt{n}}{2})\$\$ uses the Kolmogorov statistic \\D_n\\ against
-the exponential distribution, while the longitude test \$\$M_U =
-V_n(\sqrt{n} - 0.467 + \frac{1.623}{\sqrt{n}})\$\$ uses the Kuiper
-statistic \\V_n\\ against the uniform distribution (Fisher et al., 1987;
-eq. 5.15-5.16).
+the exponential distribution (Fisher et al., 1987; eq. 5.15), while the
+*longitude test* \$\$M_U = V_n(\sqrt{n} - 0.467 +
+\frac{1.623}{\sqrt{n}})\$\$ uses the Kuiper statistic \\V_n\\ against
+the uniform distribution (Fisher et al., 1987; eq. 5.16). The *two-pair
+test* \$\$M_N = D_N (\sqrt{n} - 0.01 + \frac{0.85}{\sqrt{n}})\$\$ uses
+the Kolmogorov-Smirnov statistic \\D_N\\ against the normal distribution
+with mean 0 and estimated variance (Fisher et al., 1987; eq. 5.17).
 
 Critical values are known for the levels 0.90, 0.95 and 0.99.
 
@@ -54,6 +53,9 @@ Fisher, N.I., Lewis, T. and Embleton, B.J.J. (1987) Statistical Analysis
 of Spherical Data. Cambridge University Press, Cambridge.
 
 ## See also
+
+[`sph_qqplot()`](https://tobiste.github.io/structr/reference/sph_qqplot.md)
+to assess the Fisher Goodness-of-fit graphically using Q-Q plots
 
 Other tests:
 [`bingham_test()`](https://tobiste.github.io/structr/reference/bingham_test.md),
@@ -79,20 +81,76 @@ fisher_goodness_of_fit(x)
 #> further statistics:
 #>          D          k 
 #> 0.08170719 1.31681767 
-#> source: Fisher, Lewis & Embleton (1987), eq. 5.15-5.16 
+#> source: Fisher, Lewis & Embleton (1987), eq. 5.15-5.17 
 #> 
 #> 
 #> $longitude
 #> 
 #>  Fisher longitude M_U
 #> 
-#> statistic = 0.93715
+#> statistic = 0.92748
 #> critical value (95% confidence level) = 1.207
 #> null hypothesis rejected at the 95% confidence level: no
 #> further statistics:
 #>          V 
 #> 0.09665977 
-#> source: Fisher, Lewis & Embleton (1987), eq. 5.15-5.16 
+#> source: Fisher, Lewis & Embleton (1987), eq. 5.15-5.17 
+#> 
+#> 
+#> $two.variable
+#> 
+#>  Fisher Two-Variable M_N
+#> 
+#> statistic = 0.71782
+#> critical value (95% confidence level) = 0.895
+#> null hypothesis rejected at the 95% confidence level: no
+#> further statistics:
+#>          D 
+#> 0.07124813 
+#> source: Fisher, Lewis & Embleton (1987), eq. 5.15-5.17 
+#> 
+#> 
+
+data(fisher_B2)
+fisher_B2_vec <- geological_to_vec3(fisher_B2[, 1], fisher_B2[, 2])
+fisher_goodness_of_fit(fisher_B2_vec)
+#> $colatitude
+#> 
+#>  Fisher colatitude M_E
+#> 
+#> statistic = 0.56187
+#> critical value (95% confidence level) = 1.094
+#> null hypothesis rejected at the 95% confidence level: no
+#> further statistics:
+#>           D           k 
+#>   0.1106539 108.9342157 
+#> source: Fisher, Lewis & Embleton (1987), eq. 5.15-5.17 
+#> 
+#> 
+#> $longitude
+#> 
+#>  Fisher longitude M_U
+#> 
+#> statistic = 0.76408
+#> critical value (95% confidence level) = 1.207
+#> null hypothesis rejected at the 95% confidence level: no
+#> further statistics:
+#>         V 
+#> 0.1575311 
+#> source: Fisher, Lewis & Embleton (1987), eq. 5.15-5.17 
+#> 
+#> 
+#> $two.variable
+#> 
+#>  Fisher Two-Variable M_N
+#> 
+#> statistic = 0.54569
+#> critical value (95% confidence level) = 0.895
+#> null hypothesis rejected at the 95% confidence level: no
+#> further statistics:
+#>         D 
+#> 0.1038287 
+#> source: Fisher, Lewis & Embleton (1987), eq. 5.15-5.17 
 #> 
 #> 
 ```
