@@ -31,6 +31,8 @@ Other datasets:
 \code{\link{example_lines}},
 \code{\link{example_lines_df}},
 \code{\link{example_planes}},
+\code{\link{fisher_B1}},
+\code{\link{fisher_B2}},
 \code{\link{gray_example}},
 \code{\link{holst}},
 \code{\link{hossack1968}},

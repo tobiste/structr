@@ -467,7 +467,7 @@ rotate.Pair <- function(x, rotaxis, rotangle) {
   }
 }
 
-#' Rotate Vector From One Orientation To Onother
+#' Rotate Vector From One Orientation To Another
 #'
 #' Helper function to rotate a vector from one orientation to an target
 #' orientation by finding the rotation axis and angle.
@@ -479,16 +479,53 @@ rotate.Pair <- function(x, rotaxis, rotangle) {
 #' @seealso [rotate()]
 #'
 #' @returns objects of same class as `x`
-#' @noRd
+#' @name rotate-to
+#' @keywords internal
 #'
 #' @examples
 #' veca <- Vec3(1, 0, 0)
 #' vecb <- Vec3(0, 0, 1)
 #' rotate_ab(example_planes[1, ], veca, vecb)
+NULL
+
+#' @rdname rotate-to
 rotate_ab <- function(x, a = x, b) {
   rotaxis <- crossprod(a, b)
   rotangle <- angle(a, b)
   rotate(x, rotaxis, rotangle)
+}
+
+#' @rdname rotate-to
+rotate_to <- function(x, b) {
+  a <- x
+  rotaxis <- crossprod(a, b)
+  rotangle <- angle(a, b)
+  rotate(x, rotaxis, rotangle)
+}
+
+#' @keywords internal
+rotm_fisher <- function(colat, lon, angle) {
+  theta <- deg2rad(colat)
+  phi <- deg2rad(lon)
+  psi <- deg2rad(angle)
+  
+  cbind(
+    c(
+      cos(theta) * cos(phi) * cos(psi) - sin(phi) * sin(psi),
+      -cos(theta) * cos(phi) * sin(psi) - sin(phi) * cos(psi),
+      sin(theta) * cos(phi)
+    ),
+    c(
+      cos(theta) * sin(phi) * cos(psi) + cos(phi) * sin(psi),
+      -cos(theta) * sin(phi) * sin(psi) + cos(phi) * cos(psi),
+      sin(theta) * sin(phi)
+    ),
+    c(
+      -sin(theta) * cos(psi),
+      sin(theta) * sin(psi),
+      cos(theta)
+    )
+  )
 }
 
 

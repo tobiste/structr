@@ -25,6 +25,8 @@ Other datasets:
 \code{\link{example_lines_df}},
 \code{\link{example_planes}},
 \code{\link{example_planes_df}},
+\code{\link{fisher_B1}},
+\code{\link{fisher_B2}},
 \code{\link{gray_example}},
 \code{\link{hossack1968}},
 \code{\link{osmundsen2010}},

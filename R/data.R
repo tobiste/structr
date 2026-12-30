@@ -281,3 +281,40 @@
 #' data("osmundsen2010")
 #' head(osmundsen2010)
 "osmundsen2010"
+
+
+#' Fisher, Lewis, and Embleton dataset B1
+#' 
+#' Pole positions determined from the palaeomagnetic study of New Caledonian laterites
+#' 
+#' @docType data
+#' 
+#' @usage data('fisher_B1')
+#' 
+#' @references Fisher, N. I., Lewis, T., & Embleton, B. J. J. (1987). Statistical analysis of spherical data.
+#' 
+#' @format An object of class `matrix`
+#' @family datasets
+#' @keywords datasets
+#' @examples
+#' data("fisher_B1")
+#' head(fisher_B1)
+"fisher_B1"
+
+#' Fisher, Lewis, and Embleton dataset B2
+#' 
+#' Measurements of magnetic remanence in specimens of Palaeozoic red-beds from Argentina
+#' 
+#' @docType data
+#' 
+#' @usage data('fisher_B2')
+#' 
+#' @references Fisher, N. I., Lewis, T., & Embleton, B. J. J. (1987). Statistical analysis of spherical data.
+#' 
+#' @format An object of class `matrix`
+#' @family datasets
+#' @keywords datasets
+#' @examples
+#' data("fisher_B2")
+#' head(fisher_B2)
+"fisher_B2"

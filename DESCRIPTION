@@ -72,6 +72,7 @@ Collate:
     'mohR.R'
     'ortensor.R'
     'prcomp.R'
+    'qqplot.R'
     'spatial_interpolation.R'
     'sph_distributions.R'
     'stereonet_base.R'
