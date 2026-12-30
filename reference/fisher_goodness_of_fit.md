@@ -73,12 +73,12 @@ fisher_goodness_of_fit(x)
 #> 
 #>  Fisher colatitude M_E
 #> 
-#> statistic = 0.69128
+#> statistic = 0.82178
 #> critical value (95% confidence level) = 1.094
 #> null hypothesis rejected at the 95% confidence level: no
 #> further statistics:
 #>          D          k 
-#> 0.06904965 4.95238057 
+#> 0.08170719 1.31681767 
 #> source: Fisher, Lewis & Embleton (1987), eq. 5.15-5.16 
 #> 
 #> 
@@ -86,12 +86,12 @@ fisher_goodness_of_fit(x)
 #> 
 #>  Fisher longitude M_U
 #> 
-#> statistic = 1.0834
+#> statistic = 0.93715
 #> critical value (95% confidence level) = 1.207
 #> null hypothesis rejected at the 95% confidence level: no
 #> further statistics:
-#>         V 
-#> 0.1117444 
+#>          V 
+#> 0.09665977 
 #> source: Fisher, Lewis & Embleton (1987), eq. 5.15-5.16 
 #> 
 #> 

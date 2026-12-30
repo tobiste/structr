@@ -8,7 +8,7 @@ Create uniformly distributed vectors on the sphere
 runif.spherical(
   n = 100,
   class = c("Vec3", "Ray", "Line", "Plane"),
-  method = c("geologyGeometry", "gss", "sfs", "rotasym")
+  method = c("fisher", "geologyGeometry", "rotasym")
 )
 ```
 
@@ -31,11 +31,10 @@ and `rayUniform()` from `geologyGeometry` by Davis, J.R.
 - method:
 
   character. The algorithm for generating uniformly distributed vectors.
-  Either `"geologyGeometry"` (the default) for generating random points
+  Either `"fisher"` (the default) for the algorithm from Fisher, Lewis
+  and Embleton (1987), `"geologyGeometry"` for generating random points
   in Cartesian coordinates (as in the `geologyGeometry` code
-  compilation), `"sfs"` for the "Spherical Fibonacci Spiral points on a
-  sphere", `"gss"` for "Golden Section Spiral points on a sphere", or
-  the algorithm
+  compilation), or the algorithm
   [`rotasym::r_unif_sphere()`](https://rdrr.io/pkg/rotasym/man/unif.html)
   from the rotasym package.
 
@@ -43,11 +42,10 @@ and `rayUniform()` from `geologyGeometry` by Davis, J.R.
 
 object of class specified by `"class"` argument
 
-## Details
+## References
 
-`"sfs"` algorithm is from on John Burkardt
-(http://people.sc.fsu.edu/~jburkardt/), `"gss` is from
-http://www.softimageblog.com/archives/115
+Fisher, N. I., Lewis, T., & Embleton, B. J. J. (1987). Statistical
+analysis of spherical data.
 
 ## See also
 
@@ -63,18 +61,14 @@ Other random:
 
 ``` r
 set.seed(20250411)
-x1 <- runif.spherical(n = 100, "Ray", method = "sfs")
+x1 <- runif.spherical(n = 100, "Ray", method = "fisher")
 contour(x1)
 
 
-x2 <- runif.spherical(n = 100, "Ray", method = "gss")
+x2 <- runif.spherical(n = 100, "Ray", method = "rotasym")
 contour(x2)
 
 
-x3 <- runif.spherical(n = 100, "Ray", method = "rotasym")
+x3 <- runif.spherical(n = 100, "Ray", method = "geologyGeometry")
 contour(x3)
-
-
-x4 <- runif.spherical(n = 100, "Ray", method = "geologyGeometry")
-contour(x4)
 ```

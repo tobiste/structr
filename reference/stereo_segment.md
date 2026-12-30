@@ -30,9 +30,9 @@ stereo_segment(
 
 - earea:
 
-  logical. Projection, either `TRUE` for Lambert equal-area projection,
-  or `FALSE` for meridional stereographic projection. Defaults to
-  `getOption("structr.earea")`.
+  logical. Projection, either `TRUE` for equal-area (Lambert of Schmidt)
+  projection, or `FALSE` for equal-angle (Wulff or stereographic)
+  projection. Defaults to `getOption("structr.earea")`.
 
 - n:
 

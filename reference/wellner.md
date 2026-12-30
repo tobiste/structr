@@ -87,12 +87,12 @@ wellner(test, Line(120, 50))
 #> 
 #>  Wellner permutation test
 #> 
-#> statistic = 8.2327, p-value = 0.03896
-#> critical value (95% confidence level) = 8.2246
-#> null hypothesis rejected at the 95% confidence level: yes
+#> statistic = 4.4945, p-value = 0.7952
+#> critical value (95% confidence level) = 6.0501
+#> null hypothesis rejected at the 95% confidence level: no
 #> further statistics:
 #>       n_perm   df_uniform    p_uniform 
-#> 1000.0000000    5.0000000    0.1438671 
+#> 1000.0000000    5.0000000    0.4806213 
 #> source: Wellner (1979), Ann. Statist. 7, 929-943 
 #> 
 ```

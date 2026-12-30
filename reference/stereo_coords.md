@@ -1,7 +1,7 @@
-# Stereographic and Equal-Area Projection
+# Projections of Spherical Data
 
-Transformation of spherical coordinates into the stereographic or
-equal-area projection
+Transformation of spherical coordinates into the equal-angle (Wulff or
+"stereographic") or equal-area (Lambert of Schmidt) projection
 
 ## Usage
 
@@ -23,9 +23,9 @@ stereo_coords(az, inc, upper.hem = NULL, earea = NULL, radius = 1, fix = TRUE)
 
 - earea:
 
-  logical. Projection, either `TRUE` for Lambert equal-area projection,
-  or `FALSE` for meridional stereographic projection. Defaults to
-  `getOption("structr.earea")`.
+  logical. Projection, either `TRUE` for equal-area (Lambert of Schmidt)
+  projection, or `FALSE` for equal-angle (Wulff or stereographic)
+  projection. Defaults to `getOption("structr.earea")`.
 
 - radius:
 
@@ -38,6 +38,46 @@ stereo_coords(az, inc, upper.hem = NULL, earea = NULL, radius = 1, fix = TRUE)
 ## Value
 
 two-column vector with the transformed coordinates
+
+## Details
+
+In the equations below, \\\theta\\ is the angle between the vector and
+the centre of the net, i.e. \\\theta = 90^\circ - \mathrm{inc}\\ for the
+lower hemisphere, \\\phi\\ is the azimuth measured clockwise from north,
+and \\r\\ is the radius of the net (`radius`). A point with the polar
+coordinates \\(\rho, \psi)\\ is plotted at \$\$x = \rho \sin{\psi},
+\quad y = \rho \cos{\psi}\$\$
+
+### Wulff, or "stereographic", projection
+
+**Definition** \\\rho = r \tan{\frac{\theta}{2}}\\, \\\psi = \phi\\, \\0
+\le \rho \le r\\, and \\0 \le \psi \< 2\pi\\.
+
+**Properties** This is an equal-angle projection: great and small
+circles project as circular arcs, hence, for example, a contour plot of
+a unimodal data set which exhibits circular contours following
+projection onto a Wulff net indicates that the data are isotropic about
+their preferred direction.
+
+### Lambert, or Schmidt, projection
+
+**Definition** \\\rho = r \sqrt{2} \sin{\frac{\theta}{2}}\\, \\\psi =
+\phi\\, \\0 \le \rho \le r\\, and \\0 \le \psi \< 2\pi\\.
+
+**Properties** This is an equal-area projection: equal areas on the
+surface of the sphere map to equal areas on the plane of projection.
+Hence, densities of points are preserved, an important consideration
+when using contoured densities.
+
+Note that Fisher et al. (1987) define this projection as \\\rho = 2
+\sin{\frac{\theta}{2}}\\ with \\0 \le \rho \le \sqrt{2}\\, which
+corresponds to \\r = \sqrt{2}\\. Here, the projection is scaled so that
+both nets have the same radius.
+
+## References
+
+Fisher, N. I., Lewis, T., & Embleton, B. J. J. (1987). *Statistical
+Analysis of Spherical Data*. Cambridge University Press.
 
 ## See also
 

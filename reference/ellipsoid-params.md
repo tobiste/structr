@@ -196,43 +196,43 @@ s <- principal_stretch(dat)
 
 # Volume of ellipsoid
 volume(s)
-#> [1] 0.1750129
+#> [1] 0.2149935
 
 #  Size-related tensor invariant of ellipsoids
 size_invariant(s)
-#> [1] -3.175307
+#> [1] -2.969559
 
 # Strain-related tensor invariant of ellipsoids
 strain_invariant(s)
-#> [1] 2.591371
+#> [1] 2.274796
 
 # Shape-related tensor invariant of ellipsoids
 shape_invariant(s)
-#> [1] -0.1121536
+#> [1] -0.125247
 
 # Lode's shape parameter for the strain symmetry ratio
 lode(s)
-#> [1] -0.9457258
+#> [1] -0.6713013
 
 # Nadai's octahedral shear strain
 nadai(s)
-#> [1] 1.240555
+#> [1] 1.152937
 
 # Jelinek Pj parameter
 jelinek(s)
-#> [1] 5.780032
+#> [1] 5.106421
 
 # Flinn's intensity and symmetry parameters
 flinn(s)
 #> $k
-#> [1] 81.38657
+#> [1] 9.027515
 #> 
 #> $d
-#> [1] 3.47317
+#> [1] 2.578109
 #> 
 
 kind(s)
-#> [1] "L"
+#> [1] "LLS"
 
 # Ellipsoid data
 hossack_ell <- lapply(seq.int(nrow(hossack1968)), function(i) {

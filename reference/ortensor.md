@@ -66,8 +66,9 @@ ortensor(x, norm = TRUE, w = NULL, shift = FALSE)
 
 ## Details
 
-The normalized orientation tensor is given as \$\$D = \frac{1}{n} (x_i,
-y_i, z_i) (x_i, y_i, z_i)^T\$\$
+Let \\(x_1, y_1, z_1), \ldots, (x_n, y_n, z_n)\\ be a collection of unit
+vectors or axes, and define the *orientation matrix* \$\$\mathbf{T} =
+\frac{1}{n} (x_i, y_i, z_i) (x_i, y_i, z_i)^\mathsf{T}\$\$
 
 ## References
 

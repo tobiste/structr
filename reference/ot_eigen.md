@@ -1,7 +1,7 @@
-# Eigenvalues and Eigenvectors of a Set of Vectors
+# Eigenvalues and Eigenvectors of a Set of Vectors or Axes
 
-Decomposition of Orientation Tensor Eigenvectors \\\nu\\ and Eigenvalues
-\\\lambda\\
+Decomposition of Orientation Tensor into Eigenvectors \\\nu\\ and
+Eigenvalues \\\lambda\\
 
 ## Usage
 
@@ -62,14 +62,14 @@ x_eigen <- ot_eigen(x)
 x_eigen
 #> eigen() decomposition
 #> $values
-#> [1] 0.49296920 0.44423224 0.06279856
+#> [1] 0.5908309 0.3633330 0.0458361
 #> 
 #> $vectors
 #> Vector (Vec3) object (n = 3):
-#>               x           y         z
-#> [1,]  0.8792272  0.23045353 0.4169541
-#> [2,] -0.4426463  0.07159394 0.8938336
-#> [3,]  0.1761357 -0.97044602 0.1649567
+#>               x          y          z
+#> [1,] 0.17930273 -0.9637238  0.1977043
+#> [2,] 0.02673955  0.2056609  0.9782579
+#> [3,] 0.98343049  0.1701178 -0.0626451
 #> 
 plot(x, col = "grey")
 points(mu, col = 4)

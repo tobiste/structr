@@ -645,6 +645,16 @@ MIT License
   [`legend_pch()`](https://tobiste.github.io/structr/reference/assign-pch.md)
   : Assigns plotting characters (pch values) to a vector
 
+- [`horizon_to_vec3()`](https://tobiste.github.io/structr/reference/astronomical_coordinates.md)
+  [`equatorial_to_vec3()`](https://tobiste.github.io/structr/reference/astronomical_coordinates.md)
+  [`ecliptic_to_vec3()`](https://tobiste.github.io/structr/reference/astronomical_coordinates.md)
+  [`galactic_to_vec3()`](https://tobiste.github.io/structr/reference/astronomical_coordinates.md)
+  [`vec3_to_horizon()`](https://tobiste.github.io/structr/reference/astronomical_coordinates.md)
+  [`vec3_to_equatorial()`](https://tobiste.github.io/structr/reference/astronomical_coordinates.md)
+  [`vec3_to_ecliptic()`](https://tobiste.github.io/structr/reference/astronomical_coordinates.md)
+  [`vec3_to_galactic()`](https://tobiste.github.io/structr/reference/astronomical_coordinates.md)
+  : Convert between astronomical coordinates and Cartesian vectors
+
 - [`axial_cross_moments()`](https://tobiste.github.io/structr/reference/axial_cross_moments.md)
   : Axial Cross Moments
 
@@ -818,6 +828,12 @@ MIT License
 - [`fisher_MLE()`](https://tobiste.github.io/structr/reference/fisher-mle.md)
   : Maximum likelihood estimation of the Fisher parameters.
 
+- [`fisher_B1`](https://tobiste.github.io/structr/reference/fisher_B1.md)
+  : Fisher, Lewis, and Embleton dataset B1
+
+- [`fisher_B2`](https://tobiste.github.io/structr/reference/fisher_B2.md)
+  : Fisher, Lewis, and Embleton dataset B2
+
 - [`fisher_confidence()`](https://tobiste.github.io/structr/reference/fisher_confidence.md)
   : Confidence region for Fisher statistics
 
@@ -913,7 +929,7 @@ MIT License
   : Fault-Slip Data from Northern Norway
 
 - [`ot_eigen()`](https://tobiste.github.io/structr/reference/ot_eigen.md)
-  : Eigenvalues and Eigenvectors of a Set of Vectors
+  : Eigenvalues and Eigenvectors of a Set of Vectors or Axes
 
 - [`misfit_pair()`](https://tobiste.github.io/structr/reference/pair_correct.md)
   [`correct_pair()`](https://tobiste.github.io/structr/reference/pair_correct.md)
@@ -1083,6 +1099,16 @@ MIT License
 - [`sph_cluster()`](https://tobiste.github.io/structr/reference/sph_cluster.md)
   : Cluster Spherical Data
 
+- [`sph_qqplot()`](https://tobiste.github.io/structr/reference/sph_qqplot.md)
+  : Quantile-Quantile Plots
+
+- [`polar_to_vec3()`](https://tobiste.github.io/structr/reference/spherical_to_vec3.md)
+  [`geographical_to_vec3()`](https://tobiste.github.io/structr/reference/spherical_to_vec3.md)
+  [`geological_to_vec3()`](https://tobiste.github.io/structr/reference/spherical_to_vec3.md)
+  [`line_to_vec3()`](https://tobiste.github.io/structr/reference/spherical_to_vec3.md)
+  [`plane_to_vec3()`](https://tobiste.github.io/structr/reference/spherical_to_vec3.md)
+  : Convert spherical coordinates to Cartesian direction cosines
+
 - [`split_trailing_letters()`](https://tobiste.github.io/structr/reference/split.md)
   [`split_strike()`](https://tobiste.github.io/structr/reference/split.md)
   : Parse measurement and direction strings
@@ -1115,7 +1141,7 @@ MIT License
   : Plot Spherical Densities in a Spherical Projection
 
 - [`stereo_coords()`](https://tobiste.github.io/structr/reference/stereo_coords.md)
-  : Stereographic and Equal-Area Projection
+  : Projections of Spherical Data
 
 - [`stereo_fms()`](https://tobiste.github.io/structr/reference/stereo_fms.md)
   : Plot Focal Mechanism Solution in a Spherical Plot
@@ -1139,7 +1165,7 @@ MIT License
   : Stress Grid
 
 - [`stereoplot()`](https://tobiste.github.io/structr/reference/stereoplot.md)
-  : Stereographic and Equal Area Projection
+  : Meridional Projections
 
 - [`stereoplot_frame()`](https://tobiste.github.io/structr/reference/stereoplot_frame.md)
   : Stereoplot frame
@@ -1221,6 +1247,13 @@ MIT License
 - [`vec_list()`](https://tobiste.github.io/structr/reference/vec-list.md)
   [`list_vec()`](https://tobiste.github.io/structr/reference/vec-list.md)
   : List of vectors
+
+- [`vec3_to_polar()`](https://tobiste.github.io/structr/reference/vec3_to_spherical.md)
+  [`vec3_to_geographical()`](https://tobiste.github.io/structr/reference/vec3_to_spherical.md)
+  [`vec3_to_geological()`](https://tobiste.github.io/structr/reference/vec3_to_spherical.md)
+  [`vec3_to_line()`](https://tobiste.github.io/structr/reference/vec3_to_spherical.md)
+  [`vec3_to_plane()`](https://tobiste.github.io/structr/reference/vec3_to_spherical.md)
+  : Convert Cartesian vectors to spherical coordinates
 
 - [`angle()`](https://tobiste.github.io/structr/reference/vector-angle.md)
   : Angle between vectors

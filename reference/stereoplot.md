@@ -1,7 +1,7 @@
-# Stereographic and Equal Area Projection
+# Meridional Projections
 
-Initialize the plot for equal-angle stereographic projections (Wulff) or
-Lambert equal-area projections (Schmidt).
+Initialize the plot for meridional equal-angle projections (Wulff or
+"stereographic") or equal-area (Schmidt or Lambert) projections.
 
 ## Usage
 
@@ -30,9 +30,9 @@ stereoplot(
 
 - earea:
 
-  logical. Projection, either `TRUE` for Lambert equal-area projection,
-  or `FALSE` for meridional stereographic projection. Defaults to
-  `getOption("structr.earea")`.
+  logical. Projection, either `TRUE` for equal-area (Lambert of Schmidt)
+  projection, or `FALSE` for equal-angle (Wulff or stereographic)
+  projection. Defaults to `getOption("structr.earea")`.
 
 - guides:
 
@@ -101,7 +101,7 @@ stereoplot(
 
   object of class `"Vec3"`, `"Line"`, `"Ray"`, or `"Plane"` specifying
   the center of the projection grid. If `NULL` (the default), the center
-  is at the origin of the plot. Overwrites `guides`.
+  is at the origin of the plot (i.e. meridonal). Overwrites `guides`.
 
 ## See also
 

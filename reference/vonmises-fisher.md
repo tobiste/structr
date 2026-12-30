@@ -1,7 +1,8 @@
 # von Mises-Fisher Distribution
 
 Density and random generation for the spherical normal distribution with
-mean and concentration parameter (\\\kappa\\) .
+mean and concentration parameter (\\\kappa\\). Sometimes called the
+*Fisher distribution*, or the *von Mises-Arnold-Fisher* distribution.
 
 ## Usage
 
@@ -9,8 +10,8 @@ mean and concentration parameter (\\\kappa\\) .
 rvmf(
   n = 100,
   mu = Vec3(1, 0, 0),
-  k = 5,
-  method = c("geologyGeometry", "rotasym")
+  k = 1,
+  method = c("fisher", "geologyGeometry", "rotasym")
 )
 
 dvmf(x, mu, k = 5)
@@ -43,16 +44,27 @@ Adapted from
 - method:
 
   character. Algorithm to generate random vectors from a Fisher
-  distribution. Either `"geologyGeometry"` (the default) to pick the
+  distribution. Either `"fisher"` (the default) for the Fisher, Lewis
+  and Wilcox (1981) algorithm, `"geologyGeometry"` to pick the
   `rayFisher()` algorithm from the *geologyGeometry* code compilation,
   or `"rotasym"` to pick the
   [`rotasym::r_vMF()`](https://rdrr.io/pkg/rotasym/man/vMF.html)
-  algorithm from the *rotasym* package.
+  algorithm from the *rotasym* package after Wood (1994).
 
 - x:
 
   object of class `"Vec3"`, `"Line"`, `"Ray"`, or `"Plane"`, where the
   rows are the observations and the columns are the coordinates.
+
+## References
+
+Fisher, N. I., Lewis, T., & Wilcox, M. E. (1981). Tests of discordancy
+for samples from Fisher's distribution on the sphere. Appl. Statist. 30,
+230–237. [doi:10.2307/2346346](https://doi.org/10.2307/2346346)
+
+Wood, A. T. A. (1994) Simulation of the von Mises Fisher distribution.
+Commun. Stat. Simulat., 23(1):157–164.
+[doi:10.1080/03610919408813161](https://doi.org/10.1080/03610919408813161)
 
 ## See also
 
@@ -75,7 +87,7 @@ points(x)
 
 dx <- dvmf(x, mu = Ray(120, 50))
 head(dx)
-#> [1] 0.65684755 0.14268609 0.34589805 0.05253657 0.67050140 0.18688448
+#> [1] 0.13968102 0.64113965 0.03133549 0.37483722 0.05787566 0.72540357
 
 plot(x, col = assign_col(dx))
 ```

@@ -71,12 +71,12 @@ fisher_ftest(x, y)
 #> 
 #>  Fisher F-test for a common mean direction
 #> 
-#> statistic = 237.14, df = 2, df = 396, p-value < 2.2e-16
+#> statistic = 193.03, df = 2, df = 396, p-value < 2.2e-16
 #> critical value (95% confidence level) = 3.0185
 #> null hypothesis rejected at the 95% confidence level: yes
 #> further statistics:
 #>        Rx        Ry         R 
-#>  95.38633  95.35390 179.65004 
+#>  94.02381  94.58459 177.50263 
 #> source: Fisher, Lewis & Embleton (1987), sec. 7.2.2 
 #> 
 ```

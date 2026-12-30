@@ -35,5 +35,5 @@ named vector
 set.seed(20250411)
 summary(rvmf(100, mu = Line(90, 20), k = 20))
 #>         azimuth          plunge        variance        68% cone confidence cone 
-#>     90.34420929     21.23577351      0.04613671     17.47209466      3.07781518 
+#>     88.05801166     17.74290631      0.05976194     19.90842531      3.53809987 
 ```

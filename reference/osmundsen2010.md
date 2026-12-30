@@ -28,6 +28,8 @@ Other datasets:
 [`example_lines_df`](https://tobiste.github.io/structr/reference/example_lines_df.md),
 [`example_planes`](https://tobiste.github.io/structr/reference/example_planes.md),
 [`example_planes_df`](https://tobiste.github.io/structr/reference/example_planes_df.md),
+[`fisher_B1`](https://tobiste.github.io/structr/reference/fisher_B1.md),
+[`fisher_B2`](https://tobiste.github.io/structr/reference/fisher_B2.md),
 [`gray_example`](https://tobiste.github.io/structr/reference/gray_example.md),
 [`holst`](https://tobiste.github.io/structr/reference/holst.md),
 [`hossack1968`](https://tobiste.github.io/structr/reference/hossack1968.md),

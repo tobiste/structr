@@ -1,6 +1,7 @@
 # Projected Mean
 
-Eigenvector with largest eigenvalue of the orientation tensor
+Eigenvector with largest eigenvalue of the orientation tensor. Also
+called *principal axis*
 
 ## Usage
 
@@ -49,5 +50,5 @@ for geodesic mean.
 projected_mean(example_lines, w = runif(nrow(example_lines)))
 #> Line object (n = 1):
 #>  azimuth   plunge 
-#> 72.84814 14.51623 
+#> 68.46440 15.56012 
 ```

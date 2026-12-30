@@ -68,7 +68,7 @@ p <- Pair(strabo_prj$planar, strabo_prj$linear)
 geodesic_mean_pair(p)
 #> Pair object (n = 1):
 #> dip_direction           dip       azimuth        plunge 
-#>    154.638414     94.928017     64.047124      6.825105 
+#>    334.638427     85.071986     64.047136      6.825115 
 geodesic_var_pair(p)
 #> [1] 0.2259915
 ```
