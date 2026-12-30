@@ -5,22 +5,21 @@
 #' and ready identification of any isolated points subject to whose omission or 
 #' adjustment the model would appear reasonable.
 #' 
-#' @param y object of class `"Vec3"`, `"Line"`, `"Ray"`, `"Plane"`, `"Pair"`, or `"Fault"`,
-#' where the rows are the observations and the columns are the coordinates.
-#' @param ... passed to methods
+#' @inheritParams sph_mean
+#' @param ... arguments passed to [graphics::abline()]
 #' 
-#' @details The first and second plots are specifically concerned with the distribution
+#' @details The first (*Colatitude plot*) and second (*Longitude plots*) plots are specifically concerned with the distribution
 #' of the deviations from the pole, and with the distribution of the longitudes or 
 #' azimuths of these deviations.
-#' The third plot is a check on the independence or otherwise of the deviation 
+#' The third plot (*Two-variable plot*) is a check on the independence or otherwise of the deviation 
 #' and the longitude of this deviation.
 #' Any outliers in the data set will tend to show up in the colatitude pot. The 
 #' first and third plots provide separate graphical estimates of \eqn{\kappa}, 
 #' which should be in reasonable agreement if the underlying distribution is Fisherian.
 #' 
-#' @return NULL
+#' @return `NULL`
 #' 
-#' @exportS3Method stats::qqplot
+#' @export
 #' 
 #' @references
 #' Fisher, N. I., Lewis, T., & Embleton, B. J. J. (1987). *Statistical Analysis
@@ -29,9 +28,9 @@
 #' @examples
 #' data(fisher_B2)
 #' fisher_B2_vec <- geological_to_vec3(fisher_B2[, 1], fisher_B2[, 2])
-#' fisher_qqplot(fisher_B2_vec)
-qqplot.spherical <- function(y, ...) {
-  x <- Vec3(y)
+#' sph_qqplot(fisher_B2_vec, col = 'red')
+sph_qqplot <- function(x, ...) {
+  x <- Vec3(x)
   
   xmean <- sph_mean(x)
   xmean_polar <- vec3_to_polar(xmean)
@@ -63,22 +62,22 @@ qqplot.spherical <- function(y, ...) {
   par(mfrow = c(1, 3), xpd = FALSE)
   # Plot a
   lmc <- stats::lm(sort(xc) ~ ec + 0)
-  stats::qqplot(ec, xc, xlab = "exponential quantile", ylab = "sample quantile", main = "Colatitude plot")
+  stats::qqplot(ec, xc, xlab = "exponential quantile", ylab = "sample quantile", main = "Colatitude Q-Q Plot")
   #qqline(xc, distribution = function(p) qexp(p), col = "red")
-  graphics::abline(0, stats::coef(lmc), col = "red")
+  graphics::abline(0, stats::coef(lmc), ...)
   
   kappa_c <- 1 / lmc$coefficients
   graphics::mtext(bquote(hat(kappa) == .(round(kappa_c, 3))))
   
   # Plot b
-  stats::qqplot(ul, xl, xlab = "uniform quantile", ylab = "sample quantile", main = "Longitude plot")
-  abline(coef = c(0, 1), col = "red")
+  stats::qqplot(ul, xl, xlab = "uniform quantile", ylab = "sample quantile", main = "Longitude Q-Q Plot")
+  abline(coef = c(0, 1), ...)
   
   # Plot c
   lmp <- stats::lm(sort(xp) ~ np + 0)
-  stats::qqplot(np, xp, xlab = "normal quantile", ylab = "sample quantile", main = "Two-variable plot")
+  stats::qqplot(np, xp, xlab = "normal quantile", ylab = "sample quantile", main = "Two-Variable Q-Q Plot")
   #qqline(xp, distribution = function(p) qnorm(p), col = "red")
-  graphics::abline(0, stats::coef(lmp), col = "red")
+  graphics::abline(0, stats::coef(lmp), ...)
   
   kappa_p <- 1 / lmp$coefficients^2
   graphics::mtext(bquote(hat(kappa) == .(round(kappa_p, 3))))
