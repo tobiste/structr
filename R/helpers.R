@@ -413,16 +413,18 @@ assign_col_d <- function(x, pal = colorblind_pal, na.translate = TRUE, na.values
 #' @rdname assign-color
 #' @export
 #' @importFrom stats na.omit
-assign_col <- function(x, n = length(x), pal = viridis::viridis, na.translate = TRUE, na.values = "grey", ...) {
+assign_col <- function(x, n = 256L, pal = viridis::viridis, na.translate = TRUE, na.values = "grey", ...) {
   if (!na.translate) na.values <- NA
-
-  normalized_data <- .normalize(x)
-  colors <- rep(na.values, n)
-
-  n2 <- length(stats::na.omit(x))
-  colors[!is.na(x)] <- do.call(pal, args = list(n = n2, ...))
-  # names(colors) <- colors[as.numeric(cut(normalized_data, breaks = n))]
-  return(colors)
+  
+  ok <- !is.na(x)
+  colors <- rep(na.values, length(x))
+  if (!any(ok)) return(colors)
+  
+  cols <- do.call(pal, args = list(n = n, ...))
+  z <- .normalize(x[ok])
+  z[is.nan(z)] <- 0.5 # all values are the same
+  colors[ok] <- cols[1 + round(z * (n - 1))]
+  colors
 }
 
 #' @rdname assign-color

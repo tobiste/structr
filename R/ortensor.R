@@ -20,7 +20,7 @@
 #'
 #' @details Let \eqn{(x_1, y_1, z_1), \ldots, (x_n, y_n, z_n)} be a collection of 
 #' unit vectors or axes, and define the *orientation matrix*
-#' \deqn{\mathbf{T} = \frac{1}{n} (x_i, y_i, z_i) (x_i, y_i, z_i)^\mathsf{T}}
+#' \deqn{\mathbf{T} = \frac{1}{n} \sum_{i=1}^{n} (x_i, y_i, z_i)^\mathsf{T} (x_i, y_i, z_i)}
 #' 
 #'
 #' @name ortensor
@@ -86,8 +86,8 @@ ortensor.default <- function(x, norm = TRUE, w = NULL, shift = NULL) {
   # remove NA values
   noNA <- which(complete.cases(x))
   noNA
-  x <- x[noNA, ]
-
+  x[noNA, , drop = FALSE]
+  
   w <- if (is.null(w)) {
     rep(1, times = nrow(x))
   } else {
@@ -99,10 +99,10 @@ ortensor.default <- function(x, norm = TRUE, w = NULL, shift = NULL) {
   } else {
     n <- 1
   }
-  xw <- w * x
-
-  or <- (1 / n) * (t(xw) %*% xw)
-
+  #xw <- w * x
+  #or <- (1 / n) * (t(xw) %*% xw)
+  or <- crossprod(x, w * x) / n
+  
   rownames(or) <- colnames(or) <- NULL
   as.ortensor(or)
 }
@@ -110,9 +110,9 @@ ortensor.default <- function(x, norm = TRUE, w = NULL, shift = NULL) {
 #' @rdname ortensor
 #' @export
 ortensor.Vec3 <- function(x, norm = TRUE, w = NULL, shift = NULL) {
-  x |>
-    unclass() |>
-    ortensor.default(norm, w)
+  x <- unclass(x)
+  x <- x / sqrt(rowSums(x^2)) # unit vectors
+  ortensor.default(x, norm, w)
 }
 
 #' @rdname ortensor
@@ -138,12 +138,25 @@ ortensor.Plane <- function(x, norm = TRUE, w = NULL, shift = NULL) {
 
 #' @rdname ortensor
 #' @export
-ortensor.Pair <- function(x, norm = TRUE, w = NULL, shift = FALSE) {
-  otl <- ortensor(Line(x), norm, w)
-  otp <- ortensor(Plane(x), norm, w)
-  ot <- otl - otp
+# ortensor.Pair <- function(x, norm = TRUE, w = NULL, shift = FALSE) {
+#   otl <- ortensor(Line(x), norm, w)
+#   otp <- ortensor(Plane(x), norm, w)
+#   ot <- otl - otp
+#   if (shift) {
+#     ot <- (ot + diag(3)) / 3
+#   }
+#   as.ortensor(ot)
+# }
+ortensor.Pair <- function(x, norm = TRUE, w = NULL, shift = TRUE) {
+  if (is.null(w)) w <- rep(1, nrow(x))
+  ok <- stats::complete.cases(unclass(x), w)
+  x <- x[ok, ]
+  w <- as.numeric(w[ok])
+  
+  ot <- unclass(ortensor(Line(x), norm, w)) - unclass(ortensor(Plane(x), norm, w))
   if (shift) {
-    ot <- (ot + diag(3)) / 3
+    n <- if (norm) 1 else sum(w)
+    ot <- (ot + n * diag(3)) / 3
   }
   as.ortensor(ot)
 }
@@ -155,7 +168,8 @@ ortensor.Pair <- function(x, norm = TRUE, w = NULL, shift = FALSE) {
 #'
 #' @return 3 x 3 matrix
 #' 
-#' @details \deqn{\mathbf{I} = n - (x_i, y_i, z_i) \mathbf{T} (x_i, y_i, z_i)^{\mathsf{T}}}
+#' @details \deqn{\mathbf{I} = n\mathbf{E} - \sum_{i=1}^{n} (x_i, y_i, z_i)^\mathsf{T} (x_i, y_i, z_i)}
+#' with \eqn{(x_i, y_i, z_i)} as a row vector.
 #' 
 #' @name inertia
 #' @method inertia_tensor spherical
@@ -186,8 +200,8 @@ inertia_tensor <- function(x, w = NULL) UseMethod("inertia_tensor")
 inertia_tensor.default <- function(x, w = NULL) {
   # remove NA values
   noNA <- stats::complete.cases(x)
-  x <- x[noNA, ]
-
+  x[noNA, , drop = FALSE]
+  
   w <- if (is.null(w)) {
     rep(1, times = nrow(x))
   } else {
@@ -195,7 +209,8 @@ inertia_tensor.default <- function(x, w = NULL) {
   }
 
   n <- sum(w)
-  inertia <- n - (t(x) %*% x)
+  # inertia <- n - (t(x) %*% x)
+  inertia <- n * diag(ncol(x)) - crossprod(x, w * x)
 
   rownames(inertia) <- colnames(inertia) <- NULL
   inertia
@@ -261,9 +276,10 @@ ot_eigen.ortensor <- function(x, scaled = FALSE, ...) {
   x_eigen$vectors <- t(x_eigen$vectors)
 
   if (scaled) {
-    x_eigen$vectors[, 1] * x_eigen$values[1]
-    x_eigen$vectors[, 2] * x_eigen$values[2]
-    x_eigen$vectors[, 3] * x_eigen$values[3]
+    # x_eigen$vectors[, 1] * x_eigen$values[1]
+    # x_eigen$vectors[, 2] * x_eigen$values[2]
+    # x_eigen$vectors[, 3] * x_eigen$values[3]
+    x_eigen$vectors <- x_eigen$vectors * x_eigen$values
   }
   colnames(x_eigen$vectors) <- c("x", "y", "z")
   x_eigen
@@ -272,11 +288,39 @@ ot_eigen.ortensor <- function(x, scaled = FALSE, ...) {
 
 #' Projected Mean
 #'
-#' Eigenvector with largest eigenvalue of the orientation tensor. Also called *principal axis*
+#' The mean based on the largest eigenvalue of the orientation tensor.
 #'
-#' @inheritParams ot_eigen
+#' @param x object of class `"Vec3"`, `"Line"`, `"Ray"`, `"Plane"`, `"Pair"`, or
+#' `"Fault"`
+#' @param w numeric. Optional weights, one for each observation.
+#' @param group Symmetry group of `x`, as in [geodesic_mean_pair()]. By default,
+#' `"line_in_plane"` for `"Pair"` and `"ray_in_plane"` for `"Fault"` objects.
+#' @param ... additional arguments passed to [ot_eigen()]. Ignored for `"Pair"`
+#' and `"Fault"` objects.
 #'
-#' @returns Vector in coordinate system of `x`
+#' @details
+#' **Lines and planes:** the eigenvector with the largest eigenvalue of the
+#' 3 x 3 orientation tensor, also called *principal axis*.
+#'
+#' **Vectors and rays:** the same axis, pointing to the side of the resultant
+#' vector. (The sign of an eigenvector is arbitrary.)
+#'
+#' **Pairs and faults:** each observation is a rotation, given by a unit
+#' quaternion \eqn{\mathbf{q}_i}. The mean is the rotation that belongs to the
+#' largest eigenvalue of the 4 x 4 tensor
+#' \deqn{\mathbf{T} = \frac{1}{n} \sum_{i=1}^{n} \mathbf{q}_i \mathbf{q}_i^\mathsf{T}}
+#' (Davis and Titus, 2017, Section 4.3). A pair corresponds to four rotations
+#' and a fault to two. The equivalent rotations closest to the mean are found
+#' iteratively (Bachmann et al., 2010, Section 2.3), starting from up to 50 of
+#' the observations.
+#'
+#' Faults are described by the pole of the plane and the vorticity vector of the
+#' slip, instead of the slip vector (Davis and Titus, 2017, Section 2.3). Thus,
+#' steep faults that dip in opposite directions are averaged correctly.
+#'
+#' @returns `"Vec3"`, `"Ray"`, `"Pair"`, and `"Fault"` objects give an object of
+#' the same class. `"Line"` and `"Plane"` objects give a `"Line"` (for planes,
+#' the mean pole).
 #'
 #' @seealso [ot_eigen()] for eigenvalues of orientation tensor,
 #'  [sph_mean()] for arithmetic mean, [geodesic_mean()] for geodesic mean.
@@ -284,15 +328,154 @@ ot_eigen.ortensor <- function(x, scaled = FALSE, ...) {
 #' @references
 #' Bachmann, F., Hielscher, R., Jupp, P. E., Pantleon, W., Schaeben, H., &
 #' Wegert, E. (2010). Inferential statistics of electron backscatter diffraction
-#' data from within individual crystalline grains. Journal of Applied Crystallography, 43(6), 1338–1355. https://doi.org/10.1107/S002188981003027X
+#' data from within individual crystalline grains. Journal of Applied
+#' Crystallography, 43(6), 1338–1355. \doi{10.1107/S002188981003027X}
+#'
+#' Davis, J. R., & Titus, S. J. (2017). Modern methods of analysis for
+#' three-dimensional orientational data. Journal of Structural Geology, 96,
+#' 65–89. \doi{10.1016/j.jsg.2017.01.002}
 #'
 #' @export
 #'
 #' @examples
 #' projected_mean(example_lines, w = runif(nrow(example_lines)))
-projected_mean <- function(x, ...) {
+#' projected_mean(Ray(example_lines))
+#'
+#' # Pairs and faults
+#' projected_mean(Pair(strabo_prj$planar, strabo_prj$linear))
+#' projected_mean(angelier1990$TYM)
+projected_mean <- function(x, ...) UseMethod("projected_mean")
+
+#' @rdname projected_mean
+#' @export
+projected_mean.default <- function(x, ...) {
   ot_eigen(x, ...)$vectors[1, ]
 }
+
+#' @rdname projected_mean
+#' @export
+projected_mean.Vec3 <- function(x, w = NULL, ...) {
+  X <- unclass(x)
+  X <- X / sqrt(rowSums(X^2))
+  if (is.null(w)) w <- rep(1, nrow(X))
+
+  axis <- ot_eigen(as.Vec3(X), w = w, ...)$vectors[1, ]
+  resultant <- colSums(w * X, na.rm = TRUE)
+
+  if (sum(unclass(axis) * resultant) < 0) as.Vec3(-unclass(axis)) else axis
+}
+
+#' @rdname projected_mean
+#' @export
+projected_mean.Ray <- function(x, w = NULL, ...) {
+  Ray(projected_mean.Vec3(Vec3(x), w = w, ...))
+}
+
+#' @rdname projected_mean
+#' @export
+projected_mean.Line <- function(x, w = NULL, ...) {
+  Line(projected_mean.Vec3(Vec3(x), w = w, ...))
+}
+
+#' @rdname projected_mean
+#' @export
+projected_mean.Plane <- function(x, w = NULL, ...) {
+  Plane(projected_mean.Vec3(Vec3(x), w = w, ...))
+}
+
+#' @rdname projected_mean
+#' @export
+projected_mean.Pair <- function(x, w = NULL, group = NULL, ...) {
+  fault <- is.Fault(x)
+  if (is.null(group)) group <- if (fault) "ray_in_plane" else "line_in_plane"
+  if (is.null(w)) w <- rep(1, nrow(x))
+  stopifnot(length(w) == nrow(x), all(w >= 0, na.rm = TRUE))
+
+  ok <- stats::complete.cases(unclass(x), w)
+  if (!any(ok)) stop("`x` has no complete observations")
+
+  # rows: pole, line, pole x line
+  rs <- pair2rot(x[ok, ])
+  # rows: pole p, vorticity h x p, slip h
+  if (fault) rs <- lapply(rs, function(r) rbind(r[1, ], -r[3, ], r[2, ]))
+
+  m <- .rot_projected_mean(rs, w[ok], symmetry_group(group))
+  if (!fault) {
+    return(Pair(Plane(as.Vec3(m[1, ])), Line(as.Vec3(m[2, ]))))
+  }
+
+  # The slip is that of the hanging wall only if the pole points downward.
+  # Negating both leaves the vorticity unchanged.
+  if (m[1, 3] < 0) m[c(1, 3), ] <- -m[c(1, 3), ]
+  slip <- m[3, ]
+  sense <- if (slip[3] < -1e-12) -1 else 1 # never 0, also for horizontal slip
+  slip <- sense * slip
+  slip[3] <- max(slip[3], 0) # rounding error of a horizontal slip
+  Fault(Plane(as.Vec3(m[1, ])), Line(as.Vec3(slip)), sense = sense)
+}
+
+# Projected arithmetic mean of a list of rotation matrices `rs` with weights `w`,
+# where all `g %*% r` for `g` in `group` are equivalent. Returns a matrix.
+.rot_projected_mean <- function(rs, w, group, max_seeds = 50L, max_iter = 100L) {
+  # one n x 4 matrix of quaternions for each element of the group
+  copies <- lapply(group, function(g) {
+    t(vapply(rs, function(r) .rot_to_quat(g %*% r), numeric(4)))
+  })
+  n <- length(rs)
+  used <- which(w > 0)
+  if (length(used) == 0L) stop("all weights are zero")
+  seeds <- used[unique(round(seq(1, length(used), length.out = min(length(used), max_seeds))))]
+
+  best <- list(value = -Inf, q = NULL)
+  for (s in seeds) {
+    q <- copies[[1]][s, ]
+    choice <- integer(n)
+
+    for (k in seq_len(max_iter)) {
+      # equivalent rotation closest to the current mean; q and -q are the same
+      score <- vapply(copies, function(Q) abs(drop(Q %*% q)), numeric(n))
+      new_choice <- max.col(matrix(score, nrow = n), ties.method = "first")
+      if (identical(new_choice, choice)) break
+      choice <- new_choice
+
+      Q <- matrix(0, n, 4)
+      for (j in seq_along(copies)) {
+        i <- choice == j
+        Q[i, ] <- copies[[j]][i, ]
+      }
+      e <- eigen(crossprod(Q, w * Q) / sum(w), symmetric = TRUE)
+      q <- e$vectors[, 1]
+    }
+    if (e$values[1] > best$value) best <- list(value = e$values[1], q = q)
+  }
+  .quat_to_rot(best$q)
+}
+
+# Unit quaternion (q0, q1, q2, q3) of a rotation matrix. The matrix `K` is
+# q %*% t(q), and its column with the largest diagonal element is the most precise.
+.rot_to_quat <- function(r) {
+  a <- r[3, 2] - r[2, 3]
+  b <- r[1, 3] - r[3, 1]
+  c <- r[2, 1] - r[1, 2]
+  d <- r[1, 2] + r[2, 1]
+  e <- r[1, 3] + r[3, 1]
+  f <- r[2, 3] + r[3, 2]
+  K <- matrix(c(
+    1 + r[1, 1] + r[2, 2] + r[3, 3], a, b, c,
+    a, 1 + r[1, 1] - r[2, 2] - r[3, 3], d, e,
+    b, d, 1 - r[1, 1] + r[2, 2] - r[3, 3], f,
+    c, e, f, 1 - r[1, 1] - r[2, 2] + r[3, 3]
+  ), 4, 4) / 4
+  q <- K[, which.max(diag(K))]
+  q / sqrt(sum(q^2))
+}
+
+.quat_to_rot <- function(q) {
+  v <- q[2:4]
+  cross <- matrix(c(0, v[3], -v[2], -v[3], 0, v[1], v[2], -v[1], 0), 3, 3)
+  (q[1]^2 - sum(v^2)) * diag(3) + 2 * tcrossprod(v) + 2 * q[1] * cross
+}
+
 
 
 #' Principal Stretches, Strain and Shape Parameters based on the Orientation Tensor.

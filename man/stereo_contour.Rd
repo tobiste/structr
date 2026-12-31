@@ -17,10 +17,12 @@
   x,
   add = FALSE,
   nlevels = 10L,
+  levels = NULL,
   density.params = list(),
   col.palette = viridis::viridis,
   col = NULL,
   col.params = list(),
+  axial = NULL,
   upper.hem = NULL,
   radius = NULL,
   ...
@@ -30,10 +32,12 @@
   x,
   add = FALSE,
   nlevels = 10L,
+  levels = NULL,
   density.params = list(),
   col.palette = viridis::viridis,
   col = NULL,
   col.params = list(),
+  axial = NULL,
   upper.hem = NULL,
   radius = NULL,
   ...
@@ -43,9 +47,12 @@ contourf(
   x,
   add = FALSE,
   nlevels = 10L,
+  levels = NULL,
   density.params = list(),
   col.palette = viridis::viridis,
+  col = NULL,
   col.params = list(),
+  axial = NULL,
   upper.hem = NULL,
   radius = NULL,
   ...
@@ -55,9 +62,12 @@ contourf(
   x,
   add = FALSE,
   nlevels = 10L,
+  levels = NULL,
   density.params = list(),
   col.palette = viridis::viridis,
+  col = NULL,
   col.params = list(),
+  axial = NULL,
   upper.hem = NULL,
   radius = NULL,
   ...
@@ -67,9 +77,12 @@ contourf(
   x,
   add = FALSE,
   nlevels = 10L,
+  levels = NULL,
   density.params = list(),
   col.palette = viridis::viridis,
+  col = NULL,
   col.params = list(),
+  axial = NULL,
   upper.hem = NULL,
   radius = NULL,
   ...
@@ -80,16 +93,24 @@ contourf(
 
 \item{add}{logical. Whether the contours should be added to an existing plot.}
 
-\item{nlevels}{integer. Number of contour levels for plotting}
+\item{nlevels}{integer. Approximate number of contour levels for plotting}
+
+\item{levels}{numeric. Contour levels. Overrides \code{nlevels}.}
 
 \item{density.params}{list. Optional arguments passed to \code{\link[=density.spherical]{density.spherical()}},
-such as \code{FUN}, \code{n}, \code{sigma}, and \code{weights}}
+such as \code{FUN}, \code{n}, \code{sigma}, \code{weights}, and \code{kamb}}
 
 \item{col.palette}{a color palette function to be used to assign colors in the plot.}
 
 \item{col}{colour(s) for the contour lines drawn. If \code{NULL}, lines are color based on \code{col.palette}.}
 
 \item{col.params}{list. Arguments passed to \code{col.palette}}
+
+\item{axial}{logical. Whether \code{x} are axes (\code{TRUE}), so that a direction and
+its opposite are the same, or directed data (\code{FALSE}). If \code{NULL} (the default),
+\code{"Ray"} and \code{"Vec3"} objects are directed, and all other objects are axes.
+The density of directed data is only given for the lower (or upper)
+hemisphere, as set by \code{upper.hem}.}
 
 \item{upper.hem}{logical. Whether the projection is shown for upper
 hemisphere (\code{TRUE}) or lower hemisphere (\code{FALSE}). Defaults to
@@ -100,8 +121,7 @@ hemisphere (\code{TRUE}) or lower hemisphere (\code{FALSE}). Defaults to
 \item{...}{optional parameters passed to \code{\link[graphics:image]{graphics::image()}} or \code{\link[graphics:contour]{graphics::contour()}}.}
 }
 \value{
-list containing the stereographic coordinates of the grid,
-the counts, and the density.
+invisibly, an object of class \code{"sph_density"}, see \code{\link[=density.spherical]{density.spherical()}}
 }
 \description{
 Kamb counts and densities on the sphere. \code{contour} plots the contour lines,
@@ -115,6 +135,12 @@ Densities are plotted in the equal-area projection!
 set.seed(20250411)
 x <- rfb(100, mu = Line(120, 10), k = 5, A = diag(c(-1, 0, 1)))
 contour(x)
+
+# Rays are directed: densities of the lower and the upper hemisphere
+r <- Ray(c(120, 125, 130, 300), c(20, 30, 25, -40))
+contour(r)
+contour(r, upper.hem = TRUE)
+contour(r, axial = TRUE) # treat them as axes
 
 x_density <- density(x)
 contourf(x_density,
@@ -135,7 +161,7 @@ my_planes_eig <- ot_eigen(my_planes)
 
 stereoplot(guides = TRUE, col = "grey96")
 points(my_planes, col = "grey", pch = 16, cex = .5)
-contour(my_planes, add = TRUE, weights = wp)
+contour(my_planes, add = TRUE, density.params = list(weights = wp))
 points(my_planes_eig$vectors[3, ], col = "black", pch = 16)
 lines(my_planes_eig$vectors[3, ], ang = 90, col = "black", pch = 16)
 title(
@@ -152,7 +178,7 @@ fabric_l <- vollmer(my_lines)["D"]
 
 stereoplot(guides = TRUE, col = "grey96")
 points(my_lines, col = "grey", pch = 16, cex = .5)
-contour(my_lines, add = TRUE, weights = wl)
+contour(my_lines, add = TRUE, density.params = list(weights = wl))
 points(sph_mean(my_lines, w = wl), col = "black", pch = 16)
 title(
   main = "Lines",
@@ -163,6 +189,9 @@ title(
 )
 }
 \seealso{
+\code{\link[=density.spherical]{density.spherical()}} and \code{\link[=exponential_kamb]{exponential_kamb()}} for the methods, their
+units, and references
+
 Other stereo-plot:
 \code{\link{arrows}},
 \code{\link{fault-plot}},

@@ -27,7 +27,8 @@ stereo_greatcircle(x, ...)
 \item{x}{object of class \code{"Vec3"}, \code{"Line"}, \code{"Ray"}, \code{"Plane"}, \code{"Pair"}, or \code{"Fault"},
 where the rows are the observations and the columns are the coordinates.}
 
-\item{d}{numeric. conical angle in degrees.}
+\item{d}{numeric. conical angle in degrees. \code{x} and \code{d} are recycled to the same
+length, e.g. several angles for one \code{x} give concentric small circles.}
 
 \item{col, lty, lwd}{color, line type, and line width parameters}
 
@@ -37,7 +38,7 @@ where the rows are the observations and the columns are the coordinates.}
 hemisphere (\code{TRUE}) or lower hemisphere (\code{FALSE}). Defaults to
 \code{getOption("structr.upper.hem")}.}
 
-\item{earea}{logical. Projection, either \code{TRUE} for equal-area (Lambert of Schmidt)
+\item{earea}{logical. Projection, either \code{TRUE} for equal-area (Lambert or Schmidt)
 projection, or \code{FALSE} for equal-angle (Wulff or stereographic) projection.
 Defaults to \code{getOption("structr.earea")}.}
 
@@ -51,6 +52,11 @@ Defaults to \code{getOption("structr.earea")}.}
 }
 \description{
 Visualization of small-circles and great-circles in a stereographic or equal-area projection.
+}
+\details{
+If \code{fill=TRUE}, a small circle is filled around its axis. A great circle
+(\code{stereo_greatcircle()}) is filled between its arc and the primitive circle
+in the dip direction of the plane.
 }
 \examples{
 stereoplot()

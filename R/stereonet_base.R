@@ -3,7 +3,7 @@ roty3 <- function(deg) {
   theta <- deg2rad(deg)
   c <- cos(theta)
   s <- sin(theta)
-
+  
   matrix(c(
     c, 0, -s,
     0, 1,  0,
@@ -16,7 +16,7 @@ rotz3 <- function(deg) {
   theta <- deg2rad(deg)
   c <- cos(theta)
   s <- sin(theta)
-
+  
   matrix(c(
     c, s, 0,
     -s, c, 0,
@@ -40,21 +40,23 @@ rotz3 <- function(deg) {
 #' Projections of Spherical Data
 #'
 #' Transformation of spherical coordinates into the equal-angle (Wulff or "stereographic") 
-#' or equal-area (Lambert of Schmidt) projection
+#' or equal-area (Lambert or Schmidt) projection
 #'
 #' @param az,inc numeric vectors. Azimuth and Inclination in degrees.
 #' @param upper.hem logical. Whether the projection is shown for upper
 #' hemisphere (`TRUE`) or lower hemisphere (`FALSE`). Defaults to
 #'   `getOption("structr.upper.hem")`.
 #' @param fix logical. Whether coordinates should always plot in one hemisphere?
+#' If `FALSE`, directions pointing into the other hemisphere plot outside of the net.
 #' @inheritParams stereoplot
 #'
-#' @returns two-column vector with the transformed coordinates
+#' @returns two-column matrix with the transformed coordinates
 #' 
 #' @details
 #' In the equations below, \eqn{\theta} is the angle between the vector and the
 #' centre of the net, i.e. \eqn{\theta = 90^\circ - \mathrm{inc}}{theta = 90 - inc}
-#' for the lower hemisphere, \eqn{\phi} is the azimuth measured clockwise from
+#' for the lower hemisphere and \eqn{\theta = 90^\circ + \mathrm{inc}}{theta = 90 + inc}
+#' for the upper hemisphere, \eqn{\phi} is the azimuth measured clockwise from
 #' north, and \eqn{r} is the radius of the net (`radius`). A point with the polar
 #' coordinates \eqn{(\rho, \psi)}{(rho, psi)} is plotted at
 #' \deqn{x = \rho \sin{\psi}, \quad y = \rho \cos{\psi}}{x = rho sin(psi), y = rho cos(psi)}
@@ -96,38 +98,157 @@ rotz3 <- function(deg) {
 #' @examples
 #' stereo_coords(90, 10)
 #' stereo_coords(90, 10, earea = TRUE, upper.hem = TRUE)
-stereo_coords <- function(az, inc, upper.hem = NULL, earea = NULL, radius = 1, fix = TRUE) {
+stereo_coords <- function(az, inc, upper.hem = NULL, earea = NULL, radius = NULL, fix = TRUE) {
   earea <- earea %||% getOption("structr.earea")
   upper.hem <- upper.hem %||% getOption("structr.upper.hem")
   radius <- radius %||% getOption("structr.radius")
   
-  if (upper.hem) az <- az + 180
-  
-  theta <- 90 - inc # angle from the centre of the net
+  # angle from the centre of the net (straight up or straight down)
+  theta <- if (upper.hem) 90 + inc else 90 - inc
   if (fix) {
     folded <- .fix_inc(az, theta)
     az <- folded[, "az"]
     theta <- folded[, "inc"]
   }
   
-  projection <- if (earea) .schmidt_crds else .wulff_crds
-  projection(deg2rad(az), deg2rad(90 - theta), r = radius)
+  half <- deg2rad(theta) / 2
+  rho <- radius * if (earea) sqrt(2) * sin(half) else tan(half)
+  cbind(x = rho * sin(deg2rad(az)), y = rho * cos(deg2rad(az)))
 }
 
+# Unit vectors (n x 3 matrix, no class) of any spherical object. Planes and
+# pairs are represented by the pole to the plane.
 #' @keywords internal
-.schmidt_crds <- function(az_rad, inc_rad, r = 1) {
-  tq <- r * sqrt(2) * sin(pi / 4 - inc_rad / 2)
-  x <- tq * sin(az_rad)
-  y <- tq * cos(az_rad)
-  cbind(x = x, y = y)
+.stereo_vec <- function(x) {
+  stopifnot(is.spherical(x))
+  if (is.Pair(x)) x <- Plane(x)
+  vnorm(unclass(Vec3(x)))
 }
 
+# Projected coordinates of any spherical object
 #' @keywords internal
-.wulff_crds <- function(az_rad, inc_rad, r = 1) {
-  tq <- r * tan(pi / 4 - inc_rad / 2)
-  x <- tq * sin(az_rad)
-  y <- tq * cos(az_rad)
-  cbind(x = x, y = y)
+.stereo_xy <- function(x, upper.hem = NULL, earea = NULL, radius = NULL) {
+  stopifnot(is.spherical(x))
+  l <- if (is.Pair(x)) Line(Plane(x)) else Line(x)
+  stereo_coords(l[, 1], l[, 2], upper.hem = upper.hem, earea = earea, radius = radius)
+}
+
+# Cuts a path on the sphere where it crosses the horizontal plane.
+#
+# v: n x 3 matrix of successive unit vectors; closed: is the path a ring?
+# Returns a list of paths, each with `v` (vectors) and `side` (1 for the lower
+# and -1 for the upper hemisphere). The crossing points are added, so that all
+# pieces end exactly on the primitive circle.
+#' @keywords internal
+.split_hemispheres <- function(v, closed = FALSE) {
+  v <- unname(v)
+  n <- nrow(v)
+  if (closed && n > 1 && sum((v[1, ] - v[n, ])^2) < 1e-16) {
+    v <- v[-n, , drop = FALSE]
+    n <- n - 1
+  }
+  
+  s <- sign(v[, 3]) * (abs(v[, 3]) > 1e-12)
+  known <- which(s != 0)
+  if (length(known) == 0) {
+    s[] <- 1
+  } else {
+    # horizontal vectors belong to the hemisphere of the vector before them
+    before <- findInterval(seq_along(s), known)
+    before[before == 0] <- if (closed) length(known) else 1
+    s <- s[known[before]]
+  }
+  
+  if (closed) {
+    cut <- which(s != s[c(seq_len(n)[-1], 1)])
+    if (length(cut) == 0) return(list(list(v = v[c(seq_len(n), 1), ], side = s[1])))
+    # start the ring right before a crossing
+    i <- c(cut[1]:n, seq_len(cut[1]))
+    v <- v[i, ]
+    s <- s[i]
+    n <- n + 1
+  }
+  
+  cut <- which(diff(s) != 0)
+  z <- v[, 3]
+  crossing <- v[cut, , drop = FALSE] + z[cut] / (z[cut] - z[cut + 1]) *
+    (v[cut + 1, , drop = FALSE] - v[cut, , drop = FALSE])
+  crossing[, 3] <- 0
+  crossing <- crossing / sqrt(rowSums(crossing^2))
+  
+  first <- c(1, cut + 1)
+  last <- c(cut, n)
+  k <- length(first)
+  pieces <- lapply(seq_len(k), function(i) {
+    list(
+      v = rbind(
+        if (i > 1) crossing[i - 1, ],
+        v[first[i]:last[i], , drop = FALSE],
+        if (i < k) crossing[i, ]
+      ),
+      side = s[first[i]]
+    )
+  })
+  
+  if (closed) {
+    # the first piece is only the start point, which is also the last point
+    pieces <- pieces[-1]
+    m <- length(pieces)
+    pieces[[m]]$v <- rbind(pieces[[m]]$v, crossing[1, ])
+  }
+  pieces
+}
+
+# Projects one piece of .split_hemispheres()
+#' @keywords internal
+.project_piece <- function(piece, upper.hem, earea, radius) {
+  # antipode, if the piece is not in the displayed hemisphere
+  v <- piece$v * piece$side * if (upper.hem) -1 else 1
+  stereo_coords(
+    atan2d(v[, 2], v[, 1]), asind(pmin(pmax(v[, 3], -1), 1)),
+    upper.hem = upper.hem, earea = earea, radius = radius, fix = FALSE
+  )
+}
+
+# Draws a path of unit vectors
+#' @keywords internal
+.draw_path <- function(v, upper.hem = NULL, earea = NULL, radius = NULL, closed = FALSE, ...) {
+  upper.hem <- upper.hem %||% getOption("structr.upper.hem")
+  crds <- lapply(
+    .split_hemispheres(v, closed), .project_piece,
+    upper.hem = upper.hem, earea = earea, radius = radius
+  )
+  # pieces are separated by NA
+  crds <- do.call(rbind, lapply(crds, rbind, NA))
+  crds <- crds[-nrow(crds), , drop = FALSE]
+  graphics::lines(crds[, "x"], crds[, "y"], ...)
+  invisible(crds)
+}
+
+# Fills a ring of unit vectors. `inside` is a vector within the ring. The ring
+# must not be larger than a hemisphere.
+#' @keywords internal
+.fill_ring <- function(v, inside, upper.hem = NULL, earea = NULL, radius = NULL, ...) {
+  upper.hem <- upper.hem %||% getOption("structr.upper.hem")
+  pieces <- .split_hemispheres(v, closed = TRUE)
+  
+  for (p in pieces) {
+    if (length(pieces) > 1) {
+      # close the piece along the primitive circle, the short way
+      ends <- atan2(p$v[c(nrow(p$v), 1), 2], p$v[c(nrow(p$v), 1), 1])
+      turn <- (ends[2] - ends[1] + pi) %% (2 * pi) - pi
+      if (abs(turn) > pi - 1e-6) {
+        # both ways are equally long: take the one on the side of `inside`
+        mid <- ends[1] + turn / 2
+        if (sum(c(cos(mid), sin(mid)) * inside[1:2]) < 0) turn <- turn - sign(turn) * 2 * pi
+      }
+      a <- ends[1] + turn * seq(0, 1, length.out = 181)
+      p$v <- rbind(p$v, cbind(cos(a), sin(a), 0))
+    }
+    crds <- .project_piece(p, upper.hem, earea, radius)
+    graphics::polygon(crds[, "x"], crds[, "y"], ...)
+  }
+  invisible(NULL)
 }
 
 
@@ -141,9 +262,9 @@ stereo_coords <- function(az, inc, upper.hem = NULL, earea = NULL, radius = 1, f
 #' @param pch plotting character
 #' @param lab character. text labels
 #' @param text.pos position for labels
-#' @param cex character expansion of labels
-#' @param ... optional graphical parameters
-#' @note `"Plane"` and `"Fault"` objects will be displayed as pole to the plane (only).
+#' @param cex character expansion of the points
+#' @param ... optional graphical parameters passed to [graphics::points()]
+#' @note `"Plane"`, `"Pair"`, and `"Fault"` objects will be displayed as pole to the plane (only).
 #' @importFrom graphics points text
 #'
 #' @family stereo-plot
@@ -155,24 +276,9 @@ stereo_coords <- function(az, inc, upper.hem = NULL, earea = NULL, radius = 1, f
 #' stereoplot()
 #' stereo_point(Line(c(90, 80), c(10, 75)), lab = c("L1", "L2"))
 #' stereo_point(Plane(120, 30), lab = "P", col = "red")
-stereo_point <- function(x, col = 1, pch = 20, lab = NULL, text.pos = 4, cex = 1, upper.hem = NULL, earea = NULL, ...) {
-  earea <- earea %||% getOption("structr.earea")
-  upper.hem <- upper.hem %||% getOption("structr.upper.hem")
-
-  stopifnot(is.spherical(x))
-  if (is.Vec3(x)) x <- Line(x)
-
-  if (is.Plane(x) | is.Fault(x)) {
-    x[, 1] <- 180 + x[, 1]
-    x[, 2] <- 90 - x[, 2]
-  }
-
-  crds <- stereo_coords(
-    x[, 1],
-    x[, 2],
-    upper.hem, earea
-  )
-
+stereo_point <- function(x, col = 1, pch = 20, lab = NULL, text.pos = 4, cex = 1, upper.hem = NULL, earea = NULL, radius = NULL, ...) {
+  crds <- .stereo_xy(x, upper.hem, earea, radius)
+  
   graphics::points(crds[, "x"], crds[, "y"], pch = pch, col = col, cex = cex, ...)
   if (!is.null(lab)) {
     graphics::text(crds[, "x"], crds[, "y"], labels = lab, pos = text.pos, col = col)
@@ -188,13 +294,11 @@ stereo_point <- function(x, col = 1, pch = 20, lab = NULL, text.pos = 4, cex = 1
 #' @inheritParams slip_inversion
 #' @param greatcircles logical. Whether greatcircles are displayed (`TRUE`, the default) or poles to planes (`FALSE`)
 #' @param pch,col,lwd,lty plotting parameters for planes and lines
-#' @param lab character. text labels
-#' @param cex character expansion of labels
-# #' @param text.pos position for labels
+#' @param lab character. text labels of the lines
+#' @param cex character expansion of the points
 #' @inheritParams stereo_coords
 #'
-#' @note `"Plane"` objects will be displayed as pole to the plane.
-#' @importFrom graphics points text
+#' @returns two-column matrix of the coordinates of the lines
 #' @name stereo-pair
 #'
 #' @examples
@@ -217,41 +321,15 @@ NULL
 
 #' @rdname stereo-pair
 #' @export
-stereo_pair <- function(x, pch = 16, col = 1, lwd = 1, lty = 1, lab = NULL, cex = 1, greatcircles = TRUE, upper.hem = NULL, earea = NULL) {
-  earea <- earea %||% getOption("structr.earea")
-  upper.hem <- upper.hem %||% getOption("structr.upper.hem")
-
-  p <- Plane(x)
-  l <- Line(x)
-
-  nx <- nrow(x)
-
-  # for (par in list(pch, col, lwd, lty, cex)) {
-  #   if (length(par) > 1 && length(par) != nx) {
-  #     warning("Graphical parameters with length > 1 will be recycled to match nrow(x)")
-  #     break
-  #   }
-  # }
-
-  pch <- rep_len(pch, nx)
-  col <- rep_len(col, nx)
-  lwd <- rep_len(lwd, nx)
-  lty <- rep_len(lty, nx)
-  cex <- rep_len(cex, nx)
-
-  invisible(
-    if (greatcircles) {
-      lapply(seq_len(nx), function(i) {
-        stereo_greatcircle(p[i, ], lwd = lwd[i], lty = lty[i], col = col[i], upper.hem = upper.hem, earea = earea)
-        stereo_point(l[i, ], pch = pch[i], cex = cex[i], col = col[i], upper.hem = upper.hem, earea = earea)
-      })
-    } else {
-      lapply(seq_len(nx), function(i) {
-        stereo_point(p[i, ], pch = pch[i], cex = cex[i], col = col[i], upper.hem = upper.hem, earea = earea)
-        stereo_point(l[i, ], pch = pch[i], cex = cex[i], col = col[i], upper.hem = upper.hem, earea = earea)
-      })
-    }
-  )
+stereo_pair <- function(x, pch = 16, col = 1, lwd = 1, lty = 1, lab = NULL, cex = 1, greatcircles = TRUE, upper.hem = NULL, earea = NULL, radius = NULL) {
+  stopifnot(is.Pair(x))
+  
+  if (greatcircles) {
+    stereo_greatcircle(x, lwd = lwd, lty = lty, col = col, upper.hem = upper.hem, earea = earea, radius = radius)
+  } else {
+    stereo_point(Plane(x), pch = pch, cex = cex, col = col, upper.hem = upper.hem, earea = earea, radius = radius)
+  }
+  stereo_point(Line(x), pch = pch, cex = cex, col = col, lab = lab, upper.hem = upper.hem, earea = earea, radius = radius)
 }
 
 
@@ -261,12 +339,18 @@ stereo_pair <- function(x, pch = 16, col = 1, lwd = 1, lty = 1, lab = NULL, cex 
 #'
 #' @inheritParams stereo_point
 #' @inheritParams stereoplot
-#' @param d numeric. conical angle in degrees.
+#' @param d numeric. conical angle in degrees. `x` and `d` are recycled to the same
+#' length, e.g. several angles for one `x` give concentric small circles.
 #' @param col,lty,lwd color, line type, and line width parameters
 #' @param N integer. number of points to calculate
 #' @param fill logical. Whether to fill the inner part of the small-circle? `FALSE` by default.
 #' @param border Color of the filled small-circle's outline (ignored if `fill=FALSE`)
 #' @param ... optional graphical parameters passed to [graphics::lines()] and (if `fill=TRUE`) [graphics::polygon()]
+#'
+#' @details
+#' If `fill=TRUE`, a small circle is filled around its axis. A great circle
+#' (`stereo_greatcircle()`) is filled between its arc and the primitive circle
+#' in the dip direction of the plane.
 #'
 #' @importFrom graphics lines polygon
 #' @name stereo_cones
@@ -300,200 +384,78 @@ NULL
 #' @rdname stereo_cones
 #' @export
 stereo_smallcircle <- function(x, d = 90, col = par("col"), N = 1000, upper.hem = NULL, earea = NULL, lty = par("lty"), lwd = par("lwd"), fill = FALSE, border = NA, radius = NULL, ...) {
-  earea <- earea %||% getOption("structr.earea")
-  upper.hem <- upper.hem %||% getOption("structr.upper.hem")
-  radius <- radius %||% getOption("structr.radius")
-
-  nx <- nrow(x)
-  nd <- length(d)
-
-  if (nx != nd & nd == 1) {
-    d <- rep_len(d, nx)
-    nd <- length(d)
-  }
-
-  if (nd == 1 & isFALSE(fill)) {
-    stereo_smallcircle0(x,
-      d = d, col = col, N = N, upper.hem = upper.hem,
-      earea = earea, lty = lty, lwd = lwd, radius = radius, ...
-    )
-  } else if (nd > 1 & isFALSE(fill)) {
-    
-    col <- rep_len(col, nx)
-    lwd <- rep_len(lwd, nx)
-    lty <- rep_len(lty, nx)
-    border <- rep_len(border, nx)
-
-    invisible(lapply(seq_len(nx), function(i) {
-      stereo_smallcircle0(Line(x[i, ]),
-        d = d[i], col = col[i], N = N,
-        upper.hem = upper.hem, earea = earea,
-        lty = lty[i], lwd = lwd[i], radius = radius, ...
+  v <- .stereo_vec(x)
+  n <- max(nrow(v), length(d))
+  
+  # one row and one graphical parameter for each circle
+  v <- v[rep_len(seq_len(nrow(v)), n), , drop = FALSE]
+  d <- rep_len(d, n)
+  col <- rep_len(col, n)
+  lty <- rep_len(lty, n)
+  lwd <- rep_len(lwd, n)
+  border <- rep_len(border, n)
+  
+  for (i in seq_len(n)) {
+    if (isTRUE(fill)) {
+      .fill_cone(v[i, ], d[i],
+                 N = N, upper.hem = upper.hem, earea = earea, radius = radius,
+                 col = col[i], border = border[i], lty = lty[i], lwd = lwd[i], ...
       )
-    }))
-  } else {
-    stereo_smallcircle0_filled(x, d,
-      col = col, n = N,
-      upper.hem = upper.hem, earea = earea, r = radius,
-      lty = lty, lwd = lwd, border = border, ...
-    )
-  }
-}
-
-#' @keywords internal
-stereo_smallcircle0 <- function(x, d = 90, col = 1, N = 1000, upper.hem = NULL, earea = NULL, lty = 1, lwd = 1, radius = NULL, ...) {
-  earea <- earea %||% getOption("structr.earea")
-  upper.hem <- upper.hem %||% getOption("structr.upper.hem")
-  BALL.radius <- radius %||% getOption("structr.radius")
-
-  stopifnot(is.Vec3(x) | is.Line(x) | is.Ray(x))
-
-  nx <- nrow(x)
-
-  col <- rep_len(col, nx)
-  lwd <- rep_len(lwd, nx)
-  lty <- rep_len(lty, nx)
-
-  if (is.Vec3(x)) x <- Line(x)
-  az <- x[, 1]
-  inc <- 90 - x[, 2]
-
-  phi <- seq(from = 0, to = 2 * pi, length = N)
-  theta <- deg2rad(d)
-
-  x <- BALL.radius * sin(theta) * cos(phi)
-  y <- BALL.radius * sin(theta) * sin(phi)
-  z <- rep(BALL.radius * cos(theta), N)
-  D <- cbind(x, y, z)
-
-  for (i in seq_along(az)) {
-    ry <- roty3(inc[i])
-    rz <- rotz3(az[i])
-    Rmat <- ry %*% rz
-    g <- D %*% Rmat
-    r2 <- sqrt(g[, 1]^2 + g[, 2]^2 + g[, 3]^2)
-    phi2 <- atan2d(g[, 2], g[, 1])
-    theta2 <- acosd(g[, 3] / r2)
-
-    Sc <- stereo_coords(phi2, 90 - theta2, upper.hem, earea)
-
-    diss <- sqrt((Sc[1:(N - 1), "x"] - Sc[2:(N), "x"])^2 + (Sc[1:(N - 1), "y"] - Sc[2:(N), "y"])^2)
-    ww <- which(diss > 0.9 * BALL.radius)
-    if (length(ww) > 0) {
-      Sc[ww, "x"] <- NA
-      Sc[ww, "y"] <- NA
-    }
-    graphics::lines(Sc[, "x"], Sc[, "y"], col = col[i], lty = lty[i], lwd = lwd[i], ...)
-  }
-}
-
-#' @rdname stereo_cones
-#' @export
-stereo_greatcircle <- function(x, ...) {
-  stopifnot(is.Plane(x))
-  x2 <- as.Ray(x)
-  x2[, 2] <- 90 + x[, 2]
-  stereo_smallcircle(x2, d = 90, ...) # add circle
-}
-
-stereo_smallcircle0_filled <- function(x, d = 90, col = 1, n = 1000,
-                                       upper.hem = NULL, earea = NULL,
-                                       lty = 1, lwd = 1, r = NULL,
-                                       border = NA, ...) {
-  earea <- earea %||% getOption("structr.earea")
-  upper.hem <- upper.hem %||% getOption("structr.upper.hem")
-  BALL.radius <- r %||% getOption("structr.radius")
-
-  stopifnot(is.spherical(x))
-  if (is.Vec3(x)) x <- Line(x)
-  nx <- nrow(x)
-  col <- rep_len(col, nx)
-  lwd <- rep_len(lwd, nx)
-  lty <- rep_len(lty, nx)
-  border <- rep_len(border, nx)
-  d <- rep_len(d, nx)
-
-  az <- x[, 1]
-  inc <- 90 - x[, 2] # colatitude of the axis from the world +z ("down") pole
-  phi <- seq(0, 2 * pi, length.out = n)
-
-  for (i in seq_len(nx)) {
-    th <- deg2rad(d[i])
-    Rmat <- roty3(inc[i]) %*% rotz3(az[i])
-
-    # exact phi where the rotated cone crosses the equator (world gz = 0):
-    # gz = BALL.radius * ( cos(th)*c1 - sin(th)*s1*cos(phi) )
-    c1 <- cos(deg2rad(inc[i]))
-    s1 <- sin(deg2rad(inc[i]))
-    rhs <- if (sin(th) != 0 && s1 != 0) (cos(th) * c1) / (sin(th) * s1) else Inf
-
-    project_run <- function(pp) {
-      D <- cbind(
-        BALL.radius * sin(th) * cos(pp),
-        BALL.radius * sin(th) * sin(pp),
-        rep(BALL.radius * cos(th), length(pp))
-      )
-      g <- D %*% Rmat
-      r2 <- sqrt(rowSums(g^2))
-      az2 <- atan2d(g[, 2], g[, 1])
-      inc2 <- 90 - acosd(g[, 3] / r2)
-      stereo_coords(az2, inc2,
-        upper.hem = upper.hem, earea = earea,
-        radius = BALL.radius, fix = TRUE
-      )
-    }
-
-    if (!is.finite(rhs) || abs(rhs) >= 1 - 1e-10) {
-      # never crosses the primitive circle -> a single closed loop
-      Sc <- project_run(phi)
-      graphics::polygon(Sc[, "x"], Sc[, "y"],
-        col = col[i], border = border[i],
-        lty = lty[i], lwd = lwd[i], ...
-      )
-      next
-    }
-
-    dphi <- acos(pmin(pmax(rhs, -1), 1))
-    lo <- dphi
-    hi <- 2 * pi - dphi
-
-    build_phi <- function(pstart, pend) {
-      npts <- max(4, round(n * (pend - pstart) / (2 * pi)))
-      # Stay strictly inside (lo, hi): AT phi = lo/hi the point sits exactly on
-      # the equator, where stereo_coords()'s fold rule (co >= 0 -> no flip)
-      # breaks the tie in a way that doesn't necessarily match the fold used
-      # one step into the arc's interior -- sampling the exact crossing angle
-      # itself creates a spurious jump. Insetting by 1e-6 rad keeps every
-      # sample on the same, consistent side of the fold; the resulting
-      # endpoint is still indistinguishable from the true crossing point.
-      eps <- 1e-6 * (pend - pstart)
-      seq(pstart + eps, pend - eps, length.out = npts)
-    }
-
-    for (run_phi in list(build_phi(lo, hi), build_phi(hi, lo + 2 * pi))) {
-      Sc <- project_run(run_phi)
-      arc <- close_primitive_arc(Sc[nrow(Sc), "x"], Sc[nrow(Sc), "y"],
-        Sc[1, "x"], Sc[1, "y"],
-        r = BALL.radius
-      )
-      graphics::polygon(c(Sc[, "x"], arc$x), c(Sc[, "y"], arc$y),
-        col = col[i], border = border[i],
-        lty = lty[i], lwd = lwd[i], ...
+    } else {
+      .draw_path(.cone_ring(v[i, ], d[i], N),
+                 upper.hem = upper.hem, earea = earea, radius = radius, closed = TRUE,
+                 col = col[i], lty = lty[i], lwd = lwd[i], ...
       )
     }
   }
   invisible(NULL)
 }
 
-# still needed: closes an open arc's two primitive-circle endpoints the short way
+# Closed ring of N vectors at the angle d (in degrees) from the unit vector `axis`
 #' @keywords internal
-close_primitive_arc <- function(X1, Y1, X2, Y2, r = 1, n = 64) {
-  a1 <- atan2(Y1, X1)
-  a2 <- atan2(Y2, X2)
+.cone_ring <- function(axis, d, N = 1000) {
+  phi <- seq(0, 2 * pi, length.out = N)
+  ring <- cbind(sind(d) * cos(phi), sind(d) * sin(phi), cosd(d))
+  ring %*% roty3(acosd(pmin(pmax(axis[3], -1), 1))) %*% rotz3(atan2d(axis[2], axis[1]))
+}
 
-  delta <- ((a2 - a1 + pi) %% (2 * pi)) - pi
-  a <- seq(a1, a1 + delta, length.out = n)
-  list(x = r * cos(a), y = r * sin(a))
+#' @keywords internal
+.fill_cone <- function(axis, d, N = 1000, ...) {
+  if (d > 90) {
+    # the same circle, seen from the opposite direction
+    axis <- -axis
+    d <- 180 - d
+  }
+  if (abs(d - 90) > 1e-6) {
+    ring <- .cone_ring(axis, d, N)
+  } else {
+    # Both halves of a great circle plot on the same arc, and the hemisphere on
+    # one side of the plane would fill the entire net. Thus, only fill its lower half.
+    if (axis[3] < -1 + 1e-12 || axis[3] > 1 - 1e-12) {
+      ring <- .cone_ring(axis, 90, N)
+    } else {
+      strike <- c(-axis[2], axis[1], 0) / sqrt(axis[1]^2 + axis[2]^2)
+      down <- c(vcross(t(strike), t(axis)))
+      down <- down * if (down[3] < 0) -1 else 1
+      phi <- seq(0, pi, length.out = N)
+      a <- atan2(axis[2], axis[1]) + pi / 2 + seq(0, -pi, length.out = 181)
+      ring <- rbind(
+        outer(cos(phi), strike) + outer(sin(phi), down),
+        # back along the primitive circle, on the side of the axis
+        cbind(cos(a), sin(a), 0)[181:1, ]
+      )
+    }
+  }
+  .fill_ring(ring, inside = axis, ...)
+}
+
+
+#' @rdname stereo_cones
+#' @export
+stereo_greatcircle <- function(x, ...) {
+  stopifnot(is.Plane(x) || is.Pair(x))
+  # the pole that points upwards, i.e. in the dip direction (matters only for `fill`)
+  stereo_smallcircle(as.Vec3(-.stereo_vec(x)), d = 90, ...)
 }
 
 
@@ -503,9 +465,14 @@ close_primitive_arc <- function(X1, Y1, X2, Y2, r = 1, n = 64) {
 #'
 #' @param x,y objects of class `"Vec3"`, `"Line"`, `"Ray"`, or `"Plane"`
 #' @inheritParams stereo_smallcircle
-#' @param n integer. number of points along great-circle (100 by default)
+#' @param n integer. number of points along great-circle for a segment of 90 degrees (100 by default)
+#' @param axial logical. If `TRUE`, `x` and `y` are axes and the segment is the shorter
+#' way between them (never more than 90 degrees). If `FALSE`, the segment connects the directed
+#' vectors (up to 180 degrees). By default (`NULL`), `"Vec3"` and `"Ray"` are directed, while a
+#' `"Line"` or `"Plane"` makes the segment axial, as in [angle()].
 #'
-#' @returns NULL
+#' @returns two-column matrix of the stereographic or equal-area coordinates (invisible).
+#' `NA` separates the parts of a segment that crosses the primitive circle.
 #' @export
 #'
 #' @family stereo-plot
@@ -527,63 +494,34 @@ close_primitive_arc <- function(X1, Y1, X2, Y2, r = 1, n = 64) {
 #'   stereo_segment(x[i, ], mu, col = i)
 #' }))
 #' points(mu, pch = 16, col = "white")
-stereo_segment <- function(x, y, upper.hem = NULL, earea = NULL, n = 100L, radius = NULL, ...) {
-  earea <- earea %||% getOption("structr.earea")
-  upper.hem <- upper.hem %||% getOption("structr.upper.hem")
-  BALL.radius <- radius %||% getOption("structr.radius")
-
-  x <- Ray(x); y <- Ray(y)
-  
+stereo_segment <- function(x, y, upper.hem = NULL, earea = NULL, n = 100L, radius = NULL, axial = NULL, ...) {
   stopifnot(nrow(x) == 1, nrow(y) == 1)
-  vang <- angle(x, y)
-
-  if (vang <= 90) {
-    n_part <- vang / 90
-    n <- ceiling(n * n_part)
-
-    .draw_lines(x, y, n, upper.hem, earea, BALL.radius, ...)
-  } else {
-    xy <- crossprod(x, y) |> Line()
-    strike1 <- Ray(xy[1, 1] + 90, 0)
-    strike2 <- Ray(xy[1, 1] - 90, 0)
-
-    n_part <- (180 - vang) / 180
-
-    na <- ceiling(n * n_part)
-    nb <- ceiling(n * (1 - n_part))
-
-    if ((angle(x, strike1)) <= (angle(x, strike2))) {
-      line1 <- strike1
-      line2 <- strike2
-      n1 <- nb
-      n2 <- na
-    } else {
-      line1 <- strike2
-      line2 <- strike1
-      n1 <- na
-      n2 <- nb
-    }
-
-    .draw_lines(x, line1, n1, upper.hem, earea, BALL.radius, ...)
-    .draw_lines(line2, y, n2, upper.hem, earea, BALL.radius, ...)
-  }
+  axial <- axial %||% !(.is_directed(x) && .is_directed(y))
+  
+  x <- .stereo_vec(x)
+  y <- .stereo_vec(y)
+  if (axial && vdot(x, y) < 0) y <- -y
+  
+  n <- max(2, ceiling(n * rad2deg(vangle(x, y)) / 90))
+  slerp(as.Vec3(x), as.Vec3(y), t = seq(0, 1, length.out = n)) |>
+    unclass() |>
+    .draw_path(upper.hem = upper.hem, earea = earea, radius = radius, ...)
 }
 
+# Vec3 and Ray are directed, all others (incl. the poles of planes) are axes
 #' @keywords internal
-.draw_lines <- function(x, y, n = 100L, upper.hem, earea, radius = 1, ...) {
-  t <- seq(0, 1, length.out = n)
-  D <- slerp(x, y, t) 
+.is_directed <- function(x) is.Vec3(x) || is.Ray(x)
 
-  stereo_lines(D, upper.hem, earea, radius, ...)
-}
 
 #' Lines in a Stereoplot
 #'
 #' Draws simple lines between vector points in stereographic or equal-area projection
 #'
 #' @inheritParams stereo_smallcircle
+#' @param ... optional graphical parameters passed to [graphics::lines()]
 #'
-#' @returns two-column matrix of the stereographic or equal-area coordinates
+#' @returns two-column matrix of the stereographic or equal-area coordinates (invisible).
+#' If the line crosses the primitive circle, the crossing points are added and separated by `NA`.
 #' @family stereo-plot
 #' @seealso [slerp()], [stereo_greatcircle], [stereo_lines()], [stereo_segment()]
 #' @importFrom graphics lines
@@ -594,23 +532,18 @@ stereo_segment <- function(x, y, upper.hem = NULL, earea = NULL, n = 100L, radiu
 #' plot(example_lines, col = "grey")
 #' stereo_lines(example_lines[1:2, ], col = "red")
 stereo_lines <- function(x, upper.hem = NULL, earea = NULL, radius = NULL, ...) {
-  earea <- earea %||% getOption("structr.earea")
-  upper.hem <- upper.hem %||% getOption("structr.upper.hem")
-  BALL.radius <- radius %||% getOption("structr.radius")
+  v <- .stereo_vec(x)
+  if (!.is_directed(x)) v <- .align_axes(v)
+  .draw_path(v, upper.hem = upper.hem, earea = earea, radius = radius, ...)
+}
 
-  D <- Line(x) |> unclass()
-  n <- nrow(x)
-
-  Sc <- stereo_coords(D[, 1], D[, 2], upper.hem, earea)
-
-  diss <- sqrt((Sc[1:(n - 1), "x"] - Sc[2:(n), "x"])^2 + (Sc[1:(n - 1), "y"] - Sc[2:(n), "y"])^2)
-  ww <- which(diss > 0.9 * BALL.radius)
-  if (length(ww) > 0) {
-    Sc[ww, "x"] <- NA
-    Sc[ww, "y"] <- NA
-  }
-  graphics::lines(Sc[, "x"], Sc[, "y"], ...)
-  invisible(Sc)
+# Flips the sign of axes, so that successive vectors are never more than 90 degrees apart
+#' @keywords internal
+.align_axes <- function(v) {
+  n <- nrow(v)
+  if (n < 2) return(v)
+  flip <- vdot(v[-n, , drop = FALSE], v[-1, , drop = FALSE]) < 0
+  v * cumprod(c(1, ifelse(flip, -1, 1)))
 }
 
 #' Stereoplot frame
@@ -629,11 +562,8 @@ stereo_lines <- function(x, upper.hem = NULL, earea = NULL, radius = NULL, ...) 
 #' stereoplot_frame(col = "red", lwd = 3)
 stereoplot_frame <- function(n = 512L, radius = NULL, ...) {
   radius <- radius %||% getOption("structr.radius")
-
-  phi <- seq(0, 2 * pi, by = 2 * pi / n)
-  x <- cos(phi) * radius
-  y <- sin(phi) * radius
-  graphics::lines(x, y, ...)
+  phi <- seq(0, 2 * pi, length.out = n + 1)
+  graphics::lines(radius * cos(phi), radius * sin(phi), ...)
 }
 
 
@@ -642,7 +572,7 @@ stereoplot_frame <- function(n = 512L, radius = NULL, ...) {
 #' Initialize the plot for meridional equal-angle projections (Wulff or "stereographic") 
 #' or equal-area (Schmidt or Lambert) projections.
 #'
-#' @param earea logical. Projection, either `TRUE` for equal-area (Lambert of Schmidt)
+#' @param earea logical. Projection, either `TRUE` for equal-area (Lambert or Schmidt)
 #' projection, or `FALSE` for equal-angle (Wulff or stereographic) projection.
 #'  Defaults to `getOption("structr.earea")`.
 #' @param guides logical. Whether guides of the projection grid should be added
@@ -655,19 +585,21 @@ stereoplot_frame <- function(n = 512L, radius = NULL, ...) {
 #' Defaults to `getOption("structr.border.col")`.
 #' @param centercross logical. Whether a center cross should be added (`TRUE` by default).
 #' Defaults to `getOption("structr.centercross")`.
-#' @param ticks integer. Angle between ticks. if `NULL` (the default), no ticks are drawn.
+#' @param ticks integer. Angle between ticks, or `FALSE` for no ticks.
 #' Defaults to `getOption("structr.ticks")`.
 #' @param title,sub character. Title and subtitle of plot
-#' @param origin.text character. Text at origin of plot. Defaults to `getOption("structr.origin.text")`.
+#' @param origin.text character. Text at the origin of the azimuth, i.e. at the top of the plot. Defaults to `getOption("structr.origin.text")`.
 #' @param labels this can either be a logical value specifying whether (numerical)
 #' annotations are to be made next to the tick marks, or a character or expression
-#' vector of labels to be placed next to the tick points. Defaults to `getOption("structr.labels")`.
+#' vector of labels to be placed next to the tick points (one for each tick, clockwise from north). Defaults to `getOption("structr.labels")`.
 #' @param ladj adjustment for all labels away from origin of projection circle.
 #' This essentially an amount that is added to `radius` and the length of the ticks. Defaults to `getOption("structr.ladj")`.
 #' @param radius numeric. Radius of circle. Defaults to `getOption("structr.radius")`.
 #' @param center object of class `"Vec3"`, `"Line"`, `"Ray"`, or `"Plane"`
 #' specifying the center of the projection grid. If `NULL` (the default), the center
 #' is at the origin of the plot (i.e. meridonal). Overwrites `guides`.
+#' @param upper.hem logical. Hemisphere in which the grid around `center` is shown.
+#' Defaults to `getOption("structr.upper.hem")`.
 #'
 #' @family stereo-plot
 #' @seealso [structr-options]
@@ -683,13 +615,10 @@ stereoplot_frame <- function(n = 512L, radius = NULL, ...) {
 stereoplot <- function(earea = NULL, guides = NULL, d = NULL, col = NULL,
                        lwd = NULL, lty = NULL, border.col = NULL, title = NULL,
                        sub = NULL, origin.text = NULL, labels = NULL, ladj = NULL,
-                       centercross = NULL, ticks = NULL, radius = NULL, center = NULL) {
-  earea <- earea %||% getOption("structr.earea")
+                       centercross = NULL, ticks = NULL, radius = NULL, center = NULL,
+                       upper.hem = NULL) {
   guides <- guides %||% getOption("structr.guides")
   d <- d %||% getOption("structr.d")
-  col <- col %||% getOption("structr.col")
-  lwd <- lwd %||% getOption("structr.lwd")
-  lty <- lty %||% getOption("structr.lty")
   border.col <- border.col %||% getOption("structr.border.col")
   origin.text <- origin.text %||% getOption("structr.origin.text")
   labels <- labels %||% getOption("structr.labels")
@@ -697,34 +626,41 @@ stereoplot <- function(earea = NULL, guides = NULL, d = NULL, col = NULL,
   centercross <- centercross %||% getOption("structr.centercross")
   ticks <- ticks %||% getOption("structr.ticks")
   radius <- radius %||% getOption("structr.radius")
-
+  
+  # stays in effect, because labels, legends and arrows are drawn outside of the net
   graphics::par(xpd = NA)
   graphics::plot(radius * c(-1, 1), radius * c(-1, 1),
-    type = "n", xlab = NULL, ylab = NULL, asp = 1,
-    axes = FALSE, ann = FALSE, xpd = NA
+                 type = "n", asp = 1, axes = FALSE, ann = FALSE
   )
-
+  
   graphics::title(main = title, sub = sub)
-  graphics::text(0, (3 * ladj) + radius, label = "N", col = border.col, font = 2)
-
-  if (guides | !is.null(center)) stereoplot_guides(d = d, earea = earea, col = col, lwd = lwd, lty = lty, radius = radius, center = center)
-
-  if (!is.null(ticks)) stereoplot_ticks(angle = ticks, col = border.col, radius = radius, labels = labels, ladj = ladj)
-
+  graphics::text(0, 3 * ladj + radius, labels = origin.text, col = border.col, font = 2)
+  
+  if (guides || !is.null(center)) {
+    stereoplot_guides(
+      d = d, earea = earea, radius = radius, center = center,
+      col = col, lwd = lwd, lty = lty, upper.hem = upper.hem
+    )
+  }
+  
+  if (!is.null(ticks) && !isFALSE(ticks)) {
+    stereoplot_ticks(angle = ticks, col = border.col, radius = radius, labels = labels, ladj = ladj)
+  }
+  
   if (centercross) graphics::points(0, 0, pch = 3, col = border.col)
-
+  
   stereoplot_frame(col = border.col, radius = radius)
 }
 
 #' Stereoplot Tick Marks
 #'
-#' Adds stereoplot trick marks to an existing plot
+#' Adds stereoplot tick marks to an existing plot
 #'
 #' @inheritParams stereoplot
 #' @param length numeric. Length of ticks as fraction of `radius`
 #' @param angle numeric. Division angle in degrees
 #' @param rotation numeric. Rotation (positive for counter-clockwise) of tick marks and labels
-#' @param cex numeric. Character expansion controls the font size of thee labels.
+#' @param cex numeric. Character expansion controls the font size of the labels.
 #' @param ... optional arguments passed to [graphics::segments()] and [graphics::text()]
 #'
 #' @importFrom graphics segments
@@ -736,130 +672,41 @@ stereoplot <- function(earea = NULL, guides = NULL, d = NULL, col = NULL,
 #' stereoplot_ticks(length = 0.05, angle = 45, col = "blue", lwd = 2, labels = TRUE)
 stereoplot_ticks <- function(length = 0.02, angle = 10, labels = FALSE, ladj = 2 * length, radius = NULL, rotation = 0, cex = 0.8, ...) {
   radius <- radius %||% getOption("structr.radius")
-
-  DR <- radius + length
-  ang_deg <- (seq(0, 360, by = angle) + rotation) %% 360
-  ang <- pi * ang_deg / 180
-  graphics::segments(
-    radius * cos(ang), radius * sin(ang), DR * cos(ang), DR * sin(ang),
-    ...
-  )
-
-  do.label <- is.logical(labels)
-  if (do.label & isTRUE(labels)) {
-    labels <- seq(0, 360, by = angle)
-    labels[length(labels)] <- NA
-    labels <- as.character((-labels + 90) %% 360)
-  } else {
-    labels <- NULL
-  }
-  if (!is.null(labels)) {
-    stopifnot(length(labels) == length(ang))
-    DR.labs <- DR + ladj
-    graphics::text(
-      DR.labs * cos(ang), DR.labs * sin(ang),
-      labels = labels, cex = cex, ...
-    )
-  }
-}
-
-
-#' @keywords internal
-stereo_guides_schmidt <- function(d = 10, n = 512, r = 1, rotation = 0,
-                                  lwd = 1, equator = TRUE, equator_lwd = lwd * 1.5, ...) {
-  rot <- deg2rad(rotation)
-  lam_seq <- deg2rad(seq(0, 180, length.out = n))
-  lam0 <- pi / 2
-  R <- sqrt(2) / 2
-  # Precompute sin and cos of lam - lam0
-  cos_lam <- cos(lam_seq - lam0)
-  sin_lam <- sin(lam_seq - lam0)
-  # Latitude lines (constant phi)
-  phi_vals <- deg2rad(seq(-90 + d, 90 - d, 10))
-  cos_phi <- cos(phi_vals)
-  sin_phi <- sin(phi_vals)
-  for (i in seq_along(phi_vals)) {
-    kp <- sqrt(2 / (1 + cos_phi[i] * cos_lam))
-    x <- R * kp * cos_phi[i] * sin_lam
-    y <- R * kp * sin_phi[i]
-    graphics::lines(x, y, lwd = lwd, ...)
-  }
-  # Equator (phi = 0), drawn explicitly and independently of the d-spacing above
-  if (isTRUE(equator)) {
-    kp0 <- sqrt(2 / (1 + cos_lam))
-    x0 <- R * kp0 * sin_lam
-    y0 <- rep(0, length(lam_seq))
-    graphics::lines(x0, y0, lwd = equator_lwd, ...)
-  }
-  # Longitude lines (constant lambda)
-  phi_seq <- deg2rad(seq(-90, 90, 5))
-  cos_phi_seq <- cos(phi_seq)
-  sin_phi_seq <- sin(phi_seq)
-  lam_vals <- deg2rad(seq(d, 180 - d, d))
-  lam_vals_rot <- (lam_vals - lam0)
-  cos_lam_vals <- cos(lam_vals_rot)
-  sin_lam_vals <- sin(lam_vals_rot)
-  for (j in seq_along(lam_vals)) {
-    kp <- sqrt(2 / (1 + cos_phi_seq * cos_lam_vals[j]))
-    x <- R * kp * cos_phi_seq * sin_lam_vals[j] * r
-    y <- R * kp * sin_phi_seq * r
-    graphics::lines(x, y, lwd = lwd, ...)
-  }
-}
-
-#' @keywords internal
-stereo_guides_wulff <- function(d = 9, n = 512, r = 1, rotation = 0,
-                                lwd = 1, equator = TRUE, equator_lwd = lwd * 1.5, ...) {
-  rot <- deg2rad(rotation)
-  if (n %% 2 != 0) n <- n + 1
-  beta0 <- deg2rad(seq(0, 360, length.out = n))
-  beta <- c(beta0[(n / 2):n], beta0[1:(n / 2 - 1)])
-  cos_beta <- cos(beta)
-  sin_beta <- sin(beta)
   
-  # great circles
-  phi <- deg2rad(seq(0, 180, by = d))
-  rcos_phi <- r / cos(phi)
-  rtan_phi <- r * tan(phi)
-  for (i in seq_along(phi)) {
-    xg <- -rtan_phi[i] + (rcos_phi[i]) * cos_beta
-    yg <- rcos_phi[i] * sin_beta
-    condg <- sqrt(xg^2 + yg^2) <= r
-    graphics::lines(xg[condg], yg[condg], lwd = lwd, ...)
-  }
+  azimuth <- seq(0, 360, by = angle)
+  azimuth <- azimuth[azimuth < 360]
+  sa <- sind(azimuth - rotation)
+  ca <- cosd(azimuth - rotation)
   
-  # small circles
-  gamma <- phi
-  rtan_gamma <- r * tan(gamma)
-  cos_gamma <- cos(gamma)
-  rcos_gamma <- r / cos_gamma
-  for (j in seq_along(gamma)) {
-    xs <- rtan_gamma[j] * cos_beta
-    ys1 <- rcos_gamma[j] + rtan_gamma[j] * sin_beta
-    ys2 <- -rcos_gamma[j] + rtan_gamma[j] * sin_beta
-    conds1 <- sqrt(xs^2 + ys1^2) <= r
-    conds2 <- sqrt(xs^2 + ys2^2) <= r
-    graphics::lines(xs[conds1], ys1[conds1], lwd = lwd, ...)
-    graphics::lines(xs[conds2], ys2[conds2], lwd = lwd, ...)
+  outer <- radius * (1 + length)
+  graphics::segments(radius * sa, radius * ca, outer * sa, outer * ca, ...)
+  
+  if (isTRUE(labels)) labels <- azimuth
+  if (!is.null(labels) && !isFALSE(labels)) {
+    if (length(labels) != length(azimuth)) {
+      stop("`labels` must have one element for each of the ", length(azimuth), " ticks")
+    }
+    graphics::text((outer + ladj) * sa, (outer + ladj) * ca, labels = labels, cex = cex, ...)
   }
-  graphics::lines(c(0, 0), c(1, -1), lwd = lwd, ...) # N-S line
-  if (isTRUE(equator)) {
-    graphics::lines(c(-1, 1), c(0, 0), lwd = equator_lwd, ...) # equator (E-W line)
-  }
+  invisible(NULL)
 }
+
 
 #' Stereoplot Gridlines
 #'
 #' Adds equal-area or equal-angle projection grid to an existing stereoplot
 #'
-#' @param d angle spacing between grid lines of the projection
+#' @param d angle spacing between grid lines of the projection, counted from the
+#' equator and from the central meridian of the grid
+#' @param rotation numeric. Rotation of the grid in degrees (positive for
+#' counter-clockwise). Ignored if `center` is given.
 #' @inheritParams stereoplot
 #' @param center Center position of grid lines. If `NULL` (the default),
 #' grid lines are centered on the origin of the stereoplot. Otherwise, this
 #' should be a spherical object.
 #' @param equator logical. Whether the grid equator should be shown no matter how the grid is constructed via `d`. `TRUE` by default.
-#' @param equator_lwd numeric. The line width of the drawn equator grid line. By default, the equator is `1.5` times thicker then `lwd`.
-#' @param ... optional arguments passed to [graphics::lines()]
+#' @param equator_lwd numeric. The line width of the drawn equator grid line. By default, the equator is `1.5` times thicker than `lwd`.
+#' @param ... optional arguments passed to [stereo_smallcircle()]
 #'
 #' @importFrom graphics lines
 #'
@@ -874,32 +721,40 @@ stereo_guides_wulff <- function(d = 9, n = 512, r = 1, rotation = 0,
 #'
 #' plot(c(-1, 1), c(-1, 1), type = "n", asp = 1)
 #' stereoplot_guides(d = 15, earea = FALSE, center = Line(120, 50), col = "red")
-stereoplot_guides <- function(d = 10, earea = NULL, radius = NULL, center = NULL, equator = TRUE, lwd = 0.5, equator_lwd = lwd * 1.5, ...) {
-  earea <- earea %||% getOption("structr.earea")
-  radius <- radius %||% getOption("structr.radius")
-
-  if (is.null(center)) {
-    if (earea) {
-      stereo_guides_schmidt(d = d, r = radius, equator = equator, lwd = lwd, equator_lwd = equator_lwd, ...)
-    } else {
-      stereo_guides_wulff(d = d, r = radius, equator = equator, lwd = lwd, equator_lwd = equator_lwd, ...)
-    }
-  } else {
-    rotate_stereogrid(center, d = d, earea = earea, equator = equator, lwd = lwd, equator_lwd = equator_lwd, ...)
-  }
+stereoplot_guides <- function(d = 10, earea = NULL, radius = NULL, center = NULL, equator = TRUE, lwd = NULL, equator_lwd = NULL, rotation = 0, col = NULL, lty = NULL, ...) {
+  lwd <- lwd %||% getOption("structr.lwd")
+  rotate_stereogrid(
+    center %||% Line(-rotation, 0),
+    d = d, col = col %||% getOption("structr.col"), lwd = lwd,
+    equator = equator, equator_lwd = equator_lwd %||% (1.5 * lwd),
+    lty = lty %||% getOption("structr.lty"),
+    earea = earea, radius = radius, ...
+  )
 }
 
+
+# New stereoplot and the objects, drawn by the function `draw`
+#' @keywords internal
+.plot_spherical <- function(x, draw, upper.hem, earea, grid.params, ...) {
+  upper.hem <- upper.hem %||% grid.params$upper.hem %||% getOption("structr.upper.hem")
+  earea <- earea %||% grid.params$earea %||% getOption("structr.earea")
+  radius <- grid.params$radius %||% getOption("structr.radius")
+  grid.params[c("upper.hem", "earea", "radius")] <- list(upper.hem, earea, radius)
+  
+  do.call(stereoplot, grid.params)
+  draw(x, upper.hem = upper.hem, earea = earea, radius = radius, ...)
+}
 
 #' Plot Spherical Objects
 #'
 #' @inheritParams stereo_point
 #' @inheritParams stereoplot
-#' @param grid.params list.
+#' @param grid.params list. Parameters passed to [stereoplot()]. `radius` is also used for `x`.
 #' @param ... parameters passed to [stereo_point()], [stereo_smallcircle()], [stereo_greatcircle()], or [fault_plot()]
 #'
 #' @details
-#' If `x` is a Ray and `pch` is `NULL`, solid symbols show rays pointing in the lower hemisphere,
-#' while open symbols point into the upper hemisphere.
+#' If `x` is a Ray and `pch` is `NULL`, solid symbols show rays pointing into the displayed
+#' hemisphere (the lower one by default), while open symbols point into the other hemisphere.
 #'
 #' @name plot-spherical
 #' @family stereo-plot
@@ -916,72 +771,44 @@ NULL
 #' @rdname plot-spherical
 #' @exportS3Method graphics::plot
 plot.Line <- function(x, upper.hem = NULL, earea = NULL, grid.params = list(), ...) {
-  earea <- earea %||% getOption("structr.earea")
-  upper.hem <- upper.hem %||% getOption("structr.upper.hem")
-
-  do.call(stereoplot, append(grid.params, earea))
-  stereo_point(x, upper.hem = upper.hem, earea = earea, ...)
+  .plot_spherical(x, stereo_point, upper.hem, earea, grid.params, ...)
 }
 
 #' @rdname plot-spherical
 #' @exportS3Method graphics::plot
 plot.Vec3 <- function(x, upper.hem = NULL, earea = NULL, grid.params = list(), ...) {
-  earea <- earea %||% getOption("structr.earea")
-  upper.hem <- upper.hem %||% getOption("structr.upper.hem")
-
-  do.call(stereoplot, append(grid.params, earea))
-  stereo_point(x, upper.hem = upper.hem, earea = earea, ...)
+  .plot_spherical(x, stereo_point, upper.hem, earea, grid.params, ...)
 }
 
 #' @rdname plot-spherical
 #' @exportS3Method graphics::plot
 plot.Ray <- function(x, upper.hem = NULL, earea = NULL, grid.params = list(), pch = NULL, ...) {
-  earea <- earea %||% getOption("structr.earea")
-  upper.hem <- upper.hem %||% getOption("structr.upper.hem")
-
-  do.call(stereoplot, append(grid.params, earea))
-
-  # different symbols for upper and lower hemisphere rays
+  upper.hem <- upper.hem %||% grid.params$upper.hem %||% getOption("structr.upper.hem")
+  
   if (is.null(pch)) {
-    pch_upp <- if (upper.hem) c(1, 16) else c(16, 1)
-    pch <- ifelse(x[, 2] > 1, pch_upp[1], pch_upp[2])
-
-    stereo_point(x,
-      upper.hem = upper.hem, earea = earea,
-      pch = pch,
-      ...
-    )
+    down <- sind(x[, 2])
+    shown <- if (upper.hem) down < 1e-12 else down > -1e-12
+    pch <- ifelse(shown, 16, 1)
   }
+  .plot_spherical(x, stereo_point, upper.hem, earea, grid.params, pch = pch, ...)
 }
 
 #' @rdname plot-spherical
 #' @exportS3Method graphics::plot
 plot.Plane <- function(x, upper.hem = NULL, earea = NULL, grid.params = list(), ...) {
-  earea <- earea %||% getOption("structr.earea")
-  upper.hem <- upper.hem %||% getOption("structr.upper.hem")
-
-  do.call(stereoplot, append(grid.params, earea))
-  stereo_greatcircle(x, upper.hem = upper.hem, earea = earea, ...)
+  .plot_spherical(x, stereo_greatcircle, upper.hem, earea, grid.params, ...)
 }
 
 #' @rdname plot-spherical
 #' @exportS3Method graphics::plot
 plot.Pair <- function(x, upper.hem = NULL, earea = NULL, grid.params = list(), ...) {
-  earea <- earea %||% getOption("structr.earea")
-  upper.hem <- upper.hem %||% getOption("structr.upper.hem")
-
-  do.call(stereoplot, append(grid.params, earea))
-  stereo_pair(x, upper.hem = upper.hem, earea = earea, ...)
+  .plot_spherical(x, stereo_pair, upper.hem, earea, grid.params, ...)
 }
 
 #' @rdname plot-spherical
 #' @exportS3Method graphics::plot
 plot.Fault <- function(x, upper.hem = NULL, earea = NULL, grid.params = list(), ...) {
-  earea <- earea %||% getOption("structr.earea")
-  upper.hem <- upper.hem %||% getOption("structr.upper.hem")
-
-  do.call(stereoplot, append(grid.params, earea))
-  fault_plot(x, upper.hem = upper.hem, earea = earea, ...)
+  .plot_spherical(x, fault_plot, upper.hem, earea, grid.params, ...)
 }
 
 
@@ -989,6 +816,7 @@ plot.Fault <- function(x, upper.hem = NULL, earea = NULL, grid.params = list(), 
 #'
 #' @param ... arguments passed to [graphics::points()]
 #' @inheritParams plot.Vec3
+#' @param radius numeric. Radius of circle. Defaults to `getOption("structr.radius")`.
 #' @inheritParams graphics::text
 #' @importFrom graphics points
 #'
@@ -999,24 +827,8 @@ plot.Fault <- function(x, upper.hem = NULL, earea = NULL, grid.params = list(), 
 #' stereoplot()
 #' points(rvmf(n = 100))
 #' points(Plane(120, 30), col = "red", pch = 19)
-points.spherical <- function(x, upper.hem = NULL, earea = NULL, ...) {
-  earea <- earea %||% getOption("structr.earea")
-  upper.hem <- upper.hem %||% getOption("structr.upper.hem")
-
-  stopifnot(is.spherical(x))
-  if (is.Vec3(x)) x <- Line(x)
-
-  if (is.Plane(x) | is.Fault(x)) {
-    x[, 1] <- 180 + x[, 1]
-    x[, 2] <- 90 - x[, 2]
-  }
-
-  crds <- stereo_coords(
-    x[, 1],
-    x[, 2],
-    upper.hem, earea
-  )
-
+points.spherical <- function(x, upper.hem = NULL, earea = NULL, radius = NULL, ...) {
+  crds <- .stereo_xy(x, upper.hem, earea, radius)
   graphics::points(crds[, "x"], crds[, "y"], ...)
 }
 
@@ -1043,7 +855,7 @@ NULL
 #' @method lines spherical
 #' @export
 lines.spherical <- function(x, ang = 90, ...) {
-  if (is.Plane(x)) stereo_greatcircle(x, ...) else stereo_smallcircle(x, d = ang, ...)
+  if (is.Plane(x) || is.Pair(x)) stereo_greatcircle(x, ...) else stereo_smallcircle(x, d = ang, ...)
 }
 
 # extra here because {sp} has also a Line method for lines()
@@ -1054,10 +866,11 @@ lines.Line <- function(x, ...) {
   lines.spherical(x, ...)
 }
 
-#' Add Points to a Plot
+#' Add Text to a Plot
 #'
 #' @param ... arguments passed to [graphics::text()]
 #' @inheritParams plot.Vec3
+#' @param radius numeric. Radius of circle. Defaults to `getOption("structr.radius")`.
 #' @inheritParams graphics::text
 #' @importFrom graphics text
 #'
@@ -1069,47 +882,26 @@ lines.Line <- function(x, ...) {
 #' stereoplot()
 #' points(Line(c(90, 80), c(10, 75)), col = 1:2)
 #' text(Line(c(90, 80), c(10, 75)), labels = c("L1", "L2"), col = 1:2, pos = 3)
-text.spherical <- function(x, labels = seq_along(x[, 1]), upper.hem = NULL, earea = NULL, ...) {
-  earea <- earea %||% getOption("structr.earea")
-  upper.hem <- upper.hem %||% getOption("structr.upper.hem")
-
-  stopifnot(is.spherical(x))
-  if (is.Vec3(x)) x <- Line(x)
-
-  if (is.Plane(x) | is.Fault(x)) {
-    x[, 1] <- 180 + x[, 1]
-    x[, 2] <- 90 - x[, 2]
-  }
-
-  crds <- stereo_coords(
-    x[, 1],
-    x[, 2],
-    upper.hem, earea
-  )
-
+text.spherical <- function(x, labels = seq_len(nrow(x)), upper.hem = NULL, earea = NULL, radius = NULL, ...) {
+  crds <- .stereo_xy(x, upper.hem, earea, radius)
   graphics::text(crds[, "x"], crds[, "y"], labels = labels, ...)
 }
 
 
-#' @keywords internal
-hypot <- function(x, y) {
-  sqrt(x^2 + y^2)
-}
-
 #' Add Arrows to a Stereoplot
 #'
-#' A quiver plot displays displacement vectors into pointing into the direction of movement.
+#' A quiver plot displays displacement vectors pointing into the direction of movement.
 #'
 #' @inheritParams sph_mean
 #' @param pole,slip spherical object. The plane normal and a slip vector
 #' @param sense numeric. Sense of the line on a fault plane. Either
-#' `1`or `-1` for normal or thrust offset, respectively. The `"sense"` is the sign
+#' `1` or `-1` for normal or thrust offset, respectively. The `"sense"` is the sign
 #' of the fault's rake (see [Fault_from_rake()] for details).
 #' @param ... arguments passed to [graphics::arrows()]
-#' @inheritParams plot.Vec3
+#' @inheritParams stereo_point
 #' @param length numeric. Length of the edges of the arrow head (in inches).
 #' @param angle numeric. Angle from the shaft of the arrow to the edge of the arrow head.
-#' @param scale numeric. Scales the length of the vector. `0.1` by default
+#' @param scale numeric. Scales the length of the vector (as fraction of the radius). `0.1` by default
 #'
 #' @name arrows
 #'
@@ -1128,60 +920,44 @@ NULL
 
 #' @rdname arrows
 #' @export
-stereo_arrows <- function(x, sense, scale = 0.1, angle = 10, length = 0.1, upper.hem = NULL, earea = NULL, ...) {
-  stopifnot(is.Vec3(x) | is.Line(x) | is.Ray(x) | is.Plane(x))
-
-  if (nrow(x) > 1 & length(sense) == 1) sense <- rep(sense, nrow(x))
-
-  if (is.Vec3(x)) x <- Line(x)
-
-  if (is.Plane(x)) {
-    x[, 1] <- 180 + x[, 1]
-    x[, 2] <- 90 - x[, 2]
-  }
-
-  crds <- stereo_coords(
-    x[, 1],
-    x[, 2],
-    upper.hem = upper.hem, earea = earea
-  )
-
-  dx <- crds[, "x"]
-  dy <- crds[, "y"]
-
-  mag <- hypot(dx, dy)
-  u <- sense * dx / mag
-  v <- sense * dy / mag
-
-  graphics::arrows(dx, dy, dx + scale * u, dy + scale * v, angle = angle, length = length, ...)
+stereo_arrows <- function(x, sense, scale = 0.1, angle = 10, length = 0.1, upper.hem = NULL, earea = NULL, radius = NULL, ...) {
+  radius <- radius %||% getOption("structr.radius")
+  
+  # horizontal direction of the movement (`sense = 1`: towards the plunge direction)
+  l <- if (is.Pair(x)) Line(Plane(x)) else Line(x)
+  dx <- sense * scale * radius * sind(l[, 1])
+  dy <- sense * scale * radius * cosd(l[, 1])
+  
+  crds <- .stereo_xy(l, upper.hem, earea, radius)
+  graphics::arrows(crds[, "x"], crds[, "y"], crds[, "x"] + dx, crds[, "y"] + dy, angle = angle, length = length, ...)
 }
 
 
 #' @rdname arrows
 #' @export
-stereo_hoeppener <- function(pole, slip, scale = 0.1, angle = 10, length = 0.1, upper.hem = NULL, earea = NULL, ...) {
-  p0 <- Vec3(pole)
-  p1 <- vnorm(p0 + scale * Vec3(slip))
-
-  l0 <- Ray(p0)
-  l1 <- Ray(p1)
-  start <- stereo_coords(l0[, 1], l0[, 2], upper.hem = upper.hem, earea = earea, fix = FALSE)
-  end <- stereo_coords(l1[, 1], l1[, 2], upper.hem = upper.hem, earea = earea, fix = FALSE)
-
-  lengths <- sqrt(rowSums((end - start)^2))
-
-  graphics::arrows(
-    start[, 1], start[, 2],
-    end[, 1], end[, 2],
-    angle = angle, length = length,
-    ...
-  )
+stereo_hoeppener <- function(pole, slip, scale = 0.1, angle = 10, length = 0.1, upper.hem = NULL, earea = NULL, radius = NULL, ...) {
+  upper.hem <- upper.hem %||% getOption("structr.upper.hem")
+  
+  # pole in the displayed hemisphere
+  p0 <- .stereo_vec(pole)
+  p0 <- p0 * ifelse(xor(p0[, 3] < 0, upper.hem), -1, 1)
+  # the slip vector is not flipped
+  p1 <- p0 + scale * vnorm(unclass(Vec3(slip)))
+  
+  project <- function(v) {
+    r <- Ray(as.Vec3(vnorm(v)))
+    stereo_coords(r[, 1], r[, 2], upper.hem = upper.hem, earea = earea, radius = radius, fix = FALSE)
+  }
+  start <- project(p0)
+  end <- project(p1)
+  
+  graphics::arrows(start[, 1], start[, 2], end[, 1], end[, 2], angle = angle, length = length, ...)
 }
 
 #' @rdname arrows
 #' @exportS3Method graphics::arrows
-arrows.spherical <- function(x, sense, scale = .1, angle = 10, length = 0.1, upper.hem = NULL, earea = NULL, ...) {
-  stereo_arrows(x, scale, angle, length, upper.hem, earea, ...)
+arrows.spherical <- function(x, sense, ...) {
+  stereo_arrows(x, sense, ...)
 }
 
 #' Plot Fault Data in a StereoPlot
@@ -1195,6 +971,7 @@ arrows.spherical <- function(x, sense, scale = .1, angle = 10, length = 0.1, upp
 #' @param lty,lwd,cex,pch,col,bg plotting parameters
 #' @param points logical. Whether the lineation points (*Angelier plot*) or poles
 #' (*Hoeppener plot*) should be added to the plot
+#' @inheritParams stereo_coords
 #' @param ... arguments passed to [stereo_arrows()]
 #'
 #' @returns NULL
@@ -1247,70 +1024,36 @@ fault_plot <- function(x, type = c("angelier", "hoeppener"), ...) {
 
 #' @rdname fault-plot
 #' @export
-hoeppener <- function(x, pch = 1, col = "black", cex = 1, bg = NULL, points = TRUE, ...) {
+hoeppener <- function(x, pch = 1, col = "black", cex = 1, bg = NULL, points = TRUE, upper.hem = NULL, earea = NULL, radius = NULL, ...) {
   stopifnot(is.Fault(x))
-
   p <- Plane(x)
-  s <- Ray(x)
-  nx <- nrow(x)
-
-  pch <- rep_len(pch, nx)
-  col <- rep_len(col, nx)
-  cex <- rep_len(cex, nx)
-
-  invisible(
-    lapply(seq_len(nx), function(i) {
-      stereo_hoeppener(p[i, ], slip = s[i, ], col = col[i], ...)
-    })
-  )
-
+  
+  stereo_hoeppener(p, slip = Ray(x), col = col, upper.hem = upper.hem, earea = earea, radius = radius, ...)
   if (points) {
-    invisible(
-      lapply(seq_len(nx), function(i) {
-        points(p[i, ], pch = pch[i], cex = cex[i], col = col[i], bg = bg)
-      })
-    )
+    stereo_point(p, pch = pch, cex = cex, col = col, bg = bg, upper.hem = upper.hem, earea = earea, radius = radius)
   }
+  invisible(NULL)
 }
 
 #' @rdname fault-plot
 #' @export
-angelier <- function(x, pch = 1, lwd = 1, lty = 1, col = "black", cex = 1, points = TRUE, bg = NULL, ...) {
+angelier <- function(x, pch = 1, lwd = 1, lty = 1, col = "black", cex = 1, points = TRUE, bg = NULL, upper.hem = NULL, earea = NULL, radius = NULL, ...) {
   stopifnot(is.Fault(x))
-
-  p <- Plane(x)
-  l <- Ray(x)
-  s <- x[, "sense"]
-
-  nx <- nrow(x)
-
-  pch <- rep_len(pch, nx)
-  col <- rep_len(col, nx)
-  lwd <- rep_len(lwd, nx)
-  lty <- rep_len(lty, nx)
-  cex <- rep_len(cex, nx)
-
-
-  invisible(
-    lapply(seq_len(nx), function(i) {
-      lines(p[i, ], lwd = lwd[i], lty = lty[i], col = col[i])
-      stereo_arrows(l[i, ], s[i], col = col[i], ...)
-    })
-  )
+  l <- Line(x)
+  
+  stereo_greatcircle(x, lwd = lwd, lty = lty, col = col, upper.hem = upper.hem, earea = earea, radius = radius)
+  stereo_arrows(l, x[, "sense"], col = col, upper.hem = upper.hem, earea = earea, radius = radius, ...)
   if (points) {
-    invisible(
-      lapply(seq_len(nx), function(i) {
-        points(l[i, ], pch = pch[i], cex = cex[i], col = col[i], bg = bg)
-      })
-    )
+    stereo_point(l, pch = pch, cex = cex, col = col, bg = bg, upper.hem = upper.hem, earea = earea, radius = radius)
   }
+  invisible(NULL)
 }
 
 
 #' Horizontal directions
 #'
-#' @param azi numeric. Angle of maximum horizontal stress in degrees
-#' @param ... ... arguments passed to [graphics::segments()] or [graphics::arrows()]
+#' @param azi numeric. Azimuth of maximum horizontal stress in degrees (clockwise from north)
+#' @param ... arguments passed to [graphics::segments()] or [graphics::arrows()]
 #' @param type character. Either `'line'` or `'arrows'` for a straight line or arrows at the perimeter of the plot.
 #' @param shmin logical. Whether the minimum horizontal stress should be indicated too?
 #' @inheritParams stereoplot
@@ -1325,36 +1068,25 @@ angelier <- function(x, pch = 1, lwd = 1, lty = 1, col = "black", cex = 1, point
 #' stereoplot()
 #' stereo_shmax(30, shmin = TRUE)
 stereo_shmax <- function(azi, ..., type = c("arrows", "line"), shmin = FALSE, radius = NULL, arrow.offset = 0.02, arrow.length = 0.1, arrow.head = arrow.length) {
-  BALL.radius <- radius %||% getOption("structr.radius")
-
-  azi_rad <- deg2rad(azi)
-  azi_rad_min <- azi_rad + pi / 2
   type <- match.arg(type)
-
-  if (type == "line") {
-    tx <- BALL.radius * cos(azi_rad)
-    ty <- BALL.radius * sin(azi_rad)
-
-    graphics::segments(rep(0, 2), rep(0, 2), tx * c(1, -1), ty * c(1, -1), ...)
-    if (isTRUE(shmin)) {
-      tx2 <- BALL.radius * cos(azi_rad_min)
-      ty2 <- BALL.radius * sin(azi_rad_min)
-
-      graphics::segments(rep(0, 2), rep(0, 2), tx2 * c(1, -1), ty2 * c(1, -1), ...)
-    }
-  } else {
-    start <- c(BALL.radius + arrow.offset, BALL.radius + arrow.offset + arrow.length)
-    tx <- start * cos(azi_rad)
-    ty <- start * sin(azi_rad)
-    graphics::arrows(tx[2], ty[2], tx[1], ty[1], length = arrow.head, ...)
-    graphics::arrows(-tx[2], -ty[2], -tx[1], -ty[1], length = arrow.head, ...)
-    if (isTRUE(shmin)) {
-      tx2 <- start * cos(azi_rad_min)
-      ty2 <- start * sin(azi_rad_min)
-      graphics::arrows(tx2[1], ty2[1], tx2[2], ty2[2], length = arrow.head, ...)
-      graphics::arrows(-tx2[1], -ty2[1], -tx2[2], -ty2[2], length = arrow.head, ...)
+  radius <- radius %||% getOption("structr.radius")
+  near <- radius + arrow.offset
+  far <- near + arrow.length
+  
+  draw <- function(azi, from, to) {
+    azi <- c(azi, azi + 180)
+    x <- sind(azi)
+    y <- cosd(azi)
+    if (type == "line") {
+      graphics::segments(0, 0, radius * x, radius * y, ...)
+    } else {
+      graphics::arrows(from * x, from * y, to * x, to * y, length = arrow.head, ...)
     }
   }
+  
+  draw(azi, from = far, to = near) # compression
+  if (isTRUE(shmin)) draw(azi + 90, from = near, to = far)
+  invisible(NULL)
 }
 
 
@@ -1362,7 +1094,9 @@ stereo_shmax <- function(azi, ..., type = c("arrows", "line"), shmin = FALSE, ra
 #'
 #' Shows the greatcircle of the shortest distance between a set of vectors to a
 #' specified vector in a stereoplot.
-#' The greatcircles are color-coded by the angular distance.
+#' The greatcircles are color-coded by the angular distance. The angles are the
+#' ones used by [geodesic_var()]: `"Ray"` is directed, all others are axes
+#' (angles up to 90 degrees).
 #'
 #' @inheritParams geodesic_mean
 #' @param y The vector from which the variance should be visualized (only one vector allowed).
@@ -1385,123 +1119,49 @@ stereo_shmax <- function(azi, ..., type = c("arrows", "line"), shmin = FALSE, ra
 #' variance_plot(example_lines)
 #' variance_plot(example_planes, example_planes[1, ], segments = FALSE)
 variance_plot <- function(x, y = NULL, .mean = c("geodesic", "arithmetic", "projected"), show.center = TRUE, segments = TRUE, upper.hem = NULL, earea = NULL, ...) {
-  earea <- earea %||% getOption("structr.earea")
   upper.hem <- upper.hem %||% getOption("structr.upper.hem")
-
+  earea <- earea %||% getOption("structr.earea")
+  
   if (is.null(y)) {
-    .mean <- match.arg(.mean)
-    y <- if (.mean == "geodesic") geodesic_mean(x) else if (.mean == "arithmetic") sph_mean(x) else ot_eigen(x)$vectors[1, ]
+    y <- switch(match.arg(.mean),
+                geodesic = geodesic_mean(x),
+                arithmetic = sph_mean(x),
+                projected = projected_mean(x)
+    )
   }
+  stopifnot(nrow(y) == 1)
+  
   xl <- Ray(x)
   yl <- Ray(y)
-
-  if(nrow(xl) > 1 & nrow(yl) == 1){
-    m <- .matching_rows(row = yl, xl)
-    xl <- xl[!m, ]
-  } else if (nrow(yl) > 1) {
-    m <- .matching_rows(row = xl, yl)
-    yl <- yl[!m, ]
-  }
+  # as in geodesic_var(): only rays (and faults) are directed
+  axial <- !(is.Ray(x) || is.Fault(x))
+  ang <- angle(xl, yl, axial = axial)
+  ang_col <- assign_col(ang, ...)
   
-  suppressWarnings(
-    ang <- angle(xl, yl)
-  ) 
-  
-  #ang <- ifelse(ang > 90, 180 - ang, ang)
-  cond <- is.nan(ang) | is.na(ang)
-  x2 <- xl[!cond, ]
-
   stereoplot(guides = FALSE, earea = earea)
-
+  
   if (isTRUE(segments)) {
-    ang_col <- assign_col(ang[!cond], ...)
-    lapply(seq_len(nrow(x2)), function(i) {
-      stereo_segment(x2[i, ], yl, col = ang_col[i], upper.hem = upper.hem, earea = earea)
-    })
-    points(xl, col = "black", pch = 16, cex = .66, upper.hem = upper.hem, earea = earea)
-  } else {
-    ang_col <- assign_col(ang, ...)
-    points(xl, col = ang_col, pch = 16, cex = .66, upper.hem = upper.hem, earea = earea)
+    for (i in which(!is.na(ang))) {
+      stereo_segment(xl[i, ], yl, axial = axial, col = ang_col[i], upper.hem = upper.hem, earea = earea)
+    }
   }
-
+  stereo_point(xl, col = if (isTRUE(segments)) "black" else ang_col, pch = 16, cex = .66, upper.hem = upper.hem, earea = earea)
   if (isTRUE(show.center)) {
-    points(yl, pch = 1, cex = 1, lwd = 2, col = "red", upper.hem = upper.hem, earea = earea)
+    stereo_point(yl, pch = 1, lwd = 2, col = "red", upper.hem = upper.hem, earea = earea)
   }
-
+  
   var_frechet <- geodesic_var(x, y)
-
+  center <- if (is.Vec3(y)) yl else y
+  
   graphics::title(
     main = "Variance plot",
     sub = paste(
-      "Center vector:", round(y[1, 1]), "/", round(y[1, 2]),
+      "Center vector:", round(center[1, 1]), "/", round(center[1, 2]),
       "\nFrechet variance:", round(var_frechet, 2)
     )
   )
-
+  
   invisible(list(angles = ang, var = var_frechet))
-}
-
-.matching_rows <- function(row, matrix){
-  apply(matrix, 1, function(r) identical(as.vector(r), row))
-}
-
-#' @keywords internal
-stereo_confidence_fill0 <- function(D, col = 1, border = NA, upper.hem = NULL,
-                                    earea = NULL, r = NULL, ...) {
-  az <- D[, 1]
-  pl <- D[, 2]
-  n <- length(pl)
-
-  project <- function(az_v, pl_v) {
-    stereo_coords(az_v, pl_v, upper.hem = upper.hem, earea = earea, radius = r, fix = TRUE)
-  }
-
-  if (all(pl >= 0) || all(pl <= 0)) {
-    # never crosses the primitive circle -> a single closed loop
-    Sc <- project(az, pl)
-    graphics::polygon(Sc[, "x"], Sc[, "y"], col = col, border = border, ...)
-    return(invisible(NULL))
-  }
-
-  # shortest-path azimuth interpolation (handles the 0/360 wrap)
-  interp_az <- function(a1, a2, t) {
-    delta <- ((a2 - a1 + 180) %% 360) - 180
-    (a1 + t * delta) %% 360
-  }
-
-  nxt <- c(2:n, 1) # cyclic "next index"
-  s1 <- pl
-  s2 <- pl[nxt]
-  cross <- which(sign(s1) != sign(s2) & s1 != 0) # edges where plunge changes sign
-  t <- s1[cross] / (s1[cross] - s2[cross]) # exact (az, plunge=0) crossing,
-  cross_az <- interp_az(az[cross], az[nxt[cross]], t) # by linear interpolation
-
-  m <- length(cross)
-  eps <- 1e-6 # degrees of plunge inset -- see stereo_smallcircle0_filled note
-
-  for (k in seq_len(m)) {
-    i0 <- cross[k]
-    i1 <- cross[(k %% m) + 1]
-    idx <- if (i0 < i1) (i0 + 1):i1 else c(seq_len(n)[-seq_len(i0)], seq_len(i1))
-    run_az <- c(cross_az[k], az[idx], cross_az[(k %% m) + 1])
-    run_pl <- c(0, pl[idx], 0)
-    # nudge the two exact-zero endpoints onto the same side as their
-    # neighbouring interior sample, for the same reason as in
-    # stereo_smallcircle0_filled(): stereo_coords()'s fold tie-break at
-    # plunge = 0 doesn't necessarily match the fold used one step inside.
-    run_pl[1] <- sign(run_pl[2]) * eps
-    run_pl[length(run_pl)] <- sign(run_pl[length(run_pl) - 1]) * eps
-
-    Sc <- project(run_az, run_pl)
-    arc <- close_primitive_arc(Sc[nrow(Sc), "x"], Sc[nrow(Sc), "y"],
-      Sc[1, "x"], Sc[1, "y"],
-      r = r
-    )
-    graphics::polygon(c(Sc[, "x"], arc$x), c(Sc[, "y"], arc$y),
-      col = col, border = border, ...
-    )
-  }
-  invisible(NULL)
 }
 
 
@@ -1528,59 +1188,23 @@ stereo_confidence_fill0 <- function(D, col = 1, border = NA, upper.hem = NULL,
 #' plot(example_lines, col = "grey")
 #' stereo_confidence(example_lines, params = list(n = 100, res = 100), col = "red")
 stereo_confidence <- function(x, params = list(), .center = TRUE, col = par("col"), cex = par("cex"), pch = 16, fill = FALSE, border = NA, upper.hem = NULL, earea = NULL, radius = NULL, ...) {
-  earea <- earea %||% getOption("structr.earea")
-  upper.hem <- upper.hem %||% getOption("structr.upper.hem")
-  BALL.radius <- radius %||% getOption("structr.radius")
-
-  if (is.spherical(x)) {
-    ce <- do.call(confidence_ellipse, append(list(x = x), params))
-  } else if (inherits(x, 'confidence_region')) {
-    ce <- x
-  }
-
-  D <- Line(ce$ellipse)
-
-
+  ce <- if (inherits(x, "confidence_region")) x else do.call(confidence_ellipse, c(list(x = x), params))
+  
+  ring <- .stereo_vec(ce$ellipse)
   if (isTRUE(fill)) {
-    stereo_confidence_fill0(D,
-      col = col, border = border, upper.hem = upper.hem,
-      earea = earea, r = BALL.radius, ...
+    .fill_ring(ring,
+               inside = colMeans(ring), upper.hem = upper.hem, earea = earea, radius = radius,
+               col = col, border = border, ...
     )
   } else {
-    Sc <- stereo_coords(D[, 1], D[, 2], upper.hem = upper.hem, earea = earea)
-
-    n <- nrow(D)
-
-    diss <- sqrt((Sc[1:(n - 1), "x"] - Sc[2:(n), "x"])^2 + (Sc[1:(n - 1), "y"] - Sc[2:(n), "y"])^2)
-    ww <- which(diss > 0.9 * BALL.radius)
-    if (length(ww) > 0) {
-      Sc[ww, "x"] <- NA
-      Sc[ww, "y"] <- NA
-    }
-    graphics::lines(Sc[, "x"], Sc[, "y"], col = col, ...)
+    .draw_path(ring, upper.hem = upper.hem, earea = earea, radius = radius, closed = TRUE, col = col, ...)
   }
-
-
+  
   if (.center) {
-    e.center <- ce$center
-    points(e.center, pch = 16, col = col, cex = cex, upper.hem = upper.hem, earea = earea)
+    stereo_point(ce$center, pch = pch, col = col, cex = cex, upper.hem = upper.hem, earea = earea, radius = radius)
   }
-
+  
   invisible(ce)
-}
-
-
-#' @keywords internal
-slerp_matrix <- function(M, FUN = slerp, ...) {
-  stopifnot(is.matrix(M), ncol(M) == 3, nrow(M) >= 2)
-
-  # Interpolate between consecutive row pairs
-  segments <- lapply(seq_len(nrow(M) - 1), function(i) {
-    FUN(M[i, ], M[i + 1, ], ...)
-  })
-
-  # Stack all interpolated points
-  do.call(rbind, segments)
 }
 
 
@@ -1588,7 +1212,7 @@ slerp_matrix <- function(M, FUN = slerp, ...) {
 #'
 #' Plot the paths of deformed vectors in a equal-area or stereographic projection
 #'
-#' @param x list of spherical objects.
+#' @param x list of spherical objects, one for each deformation step.
 #' @param add logical. Whether the paths should be added to a existing plot or a
 #' new one should be created?
 #' @param n integer. Number of points to be interpolated
@@ -1596,6 +1220,7 @@ slerp_matrix <- function(M, FUN = slerp, ...) {
 #' should be shown, `"p"` if only the vectors should be shown, and `"b"` if both
 #' should be plotted.
 #' @inheritParams plot.Vec3
+#' @param radius numeric. Radius of circle. Defaults to `getOption("structr.radius")`.
 #' @inheritParams graphics::lines
 #'
 #' @return `NULL`
@@ -1618,34 +1243,28 @@ slerp_matrix <- function(M, FUN = slerp, ...) {
 #' axes <- Vec3(c(1, 0, 0), c(0, 1, 0), c(0, 0, 1))
 #' stereo_path(l_trans, type = "l", add = FALSE)
 #' stereo_path(l_trans, type = "p", col = assign_col(seq_along(l_trans)), pch = 16, cex = .4)
-stereo_path <- function(x, type = c("l", "p", "b"), add = TRUE, n = 5L, upper.hem = NULL, earea = NULL, ...) {
-  earea <- earea %||% getOption("structr.earea")
-  upper.hem <- upper.hem %||% getOption("structr.upper.hem")
-
-  if (isFALSE(add)) {
-    stereoplot(earea = earea)
-  }
-
+stereo_path <- function(x, type = c("l", "p", "b"), add = TRUE, n = 5L, upper.hem = NULL, earea = NULL, radius = NULL, ...) {
   type <- match.arg(type)
-
-  xt <- lapply(x, Vec3) |>
-    transpose_list() |>
-    lapply(as.Vec3)
-
-  if (type == "l" | type == "b") {
-    invisible(
-      lapply(xt, function(i) {
-        slerp_matrix(i, t = seq(0, 1, length.out = n)) |>
-          stereo_lines(upper.hem = upper.hem, earea = earea, ...)
+  if (isFALSE(add)) stereoplot(earea = earea, radius = radius)
+  
+  directed <- .is_directed(x[[1]])
+  # one matrix for each vector, with the deformation steps in rows
+  paths <- transpose_list(lapply(x, .stereo_vec))
+  
+  for (v in paths) {
+    if (!directed) v <- .align_axes(v)
+    
+    if (type != "p" && nrow(v) > 1) {
+      steps <- lapply(seq_len(nrow(v) - 1), function(i) {
+        slerp(as.Vec3(v[i, ]), as.Vec3(v[i + 1, ]), t = seq(0, 1, length.out = n)) |> unclass()
       })
-    )
-  } else if (type == "p" | type == "b") {
-    invisible(
-      lapply(xt, function(i) {
-        points(i, upper.hem = upper.hem, earea = earea, ...)
-      })
-    )
+      .draw_path(do.call(rbind, steps), upper.hem = upper.hem, earea = earea, radius = radius, ...)
+    }
+    if (type != "l") {
+      points.spherical(as.Vec3(v), upper.hem = upper.hem, earea = earea, radius = radius, ...)
+    }
   }
+  invisible(NULL)
 }
 
 
@@ -1654,30 +1273,34 @@ stereo_path <- function(x, type = c("l", "p", "b"), add = TRUE, n = 5L, upper.he
 #' @param x center position of grid lines.
 #' @inheritParams stereoplot_guides
 #' @inheritParams stereoplot
-#' @param ... arguments passed to [graphics::lines()]
+#' @param ... arguments passed to [stereo_smallcircle()], such as `earea`, `upper.hem`, or `radius`
 #'
 #' @returns NULL
 #' @export
 #'
 #' @examples
-#' stereoplot(guide = FALSE)
+#' stereoplot(guides = FALSE)
 #' rotate_stereogrid(Plane(120, 50), earea = FALSE)
 rotate_stereogrid <- function(x, d = 10, col = "gray90", lwd = 0.5, equator = TRUE, equator_lwd = 1.5 * lwd, lty = 1, ...) {
-  xv <- Line(x)
-  # small circles
-  ds <- seq(-90 + d, 90, d)
-  invisible(lapply(ds, function(d) stereo_smallcircle(xv, d = d, col = col, lwd = lwd, lty = lty, ...)))
-
-  # great circles
-  dummy_gc <- Plane(90, 90)
-
-  gc0 <- rotate(dummy_gc, Vec3(0, 0, 1), deg2rad(xv[1, 1]))
-  ds2 <- seq(d, 180, by = d)
-  invisible(lapply(ds2, function(d) {
-    gc <- rotate(gc0, xv, d)
-    stereo_greatcircle(gc, col = col, lwd = lwd, lty = lty, ...)
-  }))
-  if (isTRUE(equator)) stereo_greatcircle(Plane(x), col = col, lwd = equator_lwd, lty = lty, ...)
+  axis <- .stereo_vec(x)[1, ]
+  offset <- seq(0, 90, by = d)[-1]
+  
+  # small circles, d degrees from the equator of the grid
+  latitude <- c(0, offset, -offset)
+  latitude <- latitude[abs(latitude) < 90]
+  stereo_smallcircle(as.Vec3(axis), d = 90 - latitude, col = col, lwd = lwd, lty = lty, N = 361, ...)
+  
+  # great circles through the axis, d degrees from the vertical one
+  azimuth <- atan2d(axis[2], axis[1])
+  e1 <- c(-sind(azimuth), cosd(azimuth), 0)
+  e2 <- c(vcross(t(axis), t(e1)))
+  longitude <- c(0, offset, -offset[offset < 90])
+  poles <- outer(cosd(longitude), e1) + outer(sind(longitude), e2)
+  stereo_smallcircle(as.Vec3(poles), d = 90, col = col, lwd = lwd, lty = lty, N = 361, ...)
+  
+  if (isTRUE(equator)) {
+    stereo_smallcircle(as.Vec3(axis), d = 90, col = col, lwd = equator_lwd, lty = lty, N = 361, ...)
+  }
 }
 
 #' Plot Focal Mechanism Solution in a Spherical Plot
@@ -1687,12 +1310,14 @@ rotate_stereogrid <- function(x, d = 10, col = "gray90", lwd = 0.5, equator = TR
 #'
 #' @inheritParams sigma2shearnorm
 #' @param ...  optional plotting parameters passed to [stereo_greatcircle()]
-#' @param col fill color of quadrant
+#' @param fill logical. Whether to fill the quadrants that contain \eqn{\sigma_3}?
+#' @param col fill color of the quadrants
+#' @param border color of the principal fault planes
 #' @inheritParams stereo_smallcircle
 #'
 #' @returns `"Fault"` object
 #'
-#' @seealso [stereo_fms()] and [principal_fault()]
+#' @seealso [principal_fault()]
 #'
 #' @export
 #'
@@ -1702,12 +1327,26 @@ rotate_stereogrid <- function(x, d = 10, col = "gray90", lwd = 0.5, equator = TR
 #'
 #' stereoplot()
 #' stereo_fms(sig)
-stereo_fms <- function(sigma, friction = 0.6, fill = TRUE, col = "#BEBEBE80", border = "black", ...) {
-  pv <- sigma2stress(sigma)
-  s1 <- pv$axes[1, ]
-  s3 <- pv$axes[3, ]
-  pf <- principal_fault(s1, s3, friction = friction)
-
-  stereo_greatcircle(Plane(pf), fill = fill, col = col, border = border, ...)
+stereo_fms <- function(sigma, friction = 0.6, fill = TRUE, col = "#BEBEBE80", border = "black", upper.hem = NULL, earea = NULL, radius = NULL, ...) {
+  axes <- sigma2stress(sigma)$axes
+  pf <- principal_fault(axes[1, ], axes[3, ], friction = friction)
+  
+  if (isTRUE(fill)) {
+    # dihedron between the two planes that contains sigma3. The planes intersect in sigma2.
+    s1 <- .stereo_vec(axes[1, ])
+    s2 <- .stereo_vec(axes[2, ])
+    s3 <- .stereo_vec(axes[3, ])
+    mu <- 0.5 * atan(1 / friction)
+    phi <- seq(0, pi, length.out = 500)
+    
+    # half of the great circle from s2 to -s2, through the vector v
+    half <- function(v, phi) outer(cos(phi), c(s2)) + outer(sin(phi), c(v))
+    ring <- rbind(
+      half(cos(mu) * s1 + sin(mu) * s3, phi),
+      half(-cos(mu) * s1 + sin(mu) * s3, rev(phi))
+    )
+    .fill_ring(ring, inside = c(s3), upper.hem = upper.hem, earea = earea, radius = radius, col = col, border = NA)
+  }
+  stereo_greatcircle(pf, col = border, upper.hem = upper.hem, earea = earea, radius = radius, ...)
   invisible(pf)
 }

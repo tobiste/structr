@@ -16,7 +16,11 @@ density_calc(
   sigma = 3,
   weights = NULL,
   upper.hem = NULL,
-  radius = NULL
+  radius = NULL,
+  kamb = TRUE,
+  vmf_hw = NULL,
+  vmf_optimal = c("cross", "rot"),
+  axial = NULL
 )
 }
 \arguments{
@@ -25,47 +29,70 @@ rows are the observations and the columns are the coordinates.}
 
 \item{...}{arguments passed to \code{\link[=density_calc]{density_calc()}}}
 
-\item{FUN}{Density estimation function: one of \code{\link[=exponential_kamb]{exponential_kamb()}} (the default),
-\code{\link[=linear_inverse_kamb]{linear_inverse_kamb()}}, \code{\link[=square_inverse_kamb]{square_inverse_kamb()}},
-\link{kamb_count}, and \code{\link[=schmidt_count]{schmidt_count()}}.}
+\item{FUN}{Only for \code{kamb = TRUE}. One of \code{\link[=exponential_kamb]{exponential_kamb()}} (the default),
+\code{\link[=linear_inverse_kamb]{linear_inverse_kamb()}}, \code{\link[=square_inverse_kamb]{square_inverse_kamb()}}, \code{\link[=kamb_count]{kamb_count()}}, and
+\code{\link[=schmidt_count]{schmidt_count()}}.}
 
-\item{n}{integer. The size of the grid in which the density is estimated on. \code{128} by default.}
+\item{n}{integer. Number of grid points in each direction.}
 
-\item{sigma}{(optional) numeric. The number of standard deviations defining the expected number of
-standard deviations by which a random sample from a uniform
-distribution of points would be expected to vary from being evenly
-distributed across the hemisphere.  This controls the size of the
-counting circle, and therefore the degree of smoothing.  Higher \code{sigma}s
-will lead to more smoothing of the resulting density distribution. This
-parameter only applies to Kamb-based methods.  Defaults to \code{3}.}
+\item{sigma}{numeric. Only for \code{kamb = TRUE}. Smoothing factor: the expected
+count of a uniform distribution, in standard deviations. Higher values give
+a larger counting circle, and thus more smoothing.}
 
-\item{weights}{(optional) numeric vector of length of \code{nrow(x)}.
-The relative weight to be applied to each input measurement. The array
-will be normalized to sum of 1, so absolute value of the \code{weights} do not
-affect the result. Defaults to \code{NULL}}
+\item{weights}{(optional) numeric vector of length of \code{nrow(x)}. Only their
+relative size matters.}
 
 \item{upper.hem}{logical. Whether the projection is shown for upper
 hemisphere (\code{TRUE}) or lower hemisphere (\code{FALSE}). Defaults to
 \code{getOption("structr.upper.hem")}.}
 
 \item{radius}{numeric. Radius of circle. Defaults to \code{getOption("structr.radius")}.}
+
+\item{kamb}{logical. Whether to use Kamb's method (\code{TRUE}, the default) or a
+von Mises-Fisher kernel density estimate (\code{FALSE}).}
+
+\item{vmf_hw}{numeric. Only for \code{kamb = FALSE}. Kernel bandwidth in degrees.}
+
+\item{vmf_optimal}{character. How to find the bandwidth if \code{vmf_hw} is \code{NULL}:
+by cross-validation (\code{"cross"}) or with a rule of thumb for a single cluster
+(\code{"rot"}).}
+
+\item{axial}{logical. Whether \code{x} are axes (\code{TRUE}), so that a direction and
+its opposite are the same, or directed data (\code{FALSE}). If \code{NULL} (the default),
+\code{"Ray"} and \code{"Vec3"} objects are directed, and all other objects are axes.
+The density of directed data is only given for the lower (or upper)
+hemisphere, as set by \code{upper.hem}.}
 }
 \value{
-Object of class \code{"sph_density"} which contains the a grid of spherical
-coordinates (\code{x} and \code{y}, equal-area projection) and the density estimates for each grid point (\code{density}).
+Object of class \code{"sph_density"}: a list with the grid coordinates \code{x}
+and \code{y} and the matrix \code{density} (\code{NA} outside the net). For the units, see
+\code{\link[=exponential_kamb]{exponential_kamb()}}. For \code{kamb = FALSE}, the units are multiples of the
+uniform density.
 }
 \description{
-This function calculates the point density of the input
-spherical points at a series of counter stations. Creates
-\code{gridsize} regular grid of counter stations, calculates the
-distance to all input points at each counter station, and then calculates
-the density using \code{FUN}.  Each input point is weighted by the corresponding
-item of \code{weights}. The weights are normalized to 1 before calculation.
+Density of axes or directed data on a regular grid in the equal-area projection.
 }
 \examples{
 set.seed(20250411)
 test <- rfb(100, mu = Line(120, 10), k = 5, A = diag(c(-1, 0, 1)))
 density(x = test, n = 100, sigma = 3, weights = runif(100))
+density(x = test, n = 100, kamb = FALSE)
+}
+\references{
+Davis, J. R., & Titus, S. J. (2017). Modern methods of analysis for
+three-dimensional orientational data. Journal of Structural Geology, 96,
+65-89. \doi{10.1016/j.jsg.2017.01.002}
+
+García-Portugués, E. (2013). Exact risk improvement of bandwidth selectors
+for kernel density estimation with directional data. Electronic Journal of
+Statistics, 7, 1655-1685. \doi{10.1214/13-EJS821}
+
+Hall, P., Watson, G. S., & Cabrera, J. (1987). Kernel density estimation with
+spherical data. Biometrika, 74(4), 751-762. \doi{10.1093/biomet/74.4.751}
+
+Jupp, P. E., & Mardia, K. V. (1989). A unified view of the theory of
+directional statistics, 1975-1988. International Statistical Review, 57(3),
+261-294.
 }
 \seealso{
 Other density:

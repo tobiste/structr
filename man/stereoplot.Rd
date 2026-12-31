@@ -20,11 +20,12 @@ stereoplot(
   centercross = NULL,
   ticks = NULL,
   radius = NULL,
-  center = NULL
+  center = NULL,
+  upper.hem = NULL
 )
 }
 \arguments{
-\item{earea}{logical. Projection, either \code{TRUE} for equal-area (Lambert of Schmidt)
+\item{earea}{logical. Projection, either \code{TRUE} for equal-area (Lambert or Schmidt)
 projection, or \code{FALSE} for equal-angle (Wulff or stereographic) projection.
 Defaults to \code{getOption("structr.earea")}.}
 
@@ -44,11 +45,11 @@ Defaults to \code{getOption("structr.border.col")}.}
 
 \item{title, sub}{character. Title and subtitle of plot}
 
-\item{origin.text}{character. Text at origin of plot. Defaults to \code{getOption("structr.origin.text")}.}
+\item{origin.text}{character. Text at the origin of the azimuth, i.e. at the top of the plot. Defaults to \code{getOption("structr.origin.text")}.}
 
 \item{labels}{this can either be a logical value specifying whether (numerical)
 annotations are to be made next to the tick marks, or a character or expression
-vector of labels to be placed next to the tick points. Defaults to \code{getOption("structr.labels")}.}
+vector of labels to be placed next to the tick points (one for each tick, clockwise from north). Defaults to \code{getOption("structr.labels")}.}
 
 \item{ladj}{adjustment for all labels away from origin of projection circle.
 This essentially an amount that is added to \code{radius} and the length of the ticks. Defaults to \code{getOption("structr.ladj")}.}
@@ -56,7 +57,7 @@ This essentially an amount that is added to \code{radius} and the length of the 
 \item{centercross}{logical. Whether a center cross should be added (\code{TRUE} by default).
 Defaults to \code{getOption("structr.centercross")}.}
 
-\item{ticks}{integer. Angle between ticks. if \code{NULL} (the default), no ticks are drawn.
+\item{ticks}{integer. Angle between ticks, or \code{FALSE} for no ticks.
 Defaults to \code{getOption("structr.ticks")}.}
 
 \item{radius}{numeric. Radius of circle. Defaults to \code{getOption("structr.radius")}.}
@@ -64,6 +65,9 @@ Defaults to \code{getOption("structr.ticks")}.}
 \item{center}{object of class \code{"Vec3"}, \code{"Line"}, \code{"Ray"}, or \code{"Plane"}
 specifying the center of the projection grid. If \code{NULL} (the default), the center
 is at the origin of the plot (i.e. meridonal). Overwrites \code{guides}.}
+
+\item{upper.hem}{logical. Hemisphere in which the grid around \code{center} is shown.
+Defaults to \code{getOption("structr.upper.hem")}.}
 }
 \description{
 Initialize the plot for meridional equal-angle projections (Wulff or "stereographic")

@@ -9,7 +9,18 @@
 \usage{
 fault_plot(x, type = c("angelier", "hoeppener"), ...)
 
-hoeppener(x, pch = 1, col = "black", cex = 1, bg = NULL, points = TRUE, ...)
+hoeppener(
+  x,
+  pch = 1,
+  col = "black",
+  cex = 1,
+  bg = NULL,
+  points = TRUE,
+  upper.hem = NULL,
+  earea = NULL,
+  radius = NULL,
+  ...
+)
 
 angelier(
   x,
@@ -20,6 +31,9 @@ angelier(
   cex = 1,
   points = TRUE,
   bg = NULL,
+  upper.hem = NULL,
+  earea = NULL,
+  radius = NULL,
   ...
 )
 }
@@ -36,6 +50,16 @@ of fault measurements are required, while Hansen's method requires at least 7.}
 
 \item{points}{logical. Whether the lineation points (\emph{Angelier plot}) or poles
 (\emph{Hoeppener plot}) should be added to the plot}
+
+\item{upper.hem}{logical. Whether the projection is shown for upper
+hemisphere (\code{TRUE}) or lower hemisphere (\code{FALSE}). Defaults to
+\code{getOption("structr.upper.hem")}.}
+
+\item{earea}{logical. Projection, either \code{TRUE} for equal-area (Lambert or Schmidt)
+projection, or \code{FALSE} for equal-angle (Wulff or stereographic) projection.
+Defaults to \code{getOption("structr.earea")}.}
+
+\item{radius}{numeric. Radius of circle. Defaults to \code{getOption("structr.radius")}.}
 
 \item{lty, lwd, cex, pch, col, bg}{plotting parameters}
 }

@@ -405,18 +405,27 @@ fisher_statistics <- function(x, w = NULL, conf.level = 0.95, na.rm = TRUE) {
 #'
 #' @inheritParams sph_mean
 #'
+#' @details The concentrations and confidence angles follow from the eigenvalues
+#' \eqn{\lambda_1 \ge \lambda_2 \ge \lambda_3} of the orientation tensor (scaled to trace 1):
+#' \deqn{k_\text{max} = \frac{1 + \lambda_1}{2 \lambda_3}, \quad
+#' k_\text{min} = \frac{1 + \lambda_1}{2 \lambda_2}, \quad
+#' \alpha_{95} = \frac{140^\circ}{\sqrt{k n}}}
+#' The confidence angles hold for concentrated data only and are too small for
+#' dispersed data. Use [bingham_ellipse()] for the latter.
+#'
 #' @return list
 #' \describe{
 #'  \item{`"mu"`}{Maximum concentration vector}
-#'  \item{`"axes"`}{Axes of Bingham ellipse}
-#'  \item{`"k"`}{two-column vector containing the estimates for the maximum (\eqn{k_\text{min}}) and minimum concentration (\eqn{k_\text{max}}).}
-#'  \item{`"a95"`}{two-column vector containing the estimates for the maximum and minimum 95% confidence cone. In radians when `x` is an object of class `"Vec3"`,otherwise in degrees.}
+#'  \item{`"axes"`}{Axes of the Bingham ellipse: the intermediate and the minimum concentration vector}
+#'  \item{`"k"`}{two-element vector containing the estimates for the maximum (\eqn{k_\text{max}}) and minimum concentration (\eqn{k_\text{min}}).}
+#'  \item{`"a95"`}{two-element vector containing the semi-angles of the 95% confidence ellipse along `axes`, i.e.
+#'  the maximum and the minimum. In radians when `x` is an object of class `"Vec3"`, otherwise in degrees.}
 #'  \item{`"beta"`}{The shape factor of the distribution given by the ratio \eqn{\frac{k_\text{min}}{k_\text{max}}}.}
 #'  }
 #'
 #' @export
 #'
-#' @seealso [inertia_tensor.spherical()]
+#' @seealso [inertia_tensor.spherical()], [bingham_confidence()]
 #'
 #' @source Borradaile, G. (2003). Spherical-Orientation Data. In: Statistics of
 #' Earth Science Data. Springer, Berlin, Heidelberg. https://doi.org/10.1007/978-3-662-05223-5_10
@@ -424,45 +433,33 @@ fisher_statistics <- function(x, w = NULL, conf.level = 0.95, na.rm = TRUE) {
 #' @examples
 #' set.seed(1234)
 #' x <- rfb(100, mu = Line(120, 50), k = 15, A = diag(c(-5, 0, 5)))
-#'
-#' stereoplot()
-#' stereo_point(x)
-#'
 #' bingham_statistics(x)
 bingham_statistics <- function(x, w = NULL, na.rm = TRUE) {
   stopifnot(is.Vec3(x) | is.Line(x) | is.Plane(x) | is.Ray(x))
-  if (isTRUE(na.rm)) x <- x[!rowSums(!is.finite(x)), ]
-  v <- Vec3(x)
-
-  w <- if (is.null(w)) {
-    rep(1, times = nrow(v))
-  } else {
-    as.numeric(w)
+  v <- .unit_vectors(x)
+  if (is.null(w)) w <- rep(1, nrow(v))
+  if (isTRUE(na.rm)) {
+    ok <- stats::complete.cases(v, w)
+    v <- v[ok, , drop = FALSE]
+    w <- w[ok]
   }
-
   n <- sum(w)
-
-  inertia <- inertia_tensor.spherical(v, w)
-  abc <- diag(inertia)
-
-  k_ellipse <- numeric(2L)
-  k_ellipse[2] <- (abc[1] + abc[2]) / (abc[3] + abc[2] - abc[1]) # max
-  k_ellipse[1] <- (abc[1] + abc[2]) / (abc[3] - abc[2] + abc[1]) # min
-
-  a95 <- deg2rad(140) / sqrt(k_ellipse * n)
-
-  x_eig <- ot_eigen(v)$vectors
-  mu <- x_eig[1, ]
-  axes <- x_eig[c(2:3), ]
-
-  if (is.Line(x) | is.Plane(x) | is.Ray(x)) {
+  
+  eig <- eigen(base::crossprod(v, w * v) / n, symmetric = TRUE)
+  k <- (1 + eig$values[1]) / (2 * eig$values[2:3]) # min, max
+  a95 <- deg2rad(140) / sqrt(k * n) # max, min
+  
+  mu <- as.Vec3(eig$vectors[, 1])
+  axes <- as.Vec3(t(eig$vectors[, 2:3]))
+  if (!is.Vec3(x)) {
     a95 <- rad2deg(a95)
     mu <- Line(mu)
     axes <- Line(axes)
   }
-
-  list(mu = mu, axes = axes, k = rev(k_ellipse), a95 = rev(a95), beta = k_ellipse[1] / k_ellipse[2])
+  
+  list(mu = mu, axes = axes, k = rev(k), a95 = a95, beta = k[1] / k[2])
 }
+
 
 
 #' Cluster Spherical Data
@@ -500,7 +497,7 @@ bingham_statistics <- function(x, w = NULL, na.rm = TRUE) {
 #' cl <- sph_cluster(x123, k = 3)
 #' plot(x123, col = cl$cluster)
 #'
-#' # sph_cluster(simongomez, k = 3)
+#' sph_cluster(simongomez, k = 3)
 sph_cluster <- function(x, k, method = c("hclust", "kmeans", "diana", "agnes", "pam", "clara", "fanny"), ...) {
   method <- match.arg(method)
   dmat <- sph_dist(x)
@@ -629,7 +626,7 @@ sph_dist.Pair <- function(x, ...) {
 #'
 #' @examples
 #' set.seed(20250411)
-#' summary(rvmf(100, mu = Line(90, 20), k = 20))
+#' summary(rvmf(100, mu = Ray(90, 20), k = 20))
 summary.spherical <- function(object, ...) {
   m <- sph_mean(object, ...)
   v <- sph_var(object, ...)

@@ -8,27 +8,32 @@
 \alias{kamb_count}
 \alias{schmidt_count}
 \title{Density estimation}
+\source{
+The Kamb and Schmidt functions are modified after the Python package
+\code{mplstereonet} by J. Kington.
+}
 \usage{
-exponential_kamb(cos_dist, sigma = 3)
+exponential_kamb(cos_dist, sigma = 3, n = length(cos_dist), axial = TRUE)
 
-linear_inverse_kamb(cos_dist, sigma = 3)
+linear_inverse_kamb(cos_dist, sigma = 3, n = length(cos_dist), axial = TRUE)
 
-square_inverse_kamb(cos_dist, sigma = 3)
+square_inverse_kamb(cos_dist, sigma = 3, n = length(cos_dist), axial = TRUE)
 
-kamb_count(cos_dist, sigma = 3)
+kamb_count(cos_dist, sigma = 3, n = length(cos_dist), axial = TRUE)
 
-schmidt_count(cos_dist, sigma = NULL)
+schmidt_count(cos_dist, sigma = NULL, n = length(cos_dist), axial = TRUE)
 }
 \arguments{
-\item{cos_dist}{numeric. Cosine distances}
+\item{cos_dist}{numeric vector or matrix. Cosines of the angles between
+counting stations and data (absolute values for axes)}
 
-\item{sigma}{(optional) numeric. The number of standard deviations defining the expected number of
-standard deviations by which a random sample from a uniform
-distribution of points would be expected to vary from being evenly
-distributed across the hemisphere.  This controls the size of the
-counting circle, and therefore the degree of smoothing.  Higher \code{sigma}s
-will lead to more smoothing of the resulting density distribution. This
-parameter only applies to Kamb-based methods.  Defaults to \code{3}.}
+\item{sigma}{numeric. Smoothing factor \eqn{k}: the expected count of a
+uniform distribution, in standard deviations. \code{3} in Kamb (1959).}
+
+\item{n}{numeric. (Effective) sample size}
+
+\item{axial}{logical. \code{TRUE} for axes (reference area is the hemisphere),
+\code{FALSE} for directed data (reference area is the sphere)}
 }
 \value{
 list
@@ -37,35 +42,38 @@ list
 The methods of density estimation in a stereonet.
 }
 \details{
-\code{exponential_kamb()}: Kamb with exponential smoothing
-A modified Kamb method using exponential smoothing (Vollmer 1995). Units are
-in numbers of standard deviations by which the density estimate
-differs from uniform.
+For the Kamb methods, the density is the (weighted) count in units of its
+standard deviation \eqn{s} under a uniform distribution. The counting circle
+is chosen so that the expected count is \eqn{k s} (Davis & Titus 2017,
+Section 3.5). Thus, \strong{a uniform distribution has the density \code{sigma}},
+not 0. Higher values are denser than uniform.
 
-\code{linear_inverse_kamb()}: Kamb with linear smoothing
-A modified Kamb method using linear smoothing (Vollmer 1995).  Units are in
-numbers of standard deviations by which the density estimate differs from uniform.
+\code{exponential_kamb()}: exponential smoothing. Identical to a von Mises-Fisher
+kernel with the concentration \eqn{2 (1 + n / k^2)} for axes and
+\eqn{1 + n / k^2} for directed data.
 
-\code{square_inverse_kamb()}: Kamb with squared smoothing
-A modified Kamb method using squared smoothing (Vollmer 1995).  Units are in
-numbers of standard deviations by which the density estimate differs from uniform.
+\code{linear_inverse_kamb()}, \code{square_inverse_kamb()}: weights decrease from the
+center to the edge of the counting circle, linearly or squared.
 
-\code{kamb_count()}: Kamb with no smoothing
-Kamb's method (Kamb, 1959) with no smoothing. Units are in numbers of standard
-deviations by which the density estimate differs from uniform.
+\code{kamb_count()}: no smoothing. The area of the counting circle is the
+fraction \eqn{k^2 / (n + k^2)} of the hemisphere (of the sphere for directed
+data).
 
-\code{schmidt_count()}: 1\% counts. The traditional "Schmidt" (a.k.a. 1\%) method.
-Counts points within a counting circle comprising 1\% of the total area of the
-hemisphere. Does not take into account sample size.  Units are in points per 1\% area.
+\code{schmidt_count()}: counts within 1\% of this area. Units are
+multiples of the uniform density, i.e. percent of the data per 1\% area.
 }
 \references{
-Vollmer, 1995. C Program for Automatic Contouring of Spherical
-Orientation Data Using a Modified Kamb Method. Computers &
-Geosciences, Vol. 21, No. 1, pp. 31--49.
+Davis, J. R., & Titus, S. J. (2017). Modern methods of analysis for
+three-dimensional orientational data. Journal of Structural Geology, 96,
+65-89. \doi{10.1016/j.jsg.2017.01.002}
 
-Kamb, 1959. Ice Petrofabric Observations from Blue Glacier,
-Washington, in Relation to Theory and Experiment. Journal of
-Geophysical Research, Vol. 64, No. 11, pp. 1891--1909.
+Kamb, W. B. (1959). Ice petrofabric observations from Blue Glacier,
+Washington, in relation to theory and experiment. Journal of Geophysical
+Research, 64(11), 1891-1909. \doi{10.1029/JZ064i011p01891}
+
+Vollmer, F. W. (1995). C program for automatic contouring of spherical
+orientation data using a modified Kamb method. Computers & Geosciences,
+21(1), 31-49.
 }
 \seealso{
 Other density:

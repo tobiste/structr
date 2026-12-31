@@ -18,7 +18,8 @@ rotate_stereogrid(
 \arguments{
 \item{x}{center position of grid lines.}
 
-\item{d}{angle spacing between grid lines of the projection}
+\item{d}{angle spacing between grid lines of the projection, counted from the
+equator and from the central meridian of the grid}
 
 \item{col}{Color of guide lines. Defaults to \code{getOption("structr.col")}.}
 
@@ -26,16 +27,16 @@ rotate_stereogrid(
 
 \item{equator}{logical. Whether the grid equator should be shown no matter how the grid is constructed via \code{d}. \code{TRUE} by default.}
 
-\item{equator_lwd}{numeric. The line width of the drawn equator grid line. By default, the equator is \code{1.5} times thicker then \code{lwd}.}
+\item{equator_lwd}{numeric. The line width of the drawn equator grid line. By default, the equator is \code{1.5} times thicker than \code{lwd}.}
 
 \item{lty}{Type of guide lines. Defaults to \code{getOption("structr.lty")}.}
 
-\item{...}{arguments passed to \code{\link[graphics:lines]{graphics::lines()}}}
+\item{...}{arguments passed to \code{\link[=stereo_smallcircle]{stereo_smallcircle()}}, such as \code{earea}, \code{upper.hem}, or \code{radius}}
 }
 \description{
 Center grid lines on a given vector
 }
 \examples{
-stereoplot(guide = FALSE)
+stereoplot(guides = FALSE)
 rotate_stereogrid(Plane(120, 50), earea = FALSE)
 }

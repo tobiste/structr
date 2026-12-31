@@ -16,9 +16,9 @@ stereo_shmax(
 )
 }
 \arguments{
-\item{azi}{numeric. Angle of maximum horizontal stress in degrees}
+\item{azi}{numeric. Azimuth of maximum horizontal stress in degrees (clockwise from north)}
 
-\item{...}{... arguments passed to \code{\link[graphics:segments]{graphics::segments()}} or \code{\link[graphics:arrows]{graphics::arrows()}}}
+\item{...}{arguments passed to \code{\link[graphics:segments]{graphics::segments()}} or \code{\link[graphics:arrows]{graphics::arrows()}}}
 
 \item{type}{character. Either \code{'line'} or \code{'arrows'} for a straight line or arrows at the perimeter of the plot.}
 

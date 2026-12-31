@@ -4,7 +4,7 @@
 \alias{points.spherical}
 \title{Add Points to a Plot}
 \usage{
-\method{points}{spherical}(x, upper.hem = NULL, earea = NULL, ...)
+\method{points}{spherical}(x, upper.hem = NULL, earea = NULL, radius = NULL, ...)
 }
 \arguments{
 \item{x}{object of class \code{"Vec3"}, \code{"Line"}, \code{"Ray"}, \code{"Plane"}, \code{"Pair"}, or \code{"Fault"},
@@ -14,9 +14,11 @@ where the rows are the observations and the columns are the coordinates.}
 hemisphere (\code{TRUE}) or lower hemisphere (\code{FALSE}). Defaults to
 \code{getOption("structr.upper.hem")}.}
 
-\item{earea}{logical. Projection, either \code{TRUE} for equal-area (Lambert of Schmidt)
+\item{earea}{logical. Projection, either \code{TRUE} for equal-area (Lambert or Schmidt)
 projection, or \code{FALSE} for equal-angle (Wulff or stereographic) projection.
 Defaults to \code{getOption("structr.earea")}.}
+
+\item{radius}{numeric. Radius of circle. Defaults to \code{getOption("structr.radius")}.}
 
 \item{...}{arguments passed to \code{\link[graphics:points]{graphics::points()}}}
 }

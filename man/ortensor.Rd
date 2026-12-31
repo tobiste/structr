@@ -25,7 +25,7 @@ ortensor(x, norm, w, shift)
 
 \method{ortensor}{Plane}(x, norm = TRUE, w = NULL, shift = NULL)
 
-\method{ortensor}{Pair}(x, norm = TRUE, w = NULL, shift = FALSE)
+\method{ortensor}{Pair}(x, norm = TRUE, w = NULL, shift = TRUE)
 }
 \arguments{
 \item{object}{3x3 matrix}
@@ -55,7 +55,7 @@ eigenvalue method. See (Watson 1966, Scheidegger 1965).
 \details{
 Let \eqn{(x_1, y_1, z_1), \ldots, (x_n, y_n, z_n)} be a collection of
 unit vectors or axes, and define the \emph{orientation matrix}
-\deqn{\mathbf{T} = \frac{1}{n} (x_i, y_i, z_i) (x_i, y_i, z_i)^\mathsf{T}}
+\deqn{\mathbf{T} = \frac{1}{n} \sum_{i=1}^{n} (x_i, y_i, z_i)^\mathsf{T} (x_i, y_i, z_i)}
 }
 \examples{
 set.seed(20250411)

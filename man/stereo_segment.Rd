@@ -11,6 +11,7 @@ stereo_segment(
   earea = NULL,
   n = 100L,
   radius = NULL,
+  axial = NULL,
   ...
 )
 }
@@ -21,15 +22,24 @@ stereo_segment(
 hemisphere (\code{TRUE}) or lower hemisphere (\code{FALSE}). Defaults to
 \code{getOption("structr.upper.hem")}.}
 
-\item{earea}{logical. Projection, either \code{TRUE} for equal-area (Lambert of Schmidt)
+\item{earea}{logical. Projection, either \code{TRUE} for equal-area (Lambert or Schmidt)
 projection, or \code{FALSE} for equal-angle (Wulff or stereographic) projection.
 Defaults to \code{getOption("structr.earea")}.}
 
-\item{n}{integer. number of points along great-circle (100 by default)}
+\item{n}{integer. number of points along great-circle for a segment of 90 degrees (100 by default)}
 
 \item{radius}{numeric. Radius of circle. Defaults to \code{getOption("structr.radius")}.}
 
+\item{axial}{logical. If \code{TRUE}, \code{x} and \code{y} are axes and the segment is the shorter
+way between them (never more than 90 degrees). If \code{FALSE}, the segment connects the directed
+vectors (up to 180 degrees). By default (\code{NULL}), \code{"Vec3"} and \code{"Ray"} are directed, while a
+\code{"Line"} or \code{"Plane"} makes the segment axial, as in \code{\link[=angle]{angle()}}.}
+
 \item{...}{optional graphical parameters passed to \code{\link[graphics:lines]{graphics::lines()}} and (if \code{fill=TRUE}) \code{\link[graphics:polygon]{graphics::polygon()}}}
+}
+\value{
+two-column matrix of the stereographic or equal-area coordinates (invisible).
+\code{NA} separates the parts of a segment that crosses the primitive circle.
 }
 \description{
 Plots the great-circle segment between two vectors

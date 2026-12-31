@@ -1,7 +1,7 @@
 f <- Fault(c(120, 120, 100), c(60, 60, 50), c(110, 25, 30), c(58, 9, 23), c(1, -1, 1))
 
 test_that("multiplication works", {
-  expect_equal(Fault_rake(f), c(84.72020, -10.28562, 30.11825), tolerance = 1e-5)
+  expect_equal(Fault_rake(f), c(84.72020, -169.71438, 30.11825), tolerance = 1e-5)
 })
 
 
@@ -34,12 +34,12 @@ rake <- seq(0, 360, 45) %% 360
 
 f <- Fault_from_rake(Plane(dip_dir, dip), rake)
 
-azimuth <- c(-90, 179.6, 270, 4.1, 90, 119.8, 225, 165.5 + 180, 225) %% 360
+azimuth <- c(90, 179.6, 270, 4.1, 90, 299.8, 45, 165.5, 45)
 test_that("Test Fault from rake: azimuth", {
   expect_equal(round(f[, 3], 1), azimuth)
 })
 
-plunge <- c(0, 7.1, 15, 20.7, 0, 35.4, 65, 43.1, 0) * c(1, 1, 1, 1, 1, -1, -1, -1, 1)
+plunge <- c(0, 7.1, 15, 20.7, 0, 35.4, 65, 43.1, 0)
 test_that("Test Fault from rake: plunge", {
   expect_equal(round(Line(f)[, 2], 1), plunge)
 })

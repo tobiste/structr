@@ -19,7 +19,7 @@ assign_col_d(
 
 assign_col(
   x,
-  n = length(x),
+  n = 256L,
   pal = viridis::viridis,
   na.translate = TRUE,
   na.values = "grey",

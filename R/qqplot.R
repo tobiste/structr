@@ -30,39 +30,6 @@
 }
 
 #' Quantile-Quantile Plots
-#' 
-#' Graphical device to test the goodness-of-fit of the Fisher model. Three plots 
-#' are generated which permit a general assessment of the plausibility of the model, 
-#' and ready identification of any isolated points subject to whose omission or 
-#' adjustment the model would appear reasonable.
-#' 
-#' @inheritParams sph_mean
-#' @param ... arguments passed to [graphics::abline()]
-#' 
-#' @details The first (*Colatitude plot*) and second (*Longitude plots*) plots are specifically concerned with the distribution
-#' of the deviations from the pole, and with the distribution of the longitudes or 
-#' azimuths of these deviations.
-#' The third plot (*Two-variable plot*) is a check on the independence or otherwise of the deviation 
-#' and the longitude of this deviation.
-#' Any outliers in the data set will tend to show up in the colatitude pot. The 
-#' first and third plots provide separate graphical estimates of \eqn{\kappa}, 
-#' which should be in reasonable agreement if the underlying distribution is Fisherian.
-#' 
-#' @return `NULL`
-#' 
-#' @export
-#' 
-#' @seealso [fisher_goodness_of_fit()] for formal testing the Fisher model
-#' 
-#' @references
-#' Fisher, N. I., Lewis, T., & Embleton, B. J. J. (1987). *Statistical Analysis
-#' of Spherical Data*. Cambridge University Press.
-#'  
-#' @examples
-#' data(fisher_B2)
-#' fisher_B2_vec <- geological_to_vec3(fisher_B2[, 1], fisher_B2[, 2])
-#' sph_qqplot(fisher_B2_vec, col = 'red')
-#' Quantile-Quantile Plots
 #'
 #' Graphical device to test the goodness-of-fit of the Fisher model. Three plots
 #' are generated which permit a general assessment of the plausibility of the model,

@@ -23,7 +23,8 @@ where the rows are the observations and the columns are the coordinates.}
 Inertia Tensor
 }
 \details{
-\deqn{\mathbf{I} = n - (x_i, y_i, z_i) \mathbf{T} (x_i, y_i, z_i)^{\mathsf{T}}}
+\deqn{\mathbf{I} = n\mathbf{E} - \sum_{i=1}^{n} (x_i, y_i, z_i)^\mathsf{T} (x_i, y_i, z_i)}
+with \eqn{(x_i, y_i, z_i)} as a row vector.
 }
 \examples{
 set.seed(20250411)

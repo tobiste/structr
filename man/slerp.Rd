@@ -3,10 +3,10 @@
 \name{slerp}
 \alias{slerp}
 \alias{slerp.default}
+\alias{slerp.Plane}
 \alias{slerp.Vec3}
 \alias{slerp.Line}
 \alias{slerp.Ray}
-\alias{slerp.Plane}
 \alias{slerp.Pair}
 \title{Spherical Linear Interpolation (Slerp)}
 \usage{
@@ -14,13 +14,13 @@ slerp(x0, x1, t)
 
 \method{slerp}{default}(x0, x1, t)
 
+\method{slerp}{Plane}(x0, x1, t)
+
 \method{slerp}{Vec3}(x0, x1, t)
 
 \method{slerp}{Line}(x0, x1, t)
 
 \method{slerp}{Ray}(x0, x1, t)
-
-\method{slerp}{Plane}(x0, x1, t)
 
 \method{slerp}{Pair}(x0, x1, t)
 }

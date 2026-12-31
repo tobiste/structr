@@ -10,6 +10,9 @@ stereo_fms(
   fill = TRUE,
   col = "#BEBEBE80",
   border = "black",
+  upper.hem = NULL,
+  earea = NULL,
+  radius = NULL,
   ...
 )
 }
@@ -18,11 +21,21 @@ stereo_fms(
 
 \item{friction}{numeric. Coefficient of friction (0.6 by default)}
 
-\item{fill}{logical. Whether to fill the inner part of the small-circle? \code{FALSE} by default.}
+\item{fill}{logical. Whether to fill the quadrants that contain \eqn{\sigma_3}?}
 
-\item{col}{fill color of quadrant}
+\item{col}{fill color of the quadrants}
 
-\item{border}{Color of the filled small-circle's outline (ignored if \code{fill=FALSE})}
+\item{border}{color of the principal fault planes}
+
+\item{upper.hem}{logical. Whether the projection is shown for upper
+hemisphere (\code{TRUE}) or lower hemisphere (\code{FALSE}). Defaults to
+\code{getOption("structr.upper.hem")}.}
+
+\item{earea}{logical. Projection, either \code{TRUE} for equal-area (Lambert or Schmidt)
+projection, or \code{FALSE} for equal-angle (Wulff or stereographic) projection.
+Defaults to \code{getOption("structr.earea")}.}
+
+\item{radius}{numeric. Radius of circle. Defaults to \code{getOption("structr.radius")}.}
 
 \item{...}{optional plotting parameters passed to \code{\link[=stereo_greatcircle]{stereo_greatcircle()}}}
 }
@@ -41,5 +54,5 @@ stereoplot()
 stereo_fms(sig)
 }
 \seealso{
-\code{\link[=stereo_fms]{stereo_fms()}} and \code{\link[=principal_fault]{principal_fault()}}
+\code{\link[=principal_fault]{principal_fault()}}
 }

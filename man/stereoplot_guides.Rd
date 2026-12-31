@@ -10,15 +10,19 @@ stereoplot_guides(
   radius = NULL,
   center = NULL,
   equator = TRUE,
-  lwd = 0.5,
-  equator_lwd = lwd * 1.5,
+  lwd = NULL,
+  equator_lwd = NULL,
+  rotation = 0,
+  col = NULL,
+  lty = NULL,
   ...
 )
 }
 \arguments{
-\item{d}{angle spacing between grid lines of the projection}
+\item{d}{angle spacing between grid lines of the projection, counted from the
+equator and from the central meridian of the grid}
 
-\item{earea}{logical. Projection, either \code{TRUE} for equal-area (Lambert of Schmidt)
+\item{earea}{logical. Projection, either \code{TRUE} for equal-area (Lambert or Schmidt)
 projection, or \code{FALSE} for equal-angle (Wulff or stereographic) projection.
 Defaults to \code{getOption("structr.earea")}.}
 
@@ -32,9 +36,16 @@ should be a spherical object.}
 
 \item{lwd}{Width of guide lines. Defaults to \code{getOption("structr.lwd")}.}
 
-\item{equator_lwd}{numeric. The line width of the drawn equator grid line. By default, the equator is \code{1.5} times thicker then \code{lwd}.}
+\item{equator_lwd}{numeric. The line width of the drawn equator grid line. By default, the equator is \code{1.5} times thicker than \code{lwd}.}
 
-\item{...}{optional arguments passed to \code{\link[graphics:lines]{graphics::lines()}}}
+\item{rotation}{numeric. Rotation of the grid in degrees (positive for
+counter-clockwise). Ignored if \code{center} is given.}
+
+\item{col}{Color of guide lines. Defaults to \code{getOption("structr.col")}.}
+
+\item{lty}{Type of guide lines. Defaults to \code{getOption("structr.lty")}.}
+
+\item{...}{optional arguments passed to \code{\link[=stereo_smallcircle]{stereo_smallcircle()}}}
 }
 \description{
 Adds equal-area or equal-angle projection grid to an existing stereoplot

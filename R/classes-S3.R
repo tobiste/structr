@@ -274,12 +274,12 @@ Ray <- function(x, plunge, sense = NULL) {
   } else {
     stopifnot(abs(sense) == 1)
   }
-
+  
   if (is.Ray(x)) {
     return(x) # already correct, no-op
   } else if (is.Vec3(x)) {
     l <- Line(x)
-    sense <- sign(x[, 3L])
+    sense <- ifelse(x[, 3L] < 0, -1, 1) # horizontal vectors keep their direction
     azimuth <- l[, 1L]
     plunge <- l[, 2L]
   } else if (is.Fault(x)) { # before is.Pair — Fault is a Pair subtype
@@ -299,29 +299,30 @@ Ray <- function(x, plunge, sense = NULL) {
   } else {
     azimuth <- x # raw numeric fallback
   }
-
+  
   # logical index instead of ifelse — no three-vector allocation
   azi_corr <- integer(length(sense)) # all zeros
   azi_corr[sense != 1L] <- 180L
-
+  
   cbind(azimuth + azi_corr, sense * plunge) |>
     as.Ray()
 }
+
 
 is_lower_Ray <- function(x) {
   stopifnot(is.Ray(x))
   sign(x[, 2]) == 1
 }
 
-to_lower <- function(x) {
-  for (i in seq_along(x[, 1])) {
-    if (sign(x[i, 3]) == -1) {
-      x[i, 1] <- x[i, 1] + 180
-      x[i, 2] <- -x[i, 2]
-    }
-  }
-  x
-}
+# to_lower <- function(x) {
+#   for (i in seq_along(x[, 1])) {
+#     if (sign(x[i, 3]) == -1) {
+#       x[i, 1] <- x[i, 1] + 180
+#       x[i, 2] <- -x[i, 2]
+#     }
+#   }
+#   x
+# }
 
 #' @rdname classes
 #' @export
@@ -367,12 +368,12 @@ Pair <- function(x, y, azimuth, plunge, correction = FALSE) {
   if (is.Pair(x) && !is.Fault(x)) {
     return(x)
   } # Fault needs its own constructor
-
+  
   if (is.Plane(x) && (is.Line(y) || is.Ray(y))) {
     rn <- rownames(unclass(x))
     dip_direction <- x[, "dip_direction"]
     dip <- x[, "dip"]
-    if (is.Ray(y)) y <- to_lower(y) # was incorrectly using x
+    y <- Line(y) # upward rays: opposite end of the line
     azimuth <- y[, "azimuth"]
     plunge <- y[, "plunge"]
   } else {
@@ -382,27 +383,28 @@ Pair <- function(x, y, azimuth, plunge, correction = FALSE) {
     azimuth <- as.double(azimuth)
     plunge <- as.double(plunge)
   }
-
+  
   res <- cbind(dip_direction %% 360, dip, azimuth %% 360, plunge)
   rownames(res) <- rn
   p <- as.Pair(res)
   if (correction) correct_pair(p) else p
 }
 
+
 #' @rdname classes
 #' @export
 Fault <- function(x, y, azimuth, plunge, sense, correction = FALSE) {
   stopifnot(is.logical(correction))
-
+  
   if (is.Fault(x)) {
     return(x)
   }
-
+  
   # Normalise sense to numeric once, upfront
   if (!missing(sense) && is.character(sense)) {
     sense <- ifelse(tolower(sense) == "n", 1.0, -1.0)
   }
-
+  
   if (is.Pair(x)) {
     rn <- rownames(unclass(x))
     dip_direction <- x[, "dip_direction"]
@@ -412,12 +414,12 @@ Fault <- function(x, y, azimuth, plunge, sense, correction = FALSE) {
     # sense carried from argument (Pair has no sense column)
   } else if (is.Plane(x) && is.Ray(y)) { # Ray before Line — more specific
     rn <- rownames(unclass(x))
-    sense <- sign(y[, "plunge"])
+    sense <- ifelse(y[, "plunge"] < 0, -1, 1) # up: -1, down or horizontal: 1
     dip_direction <- x[, "dip_direction"]
     dip <- x[, "dip"]
-    y2 <- to_lower(y) # avoid overwriting y for debugging
-    azimuth <- y2[, "azimuth"]
-    plunge <- y2[, "plunge"]
+    y <- Line(y)
+    azimuth <- y[, "azimuth"]
+    plunge <- y[, "plunge"]
   } else if (is.Plane(x) && is.Line(y)) {
     rn <- rownames(unclass(x))
     if (missing(sense)) sense <- 1.0
@@ -432,7 +434,7 @@ Fault <- function(x, y, azimuth, plunge, sense, correction = FALSE) {
     azimuth <- as.double(azimuth)
     plunge <- as.double(plunge)
   }
-
+  
   res <- cbind(dip_direction %% 360, dip, azimuth %% 360, plunge, as.double(sense))
   rownames(res) <- rn
   f <- as.Fault(res)

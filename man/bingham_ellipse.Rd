@@ -10,7 +10,7 @@ modified after the python package \code{apsg} (v.2.0.6) by O. Lexa
 bingham_ellipse(lambda, nu, cross_moments, n, level = 0.95, which = 1L)
 }
 \arguments{
-\item{lambda}{numeric. Eigenvalues of the orientation tensor, descending. See \code{\link[=ot_eigen]{ot_eigen()}} for details}
+\item{lambda}{numeric. Eigenvalues of the orientation tensor (scaled to trace 1), descending. See \code{\link[=ot_eigen]{ot_eigen()}} for details}
 
 \item{nu}{Corresponding Eigenvectors. Object of class \code{Spherical}. See \code{\link[=ot_eigen]{ot_eigen()}} for details}
 
@@ -20,11 +20,12 @@ bingham_ellipse(lambda, nu, cross_moments, n, level = 0.95, which = 1L)
 
 \item{level}{numeric. Confidence level (\eqn{1-\alpha}). Default is \code{0.95}}
 
-\item{which}{integer. Index of the Eigenvector of the ellipse is centered on.
+\item{which}{integer. Index of the Eigenvector the ellipse is centered on.
 One of \code{1} (the default), \code{2} or \code{3}.}
 }
 \value{
-list
+list with the center \code{mu}, the confidence \code{level}, the \code{axes} of the ellipse,
+and the corresponding semi-angles \code{gamma} (in degrees). See \code{\link[=bingham_confidence]{bingham_confidence()}} to plot it.
 }
 \description{
 Confidence ellipse of an Eigenvector of the orientation tensor
@@ -35,25 +36,37 @@ sample eigenvector \eqn{\nu_i} toward \eqn{\nu_j} is approximately normal with
 variance \eqn{m_{ij} / (n (\lambda_i - \lambda_j)^2)}, with
 \eqn{m_{ij} = \text{mean}((x \cdot \nu_i)^2 (x \cdot \nu_j)^2)}.
 The semi-angles of the region are
-\deqn{\arcsin(\sqrt(\chi^2_2(\text{level}) \times m_{ij} / (n (\lambda_i - \lambda_j)^2)))},
-90° for equal eigenvalues.
+\deqn{\arcsin\left(\sqrt{\frac{\chi^2_2(\text{level}) \, m_{ij}}{n (\lambda_i - \lambda_j)^2}}\right),}
+and 90° for equal eigenvalues.
 
-The moments make it valid for any distribution of axes; for rotationally
-symmetric data it is the cone of FLE eq. 6.11-6.13. Under the Bingham model
-\eqn{m_{ij} / (\lambda_i - \lambda_j)^2} tends to \eqn{1 / (2 \Delta_{ij})}, the
-semi-axes \eqn{ \sqrt{\big(\chi^2_2(\text{level}) / (2 n \Delta_{ij})\big)}}
+The axes of the ellipse are the other two eigenvectors. This is exact (for large
+samples) if the distribution is symmetric about the planes of the eigenvectors,
+such as the Bingham distribution, and an approximation for skewed data.
+
+For rotationally symmetric data, the region is the cone of Fisher et al.
+(1987, eq. 6.11-6.13). Under the Bingham model with concentrations
+\eqn{\kappa_i}, \eqn{m_{ij} / (\lambda_i - \lambda_j)^2} tends to
+\eqn{1 / (2 \Delta_{ij})} with
+\eqn{\Delta_{ij} = (\kappa_i - \kappa_j)(\lambda_i - \lambda_j)}, which gives the
+semi-axes \eqn{\sqrt{\chi^2_2(\text{level}) / (2 n \Delta_{ij})}}
 of Bingham (1974, eq. 7.24).
 }
 \examples{
 x <- example_planes
 t <- ot_eigen(x)
-m <- axial_cross_moments(x, ot_eigen(x)$vectors)
-r4 <- bingham_ellipse(lambda = t$values, nu = t$vectors, cross_moments = m, n = nrow(x), which = 1)
+m <- axial_cross_moments(x, t$vectors)
+r4 <- bingham_ellipse(lambda = t$values, nu = t$vectors, cross_moments = m, n = nrow(x))
 print(r4)
 
 stereoplot()
 points(x, col = "grey", pch = 16)
 stereo_confidence(bingham_confidence(r4), col = "red")
+}
+\references{
+Bingham, C. (1974). An antipodally symmetric distribution on the sphere. Annals of Statistics, 2, 1201–1225.
+
+Fisher, N. I., Lewis, T., & Embleton, B. J. J. (1987).
+Statistical Analysis of Spherical Data. Cambridge: Cambridge University Press.
 }
 \seealso{
 Other confidence:

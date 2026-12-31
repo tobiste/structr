@@ -7,17 +7,19 @@
 fisher_confidence(mu, alpha, n = 512L)
 }
 \arguments{
-\item{mu}{Object of class \code{spherical}}
+\item{mu}{Mean vector. Object of class \code{"Vec3"}, \code{"Line"}, \code{"Ray"}, or \code{"Plane"} with one row.}
 
-\item{alpha}{numeric. Angle in degrees.}
+\item{alpha}{numeric. Angular radius, e.g. from \code{\link[=sph_confidence_angle]{sph_confidence_angle()}}. In
+radians if \code{mu} is a \code{"Vec3"} object, in degrees if otherwise.}
 
-\item{n}{integer. Resolution of the cone (number of points for the cone line)}
+\item{n}{integer. Number of points along the boundary of the region}
 }
 \value{
-object of class \code{"confidence_region"}
+object of class \code{"confidence_region"}, a list with the \code{center} and
+the boundary (\code{ellipse}) as \code{"Vec3"} object. For planes, the latter are the poles.
 }
 \description{
-Circle of angular radius \eqn{\alpha} (degrees) around the mean vector \eqn{\mu}.
+Circle of angular radius \eqn{\alpha} around the mean vector \eqn{\mu}.
 }
 \examples{
 set.seed(20250411)
@@ -28,7 +30,6 @@ alpha <- sph_confidence_angle(x)
 r1 <- fisher_confidence(mu, alpha = alpha)
 
 plot(x, col = "grey")
-points(mu, col = "red", pch = 16, cex = 1.5)
 stereo_confidence(r1, col = "red")
 }
 \seealso{

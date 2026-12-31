@@ -87,6 +87,5 @@ Collate:
     'structr-package.R'
     'vector_math.R'
     'tests.R'
-    'tests_wellner.R'
     'vector_stats.R'
     'zzz.R'

@@ -88,18 +88,15 @@ geodesic_var.Ray <- function(x, y = NULL, ...) {
 #' @rdname geodesic-var
 #' @export
 geodesic_var.Pair <- function(x, y = NULL, group = NULL, ...) {
+  if (is.null(group)) {
+    group <- if (is.Fault(x)) "ray_in_plane" else "line_in_plane"
+  }
+  
   if (is.null(y)) {
-    geodesic_var_pair(x, ...)
+    geodesic_var_pair(x, group = group)
   } else {
-    stopifnot(is.spherical(y) & nrow(y) == 1)
-
-    if (is.null(group)) {
-      group <- if (inherits(y, "Fault")) "triclinic" else "triclinic"
-    }
-
-    group_mat <- symmetry_group(group)
-
-    oriVariance(vec_list(x), pair2rot(y), group = group_mat)
+    stopifnot(is.Pair(y), nrow(y) == 1, is.Fault(x) == is.Fault(y))
+    oriVariance(pair2rot(x), pair2rot(y)[[1]], group = symmetry_group(group))
   }
 }
 
@@ -296,7 +293,7 @@ geodesic_var_pair <- function(x, group = NULL) {
   }
 
   group_mat <- symmetry_group(group)
-  ori_mean_variance(xvec, group = group_mat)
+  ori_mean_variance(xvec, group = group_mat, numSeeds = 10L)
 }
 
 
@@ -327,15 +324,17 @@ pair2rot <- function(p) {
   stopifnot(is.Pair(p))
   pv <- Fault_plane(p) |> Vec3()
   lv <- Fault_slip(p) |> Vec3()
-
-  if (inherits(p, "Fault")) {
+  
+  rows <- if (is.Fault(p)) {
     lv <- p[, 5] * lv
+    # pole, vorticity (slip x pole), slip
+    list(pole = pv, direction = crossprod.Vec3(lv, pv), cross = lv)
+  } else {
+    # pole, line, pole x line
+    list(pole = pv, direction = lv, cross = crossprod.Vec3(pv, lv))
   }
-  cross <- crossprod.Vec3(pv, lv)
-
-  rotm <- rot_projected_matrix(list(pole = pv, direction = lv, cross = cross)) |>
-    as.Rotation()
-  return(rotm)
+  
+  rot_projected_matrix(rows) |> as.Rotation()
 }
 
 #' @rdname class-rot
@@ -353,14 +352,21 @@ as.Rotation <- function(x) {
 #' @export
 rot2pair <- function(x, fault = FALSE) {
   stopifnot(is.Rotation(x))
-  mp <- as.Vec3(x[1, ])
-  ml <- as.Vec3(x[2, ])
-
-  if (fault) {
-    Fault(Plane(mp), Line(ml), sense = as.integer(sign(ml[, 3])))
-  } else {
-    Pair(Plane(mp), Line(ml))
+  x <- unclass(x)
+  
+  if (!fault) {
+    return(Pair(Plane(as.Vec3(x[1, ])), Line(as.Vec3(x[2, ]))))
   }
+  
+  # The slip belongs to the hanging wall only if the pole points downward.
+  # Negating both leaves the vorticity (row 2) unchanged.
+  if (x[1, 3] < 0) x[c(1, 3), ] <- -x[c(1, 3), ]
+  slip <- x[3, ]
+  sense <- if (slip[3] < -1e-12) -1 else 1 # never 0, also for horizontal slip
+  slip <- sense * slip
+  slip[3] <- max(slip[3], 0) # rounding error of a horizontal slip
+  
+  Fault(Plane(as.Vec3(x[1, ])), Line(as.Vec3(slip)), sense = sense)
 }
 
 

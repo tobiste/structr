@@ -19,9 +19,7 @@ rows are the observations and the columns are the coordinates.}
 Axial Cross Moments
 }
 \details{
-Matrix of unit vectors \code{x}
-for Eigenvectors \verb{\\nu} is \deqn{
-
+For the unit vectors \eqn{\mathbf{x}_k} and the Eigenvectors \eqn{\mathbf{\nu}_i}, the moments are \deqn{
 m_{ij} = \frac{1}{n} \sum_{k=1}^{n}
 \left( \mathbf{x}_k \cdot \mathbf{\nu}_i \right)^2
 \left( \mathbf{x}_k \cdot \mathbf{\nu}_j \right)^2 , \qquad i, j = 1, 2, 3

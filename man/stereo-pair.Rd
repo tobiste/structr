@@ -15,7 +15,8 @@ stereo_pair(
   cex = 1,
   greatcircles = TRUE,
   upper.hem = NULL,
-  earea = NULL
+  earea = NULL,
+  radius = NULL
 )
 }
 \arguments{
@@ -26,9 +27,9 @@ of fault measurements are required, while Hansen's method requires at least 7.}
 
 \item{pch, col, lwd, lty}{plotting parameters for planes and lines}
 
-\item{lab}{character. text labels}
+\item{lab}{character. text labels of the lines}
 
-\item{cex}{character expansion of labels}
+\item{cex}{character expansion of the points}
 
 \item{greatcircles}{logical. Whether greatcircles are displayed (\code{TRUE}, the default) or poles to planes (\code{FALSE})}
 
@@ -36,15 +37,17 @@ of fault measurements are required, while Hansen's method requires at least 7.}
 hemisphere (\code{TRUE}) or lower hemisphere (\code{FALSE}). Defaults to
 \code{getOption("structr.upper.hem")}.}
 
-\item{earea}{logical. Projection, either \code{TRUE} for equal-area (Lambert of Schmidt)
+\item{earea}{logical. Projection, either \code{TRUE} for equal-area (Lambert or Schmidt)
 projection, or \code{FALSE} for equal-angle (Wulff or stereographic) projection.
 Defaults to \code{getOption("structr.earea")}.}
+
+\item{radius}{numeric. Radius of circle. Defaults to \code{getOption("structr.radius")}.}
+}
+\value{
+two-column matrix of the coordinates of the lines
 }
 \description{
 Visualization of pairs (planes and lines) in a stereographic projection.
-}
-\note{
-\code{"Plane"} objects will be displayed as pole to the plane.
 }
 \examples{
 faults <- Fault(

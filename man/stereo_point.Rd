@@ -13,6 +13,7 @@ stereo_point(
   cex = 1,
   upper.hem = NULL,
   earea = NULL,
+  radius = NULL,
   ...
 )
 }
@@ -28,17 +29,19 @@ where the rows are the observations and the columns are the coordinates.}
 
 \item{text.pos}{position for labels}
 
-\item{cex}{character expansion of labels}
+\item{cex}{character expansion of the points}
 
 \item{upper.hem}{logical. Whether the projection is shown for upper
 hemisphere (\code{TRUE}) or lower hemisphere (\code{FALSE}). Defaults to
 \code{getOption("structr.upper.hem")}.}
 
-\item{earea}{logical. Projection, either \code{TRUE} for equal-area (Lambert of Schmidt)
+\item{earea}{logical. Projection, either \code{TRUE} for equal-area (Lambert or Schmidt)
 projection, or \code{FALSE} for equal-angle (Wulff or stereographic) projection.
 Defaults to \code{getOption("structr.earea")}.}
 
-\item{...}{optional graphical parameters}
+\item{radius}{numeric. Radius of circle. Defaults to \code{getOption("structr.radius")}.}
+
+\item{...}{optional graphical parameters passed to \code{\link[graphics:points]{graphics::points()}}}
 }
 \value{
 two-column matrix of the stereographic or equal-area coordinates
@@ -47,7 +50,7 @@ two-column matrix of the stereographic or equal-area coordinates
 Visualization of lines, planes in a stereographic projection.
 }
 \note{
-\code{"Plane"} and \code{"Fault"} objects will be displayed as pole to the plane (only).
+\code{"Plane"}, \code{"Pair"}, and \code{"Fault"} objects will be displayed as pole to the plane (only).
 }
 \examples{
 stereoplot()

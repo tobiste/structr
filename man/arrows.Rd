@@ -15,6 +15,7 @@ stereo_arrows(
   length = 0.1,
   upper.hem = NULL,
   earea = NULL,
+  radius = NULL,
   ...
 )
 
@@ -26,29 +27,21 @@ stereo_hoeppener(
   length = 0.1,
   upper.hem = NULL,
   earea = NULL,
+  radius = NULL,
   ...
 )
 
-\method{arrows}{spherical}(
-  x,
-  sense,
-  scale = 0.1,
-  angle = 10,
-  length = 0.1,
-  upper.hem = NULL,
-  earea = NULL,
-  ...
-)
+\method{arrows}{spherical}(x, sense, ...)
 }
 \arguments{
 \item{x}{object of class \code{"Vec3"}, \code{"Line"}, \code{"Ray"}, or \code{"Plane"}, where the
 rows are the observations and the columns are the coordinates.}
 
 \item{sense}{numeric. Sense of the line on a fault plane. Either
-\code{1}or \code{-1} for normal or thrust offset, respectively. The \code{"sense"} is the sign
+\code{1} or \code{-1} for normal or thrust offset, respectively. The \code{"sense"} is the sign
 of the fault's rake (see \code{\link[=Fault_from_rake]{Fault_from_rake()}} for details).}
 
-\item{scale}{numeric. Scales the length of the vector. \code{0.1} by default}
+\item{scale}{numeric. Scales the length of the vector (as fraction of the radius). \code{0.1} by default}
 
 \item{angle}{numeric. Angle from the shaft of the arrow to the edge of the arrow head.}
 
@@ -58,16 +51,18 @@ of the fault's rake (see \code{\link[=Fault_from_rake]{Fault_from_rake()}} for d
 hemisphere (\code{TRUE}) or lower hemisphere (\code{FALSE}). Defaults to
 \code{getOption("structr.upper.hem")}.}
 
-\item{earea}{logical. Projection, either \code{TRUE} for equal-area (Lambert of Schmidt)
+\item{earea}{logical. Projection, either \code{TRUE} for equal-area (Lambert or Schmidt)
 projection, or \code{FALSE} for equal-angle (Wulff or stereographic) projection.
 Defaults to \code{getOption("structr.earea")}.}
+
+\item{radius}{numeric. Radius of circle. Defaults to \code{getOption("structr.radius")}.}
 
 \item{...}{arguments passed to \code{\link[graphics:arrows]{graphics::arrows()}}}
 
 \item{pole, slip}{spherical object. The plane normal and a slip vector}
 }
 \description{
-A quiver plot displays displacement vectors into pointing into the direction of movement.
+A quiver plot displays displacement vectors pointing into the direction of movement.
 }
 \examples{
 set.seed(20250411)

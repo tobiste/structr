@@ -71,9 +71,12 @@ prcomp.Vec3 <- function(x, center = geodesic_mean(x), n = 0L) {
 
   # res$direction <- list_vec(res$direction)
   if (n > 0) {
-    res$curves <- lapply(res$curves, function(x) {
-      do.call(rbind, x) |>
-        as.Vec3()
+    fault <- is.Fault(x)
+    res$curves <- lapply(res$curves, function(i) {
+      m <- do.call(rbind, lapply(i, function(j) {
+        unclass(rot2pair(as.Rotation(j), fault = fault))
+      }))
+      if (fault) as.Fault(m) else as.Pair(m)
     })
   }
 

@@ -444,28 +444,41 @@ rotate.Plane <- function(x, rotaxis, rotangle) {
     Plane()
 }
 
-#' @export
+
 #' @rdname rotate
 #' @method rotate Pair
+#' @export
 rotate.Pair <- function(x, rotaxis, rotangle) {
-  p_rot <- rotate.Plane(Plane(x), rotaxis, rotangle) |>
-    Plane()
-  dipdir <- p_rot[, 1] %% 360
-  dip <- p_rot[, 2] %% 360
-
-  slip <- Ray(x) |> Vec3()
-  slip_rot <- rotate.Vec3(slip, rotaxis, rotangle)
-
-  r <- Ray(slip_rot)
-  l <- Line(r)
-
-  if (is.Fault(x)) {
-    sense <- ifelse(slip_rot[, 3] > 0, -1, 1)
-    Fault(dipdir, dip, l[, 1], l[, 2], sense)
+  pole <- rotate.Vec3(Vec3(Plane(x)), rotaxis, rotangle)
+  slip <- rotate.Vec3(Vec3(Ray(x)), rotaxis, rotangle)
+  
+  p <- Plane(pole)
+  l <- Line(slip)
+  
+  if (!is.Fault(x)) {
+    res <- Pair(p[, 1], p[, 2], l[, 1], l[, 2])
   } else {
-    Pair(dipdir, dip, l[, 1], l[, 2])
+    # Slip is the movement of the hanging wall: down (1) or up (-1). If the
+    # rotation overturns the plane, the former footwall is the new hanging wall,
+    # which moves in the opposite direction.
+    overturned <- pole[, 3] < -1e-12
+    sense <- ifelse(xor(slip[, 3] < 0, overturned), -1, 1)
+    
+    # Horizontal slip is neither up nor down: keep the sense, and choose the
+    # azimuth so that `Ray()` returns the direction of the movement
+    flat <- abs(slip[, 3]) < 1e-12
+    if (any(flat)) {
+      sense[flat] <- x[flat, 5]
+      move <- slip[flat, ] * ifelse(overturned[flat], -1, 1) * sense[flat]
+      l[flat, 1] <- atan2d(move[, 2], move[, 1]) %% 360
+      l[flat, 2] <- 0
+    }
+    res <- Fault(p[, 1], p[, 2], l[, 1], l[, 2], sense)
   }
+  rownames(res) <- rownames(x)
+  res
 }
+
 
 #' Rotate Vector From One Orientation To Another
 #'
@@ -489,6 +502,7 @@ rotate.Pair <- function(x, rotaxis, rotangle) {
 NULL
 
 #' @rdname rotate-to
+#' @export
 rotate_ab <- function(x, a = x, b) {
   rotaxis <- crossprod(a, b)
   rotangle <- angle(a, b)
@@ -496,6 +510,7 @@ rotate_ab <- function(x, a = x, b) {
 }
 
 #' @rdname rotate-to
+#' @export
 rotate_to <- function(x, b) {
   a <- x
   rotaxis <- crossprod(a, b)
@@ -651,17 +666,19 @@ slerp <- function(x0, x1, t) UseMethod("slerp")
 #' @rdname slerp
 #' @export
 slerp.default <- function(x0, x1, t) {
-  stopifnot(
-    t >= 0 | t <= 1
-  )
+  stopifnot(is.numeric(t), all(t >= 0 & t <= 1))
+  
+  theta <- vangle(x0, x1)
+  if (theta < 1e-8) return((1 - t) * x0 + t * x1) # (almost) identical vectors
+  if (pi - theta < 1e-8) warning("The path between opposite vectors is not defined")
+  
+  (sin((1 - t) * theta) * x0 + sin(t * theta) * x1) / sin(theta)
+}
 
-  theta <- vdot(x0, x1)
-  sin.theta <- sin(theta)
-
-  a <- sin(((1 - t) * theta)) / sin.theta * x0
-  b <- sin(t * theta) / sin.theta * x1
-
-  return(a + b)
+#' @rdname slerp
+#' @export
+slerp.Plane <- function(x0, x1, t) {
+  slerp.Vec3(Vec3(x0), Vec3(x1), t) |> Plane()
 }
 
 #' @rdname slerp
@@ -689,12 +706,6 @@ slerp.Line <- function(x0, x1, t) {
 #' @export
 slerp.Ray <- function(x0, x1, t) {
   slerp.Vec3(Vec3(x0), Vec3(x1), t) |> Ray()
-}
-
-#' @rdname slerp
-#' @export
-slerp.Plane <- function(x0, x1, t) {
-  slerp.Vec3(Vec3(x0), Vec3(x1, t)) |> Plane()
 }
 
 #' @rdname slerp

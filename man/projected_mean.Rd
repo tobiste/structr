@@ -2,30 +2,85 @@
 % Please edit documentation in R/ortensor.R
 \name{projected_mean}
 \alias{projected_mean}
+\alias{projected_mean.default}
+\alias{projected_mean.Vec3}
+\alias{projected_mean.Ray}
+\alias{projected_mean.Line}
+\alias{projected_mean.Plane}
+\alias{projected_mean.Pair}
 \title{Projected Mean}
 \usage{
 projected_mean(x, ...)
+
+\method{projected_mean}{default}(x, ...)
+
+\method{projected_mean}{Vec3}(x, w = NULL, ...)
+
+\method{projected_mean}{Ray}(x, w = NULL, ...)
+
+\method{projected_mean}{Line}(x, w = NULL, ...)
+
+\method{projected_mean}{Plane}(x, w = NULL, ...)
+
+\method{projected_mean}{Pair}(x, w = NULL, group = NULL, ...)
 }
 \arguments{
-\item{x}{either an object of class \code{"Vec3"}, \code{"Line"}, \code{"Ray"}, \code{"Plane"},
-\code{"Pair"}, or \code{"Fault"} where the
-rows are the observations and the columns are the coordinates, or an \code{"ortensor"} object.}
+\item{x}{object of class \code{"Vec3"}, \code{"Line"}, \code{"Ray"}, \code{"Plane"}, \code{"Pair"}, or
+\code{"Fault"}}
 
-\item{...}{additional arguments passed to \code{\link[=ortensor]{ortensor()}} (ignored if \code{x} is \code{"ortensor"} object).}
+\item{...}{additional arguments passed to \code{\link[=ot_eigen]{ot_eigen()}}. Ignored for \code{"Pair"}
+and \code{"Fault"} objects.}
+
+\item{w}{numeric. Optional weights, one for each observation.}
+
+\item{group}{Symmetry group of \code{x}, as in \code{\link[=geodesic_mean_pair]{geodesic_mean_pair()}}. By default,
+\code{"line_in_plane"} for \code{"Pair"} and \code{"ray_in_plane"} for \code{"Fault"} objects.}
 }
 \value{
-Vector in coordinate system of \code{x}
+\code{"Vec3"}, \code{"Ray"}, \code{"Pair"}, and \code{"Fault"} objects give an object of
+the same class. \code{"Line"} and \code{"Plane"} objects give a \code{"Line"} (for planes,
+the mean pole).
 }
 \description{
-Eigenvector with largest eigenvalue of the orientation tensor. Also called \emph{principal axis}
+The mean based on the largest eigenvalue of the orientation tensor.
+}
+\details{
+\strong{Lines and planes:} the eigenvector with the largest eigenvalue of the
+3 x 3 orientation tensor, also called \emph{principal axis}.
+
+\strong{Vectors and rays:} the same axis, pointing to the side of the resultant
+vector. (The sign of an eigenvector is arbitrary.)
+
+\strong{Pairs and faults:} each observation is a rotation, given by a unit
+quaternion \eqn{\mathbf{q}_i}. The mean is the rotation that belongs to the
+largest eigenvalue of the 4 x 4 tensor
+\deqn{\mathbf{T} = \frac{1}{n} \sum_{i=1}^{n} \mathbf{q}_i \mathbf{q}_i^\mathsf{T}}
+(Davis and Titus, 2017, Section 4.3). A pair corresponds to four rotations
+and a fault to two. The equivalent rotations closest to the mean are found
+iteratively (Bachmann et al., 2010, Section 2.3), starting from up to 50 of
+the observations.
+
+Faults are described by the pole of the plane and the vorticity vector of the
+slip, instead of the slip vector (Davis and Titus, 2017, Section 2.3). Thus,
+steep faults that dip in opposite directions are averaged correctly.
 }
 \examples{
 projected_mean(example_lines, w = runif(nrow(example_lines)))
+projected_mean(Ray(example_lines))
+
+# Pairs and faults
+projected_mean(Pair(strabo_prj$planar, strabo_prj$linear))
+projected_mean(angelier1990$TYM)
 }
 \references{
 Bachmann, F., Hielscher, R., Jupp, P. E., Pantleon, W., Schaeben, H., &
 Wegert, E. (2010). Inferential statistics of electron backscatter diffraction
-data from within individual crystalline grains. Journal of Applied Crystallography, 43(6), 1338–1355. https://doi.org/10.1107/S002188981003027X
+data from within individual crystalline grains. Journal of Applied
+Crystallography, 43(6), 1338–1355. \doi{10.1107/S002188981003027X}
+
+Davis, J. R., & Titus, S. J. (2017). Modern methods of analysis for
+three-dimensional orientational data. Journal of Structural Geology, 96,
+65–89. \doi{10.1016/j.jsg.2017.01.002}
 }
 \seealso{
 \code{\link[=ot_eigen]{ot_eigen()}} for eigenvalues of orientation tensor,

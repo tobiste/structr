@@ -22,7 +22,7 @@ stereoplot_ticks(
 
 \item{labels}{this can either be a logical value specifying whether (numerical)
 annotations are to be made next to the tick marks, or a character or expression
-vector of labels to be placed next to the tick points. Defaults to \code{getOption("structr.labels")}.}
+vector of labels to be placed next to the tick points (one for each tick, clockwise from north). Defaults to \code{getOption("structr.labels")}.}
 
 \item{ladj}{adjustment for all labels away from origin of projection circle.
 This essentially an amount that is added to \code{radius} and the length of the ticks. Defaults to \code{getOption("structr.ladj")}.}
@@ -31,12 +31,12 @@ This essentially an amount that is added to \code{radius} and the length of the 
 
 \item{rotation}{numeric. Rotation (positive for counter-clockwise) of tick marks and labels}
 
-\item{cex}{numeric. Character expansion controls the font size of thee labels.}
+\item{cex}{numeric. Character expansion controls the font size of the labels.}
 
 \item{...}{optional arguments passed to \code{\link[graphics:segments]{graphics::segments()}} and \code{\link[graphics:text]{graphics::text()}}}
 }
 \description{
-Adds stereoplot trick marks to an existing plot
+Adds stereoplot tick marks to an existing plot
 }
 \examples{
 plot(c(-1, 1), c(-1, 1), type = "n", asp = 1)

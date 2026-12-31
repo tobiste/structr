@@ -919,13 +919,7 @@ Fault_PT <- function(x, ptangle = 90) {
   list(p = p, t = t, m = m, d = d)
 }
 
-rot_mean <- function(x) {
-  x |>
-    pair2rot() |>
-    rotMean() |>
-    as.Rotation() |>
-    rot2pair(fault = TRUE)
-}
+rot_mean <- function(x) geodesic_mean_pair(x)
 
 #' Simple Statistical Fault-Slip Inversion
 #'

@@ -53,13 +53,15 @@ misfit_pair <- function(x) {
 correct_pair <- function(x) {
   corr <- misfit_pair(x)
   p <- Plane(corr$fvec)
-  l <- Line(corr$lvec)
-
-  if (inherits(x, "fault")) {
-    Fault(p[, 1], p[, 2], l[, 1], l[, 2], x[, 5], correction = FALSE)
-  } else {
-    Pair(p[, 1], p[, 2], l[, 1], l[, 2], correction = FALSE)
-  }
+  
+  if (!is.Fault(x)) return(Pair(p, Line(corr$lvec)))
+  
+  # Movement of the hanging wall. The correction can tilt it through the
+  # horizontal, or overturn a steep plane: then the former footwall is the new
+  # hanging wall, which moves in the opposite direction.
+  overturned <- corr$fvec[, 3] < 0
+  move <- unclass(corr$lvec) * x[, 5] * ifelse(overturned, -1, 1)
+  Fault(p, Ray(as.Vec3(move)))
 }
 
 #' Extract components of fault object
@@ -86,13 +88,20 @@ correct_pair <- function(x) {
 #' Fault_sense(f, 8)
 NULL
 
+
 #' @rdname Fault_components
 #' @export
 Fault_rake <- function(x) {
   stopifnot(is.Fault(x))
-  strike <- Line(dd2rhr(x[, 1]), rep(0, nrow(x)))
-  slip <- Line(x)
-  x[, 5] * angle(strike, slip)
+  strike <- .unit_vectors(Ray(dd2rhr(x[, 1]), rep(0, nrow(x))))
+  slip <- .unit_vectors(Ray(x)) # movement of the hanging wall
+  
+  # angle from the strike to the slip (0 to 180), also accurate near 0 and 180
+  angle <- 2 * atan2(sqrt(rowSums((strike - slip)^2)), sqrt(rowSums((strike + slip)^2)))
+  
+  # down is positive, up is negative; without rounding errors at 0 and 180
+  rake <- round(x[, 5] * rad2deg(angle), 9)
+  ifelse(rake == -180, 180, rake)
 }
 
 # #' @rdname Fault_components
@@ -111,11 +120,6 @@ Fault_rake <- function(x) {
 #' @export
 Fault_slip <- Fault_line <- Pair_line <- function(x) {
   stopifnot(is.Pair(x))
-  # azi <- x[, 3]
-  # inc <- x[, 4]
-  # sense <- x[, 5]
-  # # azi_cor <- ifelse(sense>1, azi + 180, azi)
-  # Ray(azi, inc, sense = sense)
   Line(x)
 }
 
@@ -127,39 +131,23 @@ Fault_plane <- Pair_plane <- function(x) {
   Plane(x)
 }
 
+
 #' @rdname Fault_components
 #' @export
 Fault_sense <- function(x, steps = 8) {
   rake <- Fault_rake(x) %% 360
-  # sign(rake)
-
-  if (steps == 2) {
-    # Two groups: N (0–180), R (180–360)
-    cut(rake,
-      breaks = seq(0, 360, by = 180),
-      labels = c("Normal", "Reverse"),
-      include.lowest = TRUE,
-      right = FALSE
-    )
-  } else if (steps == 4) {
-    # Four groups: NS, ND, RD, RS
-    cut(rake,
-      breaks = seq(0, 360, by = 90),
-      labels = c("Normal-sinistral", "Normal-dextral", "Reverse-dextral", "Reverse-sinistral"),
-      include.lowest = TRUE,
-      right = FALSE
-    )
-  } else if (steps == 8) {
-    # Eight groups: S, NS, N, ND, D, RD, R, RS
-    cut(rake,
-      breaks = seq(0, 360, by = 45),
-      labels = c("Sinistral", "Normal-sinistral", "Normal", "Normal-dextral", "Dextral", "Reverse-dextral", "Reverse", "Reverse-sinistral"),
-      include.lowest = TRUE,
-      right = FALSE
-    )
-  } else {
-    stop("steps must be 2, 4, or 8")
-  }
+  
+  # the 8 classes are centered on the pure types: normal is 67.5 to 112.5 degrees
+  if (steps == 8) rake <- (rake + 22.5) %% 360
+  
+  labels <- switch(as.character(steps),
+                   "2" = c("Normal", "Reverse"),
+                   "4" = c("Normal-sinistral", "Normal-dextral", "Reverse-dextral", "Reverse-sinistral"),
+                   "8" = c("Sinistral", "Normal-sinistral", "Normal", "Normal-dextral", "Dextral", "Reverse-dextral", "Reverse", "Reverse-sinistral"),
+                   stop("steps must be 2, 4, or 8")
+  )
+  
+  cut(rake, breaks = seq(0, 360, length.out = steps + 1), labels = labels, right = FALSE)
 }
 
 
@@ -200,23 +188,22 @@ Fault_sense <- function(x, steps = 8) {
 #' legend("topleft", legend = Fault_sense(fr2, 8), col = 1:3, pch = 16)
 NULL
 
+
 #' @rdname fault-rake
 #' @export
 Fault_from_rake <- function(p, rake, sense = NULL, ...) {
   stopifnot(is.Plane(p))
   strike <- Ray(dd2rhr(p[, 1]), rep(0, nrow(p)))
-  # rake_mod <- rake %% 360
-  # rake <- ifelse(rake > 180, rake - 360, rake)
-  if (is.null(sense)) {
-    qd <- (rake %% 360) <= 180
-    sense <- ifelse(qd, 1, -1)
-  } else {
-    # rake <- sense * (rake %% 180)
-  }
-
-  l <- rotate(strike, p, rake)
-
-  Fault(p[, 1], p[, 2], l[, 1], l[, 2], sense = sense, ...)
+  
+  # Rakes between 180 and 360 point up. A fault has the opposite, downward end
+  # of the line and the sense -1.
+  rake <- rake %% 360
+  up <- rake > 180
+  if (is.null(sense)) sense <- ifelse(up, -1, 1)
+  l <- rotate(strike, p, rake - 180 * up)
+  
+  # pmax(): horizontal slip can have a plunge of -1e-15
+  Fault(p[, 1], p[, 2], l[, 1], pmax(l[, 2], 0), sense = sense, ...)
 }
 
 #' @rdname fault-rake

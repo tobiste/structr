@@ -4,7 +4,7 @@
 \alias{confidence_ellipse}
 \title{Bootstrapped confidence ellipse}
 \source{
-\code{geologyGeometry} (J.R. Davis): http://www.joshuadavis.us/software/
+modified after \code{geologyGeometry} (J.R. Davis): http://www.joshuadavis.us/software/
 }
 \usage{
 confidence_ellipse(
@@ -12,54 +12,69 @@ confidence_ellipse(
   n_iter = 10000L,
   alpha = 0.05,
   res = 512L,
-  isotropic = FALSE
+  isotropic = FALSE,
+  axial = !is.Ray(x),
+  bootstrap = TRUE
 )
 }
 \arguments{
-\item{x}{object of class \code{"Vec3"}, \code{"Line"}, \code{"Ray"}, or \code{"Plane"}, where the
-rows are the observations and the columns are the coordinates.}
+\item{x}{object of class \code{"Vec3"}, \code{"Line"}, \code{"Ray"}, or \code{"Plane"}}
 
 \item{n_iter}{integer. Number of bootstrap iterations (\code{10000} by default).}
 
 \item{alpha}{numeric. Level of significance \eqn{\alpha} (\code{0.05} by default).}
 
-\item{res}{integer. The resolution with which to sample the boundary curve of the (1 - \code{alpha}) * 100\% percentile region.}
+\item{res}{integer. Number of vectors along the boundary of the
+(1 - \code{alpha}) * 100\% percentile region. No boundary is returned if \code{0}.}
 
 \item{isotropic}{logical. If \code{TRUE}, forces the inverse covariance to the identity matrix and hence the region to be circular.}
+
+\item{axial}{logical. Whether \code{x} are axes (\code{TRUE}) or directed vectors
+(\code{FALSE}). By default, only \code{"Ray"} objects are directed.}
+
+\item{bootstrap}{logical. Set to \code{FALSE} if \code{x} already contains bootstrapped
+estimates, e.g. the principal stress axes of resampled fault data. Then \code{x}
+is not resampled and the region contains \eqn{1 - \alpha} of \code{x}.}
 }
 \value{
-object of class \code{"confidence_region"}, here with additional arguments:
+object of class \code{"confidence_region"}, a list with
 \describe{
-\item{\code{center}}{Projected mean of \code{x}}
-\item{\code{cov}}{Inverse covariance matrix in the tangent space, which is the identity if \code{isotropic} is \code{TRUE}}
-\item{\code{rotation}}{Rotation matrix used}
-\item{\code{quantiles}}{Quantiles of Mahalanobis norm}
-\item{\code{pvalue.ray}}{For rays: p-value for each ray in \code{x}, i.e. the fraction of \code{x} that are farther from \code{center} than the given ray.}
-\item{\code{pvalue.line}}{For lines: p-value for each line in \code{x}, i.e. the fraction of \code{x} that are farther from \code{center} than the given line}
-\item{\code{pvalue.line.FUN},\code{pvalue.ray.FUN}}{The function to calculate the p-value for a given vector}
-\item{\code{angles}}{Angles of the semi-axis of the confidence ellipse (in radians if \code{x} is a \code{"Vec3"} object, in degrees if otherwise.)}
-\item{\code{ellipse}}{Confidence ellipse given as \code{"Vec3"} object with \code{res} vectors}
+\item{\code{center}}{Projected mean of \code{x}, in the class of \code{x}}
+\item{\code{cov_inv}}{Inverse covariance matrix in the tangent space, which is the identity if \code{isotropic} is \code{TRUE}}
+\item{\code{rotation}}{Rotation matrix. The rows are the center and the two axes of the tangent space.}
+\item{\code{quantiles}}{Quantiles of the Mahalanobis distance of the bootstrapped means}
+\item{\code{pvalue}}{p-value of each bootstrapped mean, i.e. the fraction of bootstrapped means that are farther from \code{center}}
+\item{\code{pvalue.FUN}}{Function that gives the p-value for the null-hypothesis that the given vector (spherical object) is the mean}
+\item{\code{angles}}{Semi-axes of the confidence ellipse, in ascending order (in radians if \code{x} is a \code{"Vec3"} object, in degrees if otherwise.)}
+\item{\code{ellipse}}{Confidence ellipse given as \code{"Vec3"} object with \code{res} vectors. For planes, these are the poles.}
+\item{\code{boot}}{Bootstrapped means as \code{"Vec3"} object}
 }
 }
 \description{
 Bootstrapped projected mean with percentile confidence region and hypothesis tests
 }
+\details{
+The data are resampled with replacement \code{n_iter} times. The region
+is centered on the projected mean of \code{x} and contains \eqn{1 - \alpha} of the
+bootstrapped means, based on their Mahalanobis distance in the tangent space
+at the center (Davis and Titus, 2017, Sections 5.3 and 5.5).
+}
 \note{
-The inference is based on percentiles of Mahalanobis distance in the tangent
-space at the mean of the bootstrapped means. The user should check that the
-bootstrapped means form a tight ellipsoidal cluster, before taking such a
-region seriously.
+The user should check that the bootstrapped means (\code{boot}) form a tight
+ellipsoidal cluster, before taking such a region seriously. The regions tend to
+be too small for small samples (Davis and Titus, 2017, Section 5.6).
 }
 \examples{
 set.seed(20250411)
-ce <- confidence_ellipse(Ray(example_lines), n_iter = 1000, res = 10)
-# print(ce)
+ce <- confidence_ellipse(example_lines, n_iter = 1000)
 
-# Check how many vectors lie outside quantiles:
-stats::quantile(ce$pvalue, probs = c(0.00, 0.05, 0.25, 0.50, 0.75, 1.00))
+# Do the bootstrapped means form an ellipsoidal cluster?
+plot(example_lines, col = "grey")
+points(ce$boot, pch = 16, cex = 0.3)
+stereo_confidence(ce, col = "red")
 
 # Hypothesis testing (reject if p-value < alpha):
-ce$pvalue.FUN((Line(90, 0)))
+ce$pvalue.FUN(Line(90, 0))
 }
 \references{
 Davis, J. R., & Titus, S. J. (2017). Modern methods of analysis

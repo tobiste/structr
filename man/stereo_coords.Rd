@@ -4,7 +4,14 @@
 \alias{stereo_coords}
 \title{Projections of Spherical Data}
 \usage{
-stereo_coords(az, inc, upper.hem = NULL, earea = NULL, radius = 1, fix = TRUE)
+stereo_coords(
+  az,
+  inc,
+  upper.hem = NULL,
+  earea = NULL,
+  radius = NULL,
+  fix = TRUE
+)
 }
 \arguments{
 \item{az, inc}{numeric vectors. Azimuth and Inclination in degrees.}
@@ -13,25 +20,27 @@ stereo_coords(az, inc, upper.hem = NULL, earea = NULL, radius = 1, fix = TRUE)
 hemisphere (\code{TRUE}) or lower hemisphere (\code{FALSE}). Defaults to
 \code{getOption("structr.upper.hem")}.}
 
-\item{earea}{logical. Projection, either \code{TRUE} for equal-area (Lambert of Schmidt)
+\item{earea}{logical. Projection, either \code{TRUE} for equal-area (Lambert or Schmidt)
 projection, or \code{FALSE} for equal-angle (Wulff or stereographic) projection.
 Defaults to \code{getOption("structr.earea")}.}
 
 \item{radius}{numeric. Radius of circle. Defaults to \code{getOption("structr.radius")}.}
 
-\item{fix}{logical. Whether coordinates should always plot in one hemisphere?}
+\item{fix}{logical. Whether coordinates should always plot in one hemisphere?
+If \code{FALSE}, directions pointing into the other hemisphere plot outside of the net.}
 }
 \value{
-two-column vector with the transformed coordinates
+two-column matrix with the transformed coordinates
 }
 \description{
 Transformation of spherical coordinates into the equal-angle (Wulff or "stereographic")
-or equal-area (Lambert of Schmidt) projection
+or equal-area (Lambert or Schmidt) projection
 }
 \details{
 In the equations below, \eqn{\theta} is the angle between the vector and the
 centre of the net, i.e. \eqn{\theta = 90^\circ - \mathrm{inc}}{theta = 90 - inc}
-for the lower hemisphere, \eqn{\phi} is the azimuth measured clockwise from
+for the lower hemisphere and \eqn{\theta = 90^\circ + \mathrm{inc}}{theta = 90 + inc}
+for the upper hemisphere, \eqn{\phi} is the azimuth measured clockwise from
 north, and \eqn{r} is the radius of the net (\code{radius}). A point with the polar
 coordinates \eqn{(\rho, \psi)}{(rho, psi)} is plotted at
 \deqn{x = \rho \sin{\psi}, \quad y = \rho \cos{\psi}}{x = rho sin(psi), y = rho cos(psi)}

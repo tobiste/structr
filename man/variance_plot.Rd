@@ -33,7 +33,7 @@ One of \code{"geodesic"} (the default), \code{"arithmetic"} or \code{"projected"
 hemisphere (\code{TRUE}) or lower hemisphere (\code{FALSE}). Defaults to
 \code{getOption("structr.upper.hem")}.}
 
-\item{earea}{logical. Projection, either \code{TRUE} for equal-area (Lambert of Schmidt)
+\item{earea}{logical. Projection, either \code{TRUE} for equal-area (Lambert or Schmidt)
 projection, or \code{FALSE} for equal-angle (Wulff or stereographic) projection.
 Defaults to \code{getOption("structr.earea")}.}
 
@@ -46,7 +46,9 @@ between all vectors in \code{x} and \code{y} (or the mean), and \code{var} is a 
 \description{
 Shows the greatcircle of the shortest distance between a set of vectors to a
 specified vector in a stereoplot.
-The greatcircles are color-coded by the angular distance.
+The greatcircles are color-coded by the angular distance. The angles are the
+ones used by \code{\link[=geodesic_var]{geodesic_var()}}: \code{"Ray"} is directed, all others are axes
+(angles up to 90 degrees).
 }
 \examples{
 set.seed(20250411)

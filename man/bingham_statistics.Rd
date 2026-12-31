@@ -22,14 +22,24 @@ rows are the observations and the columns are the coordinates.}
 list
 \describe{
 \item{\code{"mu"}}{Maximum concentration vector}
-\item{\code{"axes"}}{Axes of Bingham ellipse}
-\item{\code{"k"}}{two-column vector containing the estimates for the maximum (\eqn{k_\text{min}}) and minimum concentration (\eqn{k_\text{max}}).}
-\item{\code{"a95"}}{two-column vector containing the estimates for the maximum and minimum 95\% confidence cone. In radians when \code{x} is an object of class \code{"Vec3"},otherwise in degrees.}
+\item{\code{"axes"}}{Axes of the Bingham ellipse: the intermediate and the minimum concentration vector}
+\item{\code{"k"}}{two-element vector containing the estimates for the maximum (\eqn{k_\text{max}}) and minimum concentration (\eqn{k_\text{min}}).}
+\item{\code{"a95"}}{two-element vector containing the semi-angles of the 95\% confidence ellipse along \code{axes}, i.e.
+the maximum and the minimum. In radians when \code{x} is an object of class \code{"Vec3"}, otherwise in degrees.}
 \item{\code{"beta"}}{The shape factor of the distribution given by the ratio \eqn{\frac{k_\text{min}}{k_\text{max}}}.}
 }
 }
 \description{
 Statistics of a Bingham Distribution
+}
+\details{
+The concentrations and confidence angles follow from the eigenvalues
+\eqn{\lambda_1 \ge \lambda_2 \ge \lambda_3} of the orientation tensor (scaled to trace 1):
+\deqn{k_\text{max} = \frac{1 + \lambda_1}{2 \lambda_3}, \quad
+k_\text{min} = \frac{1 + \lambda_1}{2 \lambda_2}, \quad
+\alpha_{95} = \frac{140^\circ}{\sqrt{k n}}}
+The confidence angles hold for concentrated data only and are too small for
+dispersed data. Use \code{\link[=bingham_ellipse]{bingham_ellipse()}} for the latter.
 }
 \examples{
 set.seed(1234)
@@ -41,5 +51,5 @@ stereo_point(x)
 bingham_statistics(x)
 }
 \seealso{
-\code{\link[=inertia_tensor.spherical]{inertia_tensor.spherical()}}
+\code{\link[=inertia_tensor.spherical]{inertia_tensor.spherical()}}, \code{\link[=bingham_confidence]{bingham_confidence()}}
 }

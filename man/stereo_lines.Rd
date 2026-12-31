@@ -14,16 +14,17 @@ where the rows are the observations and the columns are the coordinates.}
 hemisphere (\code{TRUE}) or lower hemisphere (\code{FALSE}). Defaults to
 \code{getOption("structr.upper.hem")}.}
 
-\item{earea}{logical. Projection, either \code{TRUE} for equal-area (Lambert of Schmidt)
+\item{earea}{logical. Projection, either \code{TRUE} for equal-area (Lambert or Schmidt)
 projection, or \code{FALSE} for equal-angle (Wulff or stereographic) projection.
 Defaults to \code{getOption("structr.earea")}.}
 
 \item{radius}{numeric. Radius of circle. Defaults to \code{getOption("structr.radius")}.}
 
-\item{...}{optional graphical parameters passed to \code{\link[graphics:lines]{graphics::lines()}} and (if \code{fill=TRUE}) \code{\link[graphics:polygon]{graphics::polygon()}}}
+\item{...}{optional graphical parameters passed to \code{\link[graphics:lines]{graphics::lines()}}}
 }
 \value{
-two-column matrix of the stereographic or equal-area coordinates
+two-column matrix of the stereographic or equal-area coordinates (invisible).
+If the line crosses the primitive circle, the crossing points are added and separated by \code{NA}.
 }
 \description{
 Draws simple lines between vector points in stereographic or equal-area projection

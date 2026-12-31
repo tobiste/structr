@@ -25,7 +25,8 @@ uniform.
 
 The \emph{colatitude test} \deqn{M_E = (D_n - \frac{0.2}{n})(\sqrt{n} + 0.26 + 
  \frac{\sqrt{n}}{2})} uses the Kolmogorov statistic \eqn{D_n} against the
-exponential distribution (Fisher et al., 1987; eq. 5.15), while the \emph{longitude test} \deqn{M_U = V_n(\sqrt{n} - 0.467 +
+exponential distribution (Fisher et al., 1987; eq. 5.15), while the
+\emph{longitude test} \deqn{M_U = V_n(\sqrt{n} - 0.467 +
  \frac{1.623}{\sqrt{n}})} uses the Kuiper statistic \eqn{V_n} against the uniform
 distribution (Fisher et al., 1987; eq. 5.16).
 The \emph{two-pair test} \deqn{M_N = D_N (\sqrt{n} - 0.01 + \frac{0.85}{\sqrt{n}})}
@@ -36,9 +37,10 @@ Critical values are known for the
 levels 0.90, 0.95 and 0.99.
 }
 \note{
-The constants are FLE's, which are the original ones of Stephens
-(1974) and Fisher & Best (1984). Mardia & Jupp (2000, eq. 12.3.1,
-12.3.4) misquote them.
+The constants are Fisher et al. (1987)'s, which are the original ones of Stephens
+(1974) and Fisher & Best (1984).
+Eq. 5.16 in FLE misprints the constant 0.467 in \eqn{M_U} as 0.567. The value
+used here is that of Fisher & Best (1984) and reproduces Fisher et al. (1987)'s own example.
 }
 \examples{
 set.seed(20250411)
@@ -51,6 +53,9 @@ fisher_goodness_of_fit(fisher_B2_vec)
 }
 \references{
 Fisher, N.I., Lewis, T. and Embleton, B.J.J. (1987) Statistical Analysis of Spherical Data. Cambridge University Press, Cambridge.
+
+Fisher, N.I. and Best, D.J. (1984), GOODNESS-OF-FIT TESTS FOR FISHER'S DISTRIBUTION ON THE SPHERE.
+Australian Journal of Statistics, 26: 142-150. \doi{10.1111/j.1467-842X.1984.tb01228.x}
 }
 \seealso{
 \code{\link[=sph_qqplot]{sph_qqplot()}} to assess the Fisher Goodness-of-fit graphically using Q-Q plots

@@ -11,11 +11,12 @@ stereo_path(
   n = 5L,
   upper.hem = NULL,
   earea = NULL,
+  radius = NULL,
   ...
 )
 }
 \arguments{
-\item{x}{list of spherical objects.}
+\item{x}{list of spherical objects, one for each deformation step.}
 
 \item{type}{character. Type of plotting the path. \code{"l"}if only the path line
 should be shown, \code{"p"} if only the vectors should be shown, and \code{"b"} if both
@@ -30,9 +31,11 @@ new one should be created?}
 hemisphere (\code{TRUE}) or lower hemisphere (\code{FALSE}). Defaults to
 \code{getOption("structr.upper.hem")}.}
 
-\item{earea}{logical. Projection, either \code{TRUE} for equal-area (Lambert of Schmidt)
+\item{earea}{logical. Projection, either \code{TRUE} for equal-area (Lambert or Schmidt)
 projection, or \code{FALSE} for equal-angle (Wulff or stereographic) projection.
 Defaults to \code{getOption("structr.earea")}.}
+
+\item{radius}{numeric. Radius of circle. Defaults to \code{getOption("structr.radius")}.}
 
 \item{...}{parameters passed to \code{\link[=stereo_point]{stereo_point()}}, \code{\link[=stereo_smallcircle]{stereo_smallcircle()}}, \code{\link[=stereo_greatcircle]{stereo_greatcircle()}}, or \code{\link[=fault_plot]{fault_plot()}}}
 }

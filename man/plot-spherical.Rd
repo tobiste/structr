@@ -30,11 +30,11 @@ where the rows are the observations and the columns are the coordinates.}
 hemisphere (\code{TRUE}) or lower hemisphere (\code{FALSE}). Defaults to
 \code{getOption("structr.upper.hem")}.}
 
-\item{earea}{logical. Projection, either \code{TRUE} for equal-area (Lambert of Schmidt)
+\item{earea}{logical. Projection, either \code{TRUE} for equal-area (Lambert or Schmidt)
 projection, or \code{FALSE} for equal-angle (Wulff or stereographic) projection.
 Defaults to \code{getOption("structr.earea")}.}
 
-\item{grid.params}{list.}
+\item{grid.params}{list. Parameters passed to \code{\link[=stereoplot]{stereoplot()}}. \code{radius} is also used for \code{x}.}
 
 \item{...}{parameters passed to \code{\link[=stereo_point]{stereo_point()}}, \code{\link[=stereo_smallcircle]{stereo_smallcircle()}}, \code{\link[=stereo_greatcircle]{stereo_greatcircle()}}, or \code{\link[=fault_plot]{fault_plot()}}}
 
@@ -44,8 +44,8 @@ Defaults to \code{getOption("structr.earea")}.}
 Plot Spherical Objects
 }
 \details{
-If \code{x} is a Ray and \code{pch} is \code{NULL}, solid symbols show rays pointing in the lower hemisphere,
-while open symbols point into the upper hemisphere.
+If \code{x} is a Ray and \code{pch} is \code{NULL}, solid symbols show rays pointing into the displayed
+hemisphere (the lower one by default), while open symbols point into the other hemisphere.
 }
 \examples{
 plot(rvmf(10, mu = Vec3(1, 0, 0))) # Vec

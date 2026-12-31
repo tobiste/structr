@@ -7,8 +7,9 @@
 #' @param x object of class `"Vec3"`, `"Line"`, `"Ray"`, `"Plane"` or `'sph_density'` (for plotting only).
 #' @inheritParams density.spherical
 #' @param density.params list. Optional arguments passed to [density.spherical()],
-#' such as `FUN`, `n`, `sigma`, and `weights`
-#' @param nlevels integer. Number of contour levels for plotting
+#' such as `FUN`, `n`, `sigma`, `weights`, and `kamb`
+#' @param nlevels integer. Approximate number of contour levels for plotting
+#' @param levels numeric. Contour levels. Overrides `nlevels`.
 #' @param add logical. Whether the contours should be added to an existing plot.
 #' @param col colour(s) for the contour lines drawn. If `NULL`, lines are color based on `col.palette`.
 #' @param col.palette a color palette function to be used to assign colors in the plot.
@@ -25,13 +26,21 @@
 #'
 #' @importFrom graphics image.default .filled.contour contour
 #'
-#' @returns list containing the stereographic coordinates of the grid,
-#' the counts, and the density.
+#' @seealso [density.spherical()] and [exponential_kamb()] for the methods, their
+#' units, and references
+#'
+#' @returns invisibly, an object of class `"sph_density"`, see [density.spherical()]
 #'
 #' @examples
 #' set.seed(20250411)
 #' x <- rfb(100, mu = Line(120, 10), k = 5, A = diag(c(-1, 0, 1)))
 #' contour(x)
+#'
+#' # Rays are directed: densities of the lower and the upper hemisphere
+#' r <- Ray(c(120, 125, 130, 300), c(20, 30, 25, -40))
+#' contour(r)
+#' contour(r, upper.hem = TRUE)
+#' contour(r, axial = TRUE) # treat them as axes
 #'
 #' x_density <- density(x)
 #' contourf(x_density,
@@ -52,7 +61,7 @@
 #'
 #' stereoplot(guides = TRUE, col = "grey96")
 #' points(my_planes, col = "grey", pch = 16, cex = .5)
-#' contour(my_planes, add = TRUE, weights = wp)
+#' contour(my_planes, add = TRUE, density.params = list(weights = wp))
 #' points(my_planes_eig$vectors[3, ], col = "black", pch = 16)
 #' lines(my_planes_eig$vectors[3, ], ang = 90, col = "black", pch = 16)
 #' title(
@@ -69,7 +78,7 @@
 #'
 #' stereoplot(guides = TRUE, col = "grey96")
 #' points(my_lines, col = "grey", pch = 16, cex = .5)
-#' contour(my_lines, add = TRUE, weights = wl)
+#' contour(my_lines, add = TRUE, density.params = list(weights = wl))
 #' points(sph_mean(my_lines, w = wl), col = "black", pch = 16)
 #' title(
 #'   main = "Lines",
@@ -87,179 +96,132 @@ NULL
 #' @noRd
 #' @importFrom viridis viridis
 stereo_density <- function(x,
-                           # kamb = TRUE, FUN = exponential_kamb, ngrid = 128L, sigma = 3,
-                           # vmf_hw = NULL, vmf_optimal = c("cross", "rot"),
-                           # weights = NULL, upper.hem = FALSE, r = 1,
-                           type = c("contour", "contour_filled", "image"), nlevels = 10L,
+                           type = c("contour", "contour_filled", "image"),
+                           nlevels = 10L, levels = NULL,
                            density.params = list(),
-                           upper.hem = NULL, radius = NULL,
-                           col.palette = viridis::viridis, col = NULL, add = FALSE, col.params = list(),
+                           axial = NULL, upper.hem = NULL, radius = NULL,
+                           col.palette = viridis::viridis, col = NULL, add = FALSE,
+                           col.params = list(),
                            ...) {
   type <- match.arg(type)
-
+  
+  # base graphics would silently ignore these
+  misplaced <- intersect(...names(), setdiff(names(formals(density_calc)), "x"))
+  if (length(misplaced) > 0) {
+    stop("use `density.params = list(...)` for: ", paste(misplaced, collapse = ", "))
+  }
+  
   if (inherits(x, "sph_density")) {
     d <- x
   } else {
-    d <- do.call(density.spherical, append(list(x = x), density.params))
+    # values in `density.params` have priority
+    params <- list(axial = axial, upper.hem = upper.hem, radius = radius)
+    params <- params[setdiff(names(params), names(density.params))]
+    d <- do.call(density.spherical, c(list(x = x), params, density.params))
   }
-  densities <- d$density
-
-  if (isFALSE(add)) stereoplot(guides = FALSE, border.col = NA)
-
-  if (type == "image") {
-    col.params <- append(list(n = nlevels), col.params)
-    col <- do.call(col.palette, col.params)
-
-    graphics::image.default(
-      x = d$x, y = d$y,
-      z = densities,
-      col = col,
-      asp = 1,
-      axes = FALSE,
-      frame.plot = FALSE,
-      add = TRUE,
-      ...
-    )
-  } else if (type == "contour") {
-    if (is.null(col)) {
-      levels <- pretty(range(densities, na.rm = TRUE), nlevels)
-      col.params <- append(list(n = length(levels) - 1), col.params)
-      col <- do.call(col.palette, col.params)
-    }
-
-    graphics::contour(
-      x = d$x, y = d$y,
-      z = densities,
-      levels = levels,
-      col = col,
-      asp = 1,
-      axes = FALSE,
-      frame.plot = FALSE,
-      add = TRUE,
-      ...
-    )
-  } else {
-    levels <- pretty(range(densities, na.rm = TRUE), nlevels)
-    col.params <- append(list(n = length(levels) - 1), col.params)
-    col <- do.call(col.palette, col.params)
-
-    graphics::.filled.contour(
-      x = d$x, y = d$y,
-      z = densities,
-      levels = levels,
-      col = col
-    )
+  radius <- max(d$x) # of the calculated grid
+  
+  if (add && isFALSE(getOption("structr.earea"))) {
+    warning("Densities are in the equal-area projection, but `structr.earea` is FALSE")
   }
-
-  if (isFALSE(add)) stereoplot_frame()
-
-  invisible(densities)
+  if (!add) stereoplot(earea = TRUE, guides = FALSE, border.col = NA, radius = radius)
+  
+  # the same levels for all types
+  if (is.null(levels)) levels <- pretty(range(d$density, na.rm = TRUE), nlevels)
+  
+  # one color for each line, or for each interval between two levels
+  if (is.null(col)) {
+    n_col <- if (type == "contour") length(levels) else length(levels) - 1
+    col <- do.call(col.palette, c(list(n = n_col), col.params))
+  }
+  
+  switch(type,
+         contour = graphics::contour(
+           x = d$x, y = d$y, z = d$density,
+           levels = levels, col = col, add = TRUE, ...
+         ),
+         contour_filled = graphics::.filled.contour(
+           x = d$x, y = d$y, z = d$density,
+           levels = as.double(levels), col = col
+         ),
+         image = graphics::image.default(
+           x = d$x, y = d$y, z = d$density,
+           breaks = levels, col = col, add = TRUE, ...
+         )
+  )
+  
+  if (!add) stereoplot_frame(radius = radius)
+  
+  invisible(d)
 }
 
 #' @rdname stereo_contour
-#' @exportS3Method stats::contour
+#' @exportS3Method graphics::contour
 contour.spherical <- function(x, add = FALSE,
-                              nlevels = 10L,
+                              nlevels = 10L, levels = NULL,
                               density.params = list(),
                               col.palette = viridis::viridis, col = NULL,
                               col.params = list(),
-                              upper.hem = NULL, radius = NULL,
+                              axial = NULL, upper.hem = NULL, radius = NULL,
                               ...) {
   stereo_density(x,
-    type = "contour",
-    add = add,
-    density.params = density.params,
-    nlevels = nlevels,
-    col = col,
-    col.palette = col.palette,
-    col.params = col.params,
-    upper.hem = upper.hem, radius = radius,
-    ...
+                 type = "contour",
+                 add = add,
+                 nlevels = nlevels, levels = levels,
+                 density.params = density.params,
+                 col.palette = col.palette, col = col,
+                 col.params = col.params,
+                 axial = axial, upper.hem = upper.hem, radius = radius,
+                 ...
   )
 }
 
 #' @rdname stereo_contour
-#' @exportS3Method stats::contour
-contour.sph_density <- function(x, add = FALSE,
-                                nlevels = 10L,
-                                density.params = list(),
-                                col.palette = viridis::viridis, col = NULL,
-                                col.params = list(),
-                                upper.hem = NULL, radius = NULL,
-                                ...) {
-  stereo_density(x,
-    type = "contour",
-    add = add,
-    nlevels = nlevels,
-    density.params = density.params,
-    col = col,
-    col.palette = col.palette,
-    col.params = col.params,
-    upper.hem = upper.hem, radius = radius,
-    ...
-  )
-}
-
+#' @exportS3Method graphics::contour
+contour.sph_density <- contour.spherical
 
 #' @rdname stereo_contour
 #' @export
 contourf <- function(x, add = FALSE,
-                     nlevels = 10L,
+                     nlevels = 10L, levels = NULL,
                      density.params = list(),
-                     col.palette = viridis::viridis,
+                     col.palette = viridis::viridis, col = NULL,
                      col.params = list(),
-                     upper.hem = NULL, radius = NULL,
+                     axial = NULL, upper.hem = NULL, radius = NULL,
                      ...) {
   stereo_density(x,
-    type = "contour_filled",
-    add = add,
-    nlevels = nlevels,
-    density.params = density.params,
-    col.palette = col.palette,
-    col.params = col.params,
-    upper.hem = upper.hem, radius = radius,
-    ...
+                 type = "contour_filled",
+                 add = add,
+                 nlevels = nlevels, levels = levels,
+                 density.params = density.params,
+                 col.palette = col.palette, col = col,
+                 col.params = col.params,
+                 axial = axial, upper.hem = upper.hem, radius = radius,
+                 ...
   )
 }
 
 #' @rdname stereo_contour
-#' @exportS3Method stats::image
+#' @exportS3Method graphics::image
 image.spherical <- function(x, add = FALSE,
-                            nlevels = 10L,
+                            nlevels = 10L, levels = NULL,
                             density.params = list(),
-                            col.palette = viridis::viridis,
+                            col.palette = viridis::viridis, col = NULL,
                             col.params = list(),
-                            upper.hem = NULL, radius = NULL,
+                            axial = NULL, upper.hem = NULL, radius = NULL,
                             ...) {
   stereo_density(x,
-    type = "image",
-    add = add,
-    nlevels = nlevels,
-    density.params = density.params,
-    col.palette = col.palette,
-    col.params = col.params,
-    upper.hem = upper.hem, radius = radius,
-    ...
+                 type = "image",
+                 add = add,
+                 nlevels = nlevels, levels = levels,
+                 density.params = density.params,
+                 col.palette = col.palette, col = col,
+                 col.params = col.params,
+                 axial = axial, upper.hem = upper.hem, radius = radius,
+                 ...
   )
 }
 
 #' @rdname stereo_contour
-#' @exportS3Method stats::image
-image.sph_density <- function(x, add = FALSE,
-                              nlevels = 10L,
-                              density.params = list(),
-                              col.palette = viridis::viridis,
-                              col.params = list(),
-                              upper.hem = NULL, radius = NULL,
-                              ...) {
-  stereo_density(x,
-    type = "image",
-    add = add,
-    nlevels = nlevels,
-    density.params = density.params,
-    col.palette = col.palette,
-    col.params = col.params,
-    upper.hem = upper.hem, radius = radius,
-    ...
-  )
-}
+#' @exportS3Method graphics::image
+image.sph_density <- image.spherical
