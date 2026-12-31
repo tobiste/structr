@@ -474,8 +474,8 @@ wellner(lines, line_NULL, n_perm = 1000)
 #> 
 #>  Wellner permutation test
 #> 
-#> statistic = 10.251, p-value = 0.007992
-#> critical value (95% confidence level) = 5.5017
+#> statistic = 10.251, p-value = 0.004995
+#> critical value (95% confidence level) = 5.7061
 #> null hypothesis rejected at the 95% confidence level: yes
 #> further statistics:
 #>       n_perm   df_uniform    p_uniform 

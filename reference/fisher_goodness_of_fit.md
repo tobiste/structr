@@ -43,14 +43,20 @@ Critical values are known for the levels 0.90, 0.95 and 0.99.
 
 ## Note
 
-The constants are FLE's, which are the original ones of Stephens (1974)
-and Fisher & Best (1984). Mardia & Jupp (2000, eq. 12.3.1, 12.3.4)
-misquote them.
+The constants are Fisher et al. (1987)'s, which are the original ones of
+Stephens (1974) and Fisher & Best (1984). Eq. 5.16 in FLE misprints the
+constant 0.467 in \\M_U\\ as 0.567. The value used here is that of
+Fisher & Best (1984) and reproduces Fisher et al. (1987)'s own example.
 
 ## References
 
 Fisher, N.I., Lewis, T. and Embleton, B.J.J. (1987) Statistical Analysis
 of Spherical Data. Cambridge University Press, Cambridge.
+
+Fisher, N.I. and Best, D.J. (1984), GOODNESS-OF-FIT TESTS FOR FISHER'S
+DISTRIBUTION ON THE SPHERE. Australian Journal of Statistics, 26:
+142-150.
+[doi:10.1111/j.1467-842X.1984.tb01228.x](https://doi.org/10.1111/j.1467-842X.1984.tb01228.x)
 
 ## See also
 
@@ -88,7 +94,7 @@ fisher_goodness_of_fit(x)
 #> 
 #>  Fisher longitude M_U
 #> 
-#> statistic = 0.92748
+#> statistic = 0.93715
 #> critical value (95% confidence level) = 1.207
 #> null hypothesis rejected at the 95% confidence level: no
 #> further statistics:
@@ -131,7 +137,7 @@ fisher_goodness_of_fit(fisher_B2_vec)
 #> 
 #>  Fisher longitude M_U
 #> 
-#> statistic = 0.76408
+#> statistic = 0.77983
 #> critical value (95% confidence level) = 1.207
 #> null hypothesis rejected at the 95% confidence level: no
 #> further statistics:

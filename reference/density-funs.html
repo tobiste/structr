@@ -65,33 +65,43 @@
 
     <div class="section level2">
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">exponential_kamb</span><span class="op">(</span><span class="va">cos_dist</span>, sigma <span class="op">=</span> <span class="fl">3</span><span class="op">)</span></span>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">exponential_kamb</span><span class="op">(</span><span class="va">cos_dist</span>, sigma <span class="op">=</span> <span class="fl">3</span>, n <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/length.html" class="external-link">length</a></span><span class="op">(</span><span class="va">cos_dist</span><span class="op">)</span>, axial <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
 <span></span>
-<span><span class="fu">linear_inverse_kamb</span><span class="op">(</span><span class="va">cos_dist</span>, sigma <span class="op">=</span> <span class="fl">3</span><span class="op">)</span></span>
+<span><span class="fu">linear_inverse_kamb</span><span class="op">(</span><span class="va">cos_dist</span>, sigma <span class="op">=</span> <span class="fl">3</span>, n <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/length.html" class="external-link">length</a></span><span class="op">(</span><span class="va">cos_dist</span><span class="op">)</span>, axial <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
 <span></span>
-<span><span class="fu">square_inverse_kamb</span><span class="op">(</span><span class="va">cos_dist</span>, sigma <span class="op">=</span> <span class="fl">3</span><span class="op">)</span></span>
+<span><span class="fu">square_inverse_kamb</span><span class="op">(</span><span class="va">cos_dist</span>, sigma <span class="op">=</span> <span class="fl">3</span>, n <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/length.html" class="external-link">length</a></span><span class="op">(</span><span class="va">cos_dist</span><span class="op">)</span>, axial <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
 <span></span>
-<span><span class="fu">kamb_count</span><span class="op">(</span><span class="va">cos_dist</span>, sigma <span class="op">=</span> <span class="fl">3</span><span class="op">)</span></span>
+<span><span class="fu">kamb_count</span><span class="op">(</span><span class="va">cos_dist</span>, sigma <span class="op">=</span> <span class="fl">3</span>, n <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/length.html" class="external-link">length</a></span><span class="op">(</span><span class="va">cos_dist</span><span class="op">)</span>, axial <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
 <span></span>
-<span><span class="fu">schmidt_count</span><span class="op">(</span><span class="va">cos_dist</span>, sigma <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span></span></code></pre></div>
+<span><span class="fu">schmidt_count</span><span class="op">(</span><span class="va">cos_dist</span>, sigma <span class="op">=</span> <span class="cn">NULL</span>, n <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/length.html" class="external-link">length</a></span><span class="op">(</span><span class="va">cos_dist</span><span class="op">)</span>, axial <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></code></pre></div>
     </div>
 
+    <div class="section level2">
+    <h2 id="source">Source<a class="anchor" aria-label="anchor" href="#source"></a></h2>
+    <p>The Kamb and Schmidt functions are modified after the Python package
+<code>mplstereonet</code> by J. Kington.</p>
+    </div>
     <div class="section level2">
     <h2 id="arguments">Arguments<a class="anchor" aria-label="anchor" href="#arguments"></a></h2>
 
 
 <dl><dt id="arg-cos-dist">cos_dist<a class="anchor" aria-label="anchor" href="#arg-cos-dist"></a></dt>
-<dd><p>numeric. Cosine distances</p></dd>
+<dd><p>numeric vector or matrix. Cosines of the angles between
+counting stations and data (absolute values for axes)</p></dd>
 
 
 <dt id="arg-sigma">sigma<a class="anchor" aria-label="anchor" href="#arg-sigma"></a></dt>
-<dd><p>(optional) numeric. The number of standard deviations defining the expected number of
-standard deviations by which a random sample from a uniform
-distribution of points would be expected to vary from being evenly
-distributed across the hemisphere.  This controls the size of the
-counting circle, and therefore the degree of smoothing.  Higher <code>sigma</code>s
-will lead to more smoothing of the resulting density distribution. This
-parameter only applies to Kamb-based methods.  Defaults to <code>3</code>.</p></dd>
+<dd><p>numeric. Smoothing factor \(k\): the expected count of a
+uniform distribution, in standard deviations. <code>3</code> in Kamb (1959).</p></dd>
+
+
+<dt id="arg-n">n<a class="anchor" aria-label="anchor" href="#arg-n"></a></dt>
+<dd><p>numeric. (Effective) sample size</p></dd>
+
+
+<dt id="arg-axial">axial<a class="anchor" aria-label="anchor" href="#arg-axial"></a></dt>
+<dd><p>logical. <code>TRUE</code> for axes (reference area is the hemisphere),
+<code>FALSE</code> for directed data (reference area is the sphere)</p></dd>
 
 </dl></div>
     <div class="section level2">
@@ -100,31 +110,33 @@ parameter only applies to Kamb-based methods.  Defaults to <code>3</code>.</p></
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
-    <p><code>exponential_kamb()</code>: Kamb with exponential smoothing
-A modified Kamb method using exponential smoothing (Vollmer 1995). Units are
-in numbers of standard deviations by which the density estimate
-differs from uniform.</p>
-<p><code>linear_inverse_kamb()</code>: Kamb with linear smoothing
-A modified Kamb method using linear smoothing (Vollmer 1995).  Units are in
-numbers of standard deviations by which the density estimate differs from uniform.</p>
-<p><code>square_inverse_kamb()</code>: Kamb with squared smoothing
-A modified Kamb method using squared smoothing (Vollmer 1995).  Units are in
-numbers of standard deviations by which the density estimate differs from uniform.</p>
-<p><code>kamb_count()</code>: Kamb with no smoothing
-Kamb's method (Kamb, 1959) with no smoothing. Units are in numbers of standard
-deviations by which the density estimate differs from uniform.</p>
-<p><code>schmidt_count()</code>: 1% counts. The traditional "Schmidt" (a.k.a. 1%) method.
-Counts points within a counting circle comprising 1% of the total area of the
-hemisphere. Does not take into account sample size.  Units are in points per 1% area.</p>
+    <p>For the Kamb methods, the density is the (weighted) count in units of its
+standard deviation \(s\) under a uniform distribution. The counting circle
+is chosen so that the expected count is \(k s\) (Davis &amp; Titus 2017,
+Section 3.5). Thus, <strong>a uniform distribution has the density <code>sigma</code></strong>,
+not 0. Higher values are denser than uniform.</p>
+<p><code>exponential_kamb()</code>: exponential smoothing. Identical to a von Mises-Fisher
+kernel with the concentration \(2 (1 + n / k^2)\) for axes and
+\(1 + n / k^2\) for directed data.</p>
+<p><code>linear_inverse_kamb()</code>, <code>square_inverse_kamb()</code>: weights decrease from the
+center to the edge of the counting circle, linearly or squared.</p>
+<p><code>kamb_count()</code>: no smoothing. The area of the counting circle is the
+fraction \(k^2 / (n + k^2)\) of the hemisphere (of the sphere for directed
+data).</p>
+<p><code>schmidt_count()</code>: counts within 1% of this area. Units are
+multiples of the uniform density, i.e. percent of the data per 1% area.</p>
     </div>
     <div class="section level2">
     <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a></h2>
-    <p>Vollmer, 1995. C Program for Automatic Contouring of Spherical
-Orientation Data Using a Modified Kamb Method. Computers &amp;
-Geosciences, Vol. 21, No. 1, pp. 31–49.</p>
-<p>Kamb, 1959. Ice Petrofabric Observations from Blue Glacier,
-Washington, in Relation to Theory and Experiment. Journal of
-Geophysical Research, Vol. 64, No. 11, pp. 1891–1909.</p>
+    <p>Davis, J. R., &amp; Titus, S. J. (2017). Modern methods of analysis for
+three-dimensional orientational data. Journal of Structural Geology, 96,
+65-89. <a href="https://doi.org/10.1016/j.jsg.2017.01.002" class="external-link">doi:10.1016/j.jsg.2017.01.002</a></p>
+<p>Kamb, W. B. (1959). Ice petrofabric observations from Blue Glacier,
+Washington, in relation to theory and experiment. Journal of Geophysical
+Research, 64(11), 1891-1909. <a href="https://doi.org/10.1029/JZ064i011p01891" class="external-link">doi:10.1029/JZ064i011p01891</a></p>
+<p>Vollmer, F. W. (1995). C program for automatic contouring of spherical
+orientation data using a modified Kamb method. Computers &amp; Geosciences,
+21(1), 31-49.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>

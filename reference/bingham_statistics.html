@@ -96,13 +96,14 @@ rows are the observations and the columns are the coordinates.</p></dd>
 <dd><p>Maximum concentration vector</p></dd>
 
 <dt><code>"axes"</code></dt>
-<dd><p>Axes of Bingham ellipse</p></dd>
+<dd><p>Axes of the Bingham ellipse: the intermediate and the minimum concentration vector</p></dd>
 
 <dt><code>"k"</code></dt>
-<dd><p>two-column vector containing the estimates for the maximum (\(k_\text{min}\)) and minimum concentration (\(k_\text{max}\)).</p></dd>
+<dd><p>two-element vector containing the estimates for the maximum (\(k_\text{max}\)) and minimum concentration (\(k_\text{min}\)).</p></dd>
 
 <dt><code>"a95"</code></dt>
-<dd><p>two-column vector containing the estimates for the maximum and minimum 95% confidence cone. In radians when <code>x</code> is an object of class <code>"Vec3"</code>,otherwise in degrees.</p></dd>
+<dd><p>two-element vector containing the semi-angles of the 95% confidence ellipse along <code>axes</code>, i.e.
+the maximum and the minimum. In radians when <code>x</code> is an object of class <code>"Vec3"</code>, otherwise in degrees.</p></dd>
 
 <dt><code>"beta"</code></dt>
 <dd><p>The shape factor of the distribution given by the ratio \(\frac{k_\text{min}}{k_\text{max}}\).</p></dd>
@@ -110,8 +111,18 @@ rows are the observations and the columns are the coordinates.</p></dd>
 
 </dl></div>
     <div class="section level2">
+    <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
+    <p>The concentrations and confidence angles follow from the eigenvalues
+\(\lambda_1 \ge \lambda_2 \ge \lambda_3\) of the orientation tensor (scaled to trace 1):
+$$k_\text{max} = \frac{1 + \lambda_1}{2 \lambda_3}, \quad
+k_\text{min} = \frac{1 + \lambda_1}{2 \lambda_2}, \quad
+\alpha_{95} = \frac{140^\circ}{\sqrt{k n}}$$
+The confidence angles hold for concentrated data only and are too small for
+dispersed data. Use <code><a href="bingham_ellipse.html">bingham_ellipse()</a></code> for the latter.</p>
+    </div>
+    <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
-    <div class="dont-index"><p><code><a href="inertia.html">inertia_tensor.spherical()</a></code></p></div>
+    <div class="dont-index"><p><code><a href="inertia.html">inertia_tensor.spherical()</a></code>, <code><a href="bingham_confidence.html">bingham_confidence()</a></code></p></div>
     </div>
 
     <div class="section level2">
@@ -136,13 +147,13 @@ rows are the observations and the columns are the coordinates.</p></dd>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [2,] 272.29509 38.09204</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> $k</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [1] 3.487357 2.466239</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] 28.327841  6.347496</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> $a95</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [1] 7.496868 8.914776</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] 5.556826 2.630397</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> $beta</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [1] 0.7071944</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] 0.2240727</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 </code></pre></div>
     </div>

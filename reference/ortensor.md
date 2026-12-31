@@ -25,7 +25,7 @@ ortensor(x, norm = TRUE, w = NULL, shift = NULL)
 ortensor(x, norm = TRUE, w = NULL, shift = NULL)
 
 # S3 method for class 'Pair'
-ortensor(x, norm = TRUE, w = NULL, shift = FALSE)
+ortensor(x, norm = TRUE, w = NULL, shift = TRUE)
 ```
 
 ## Arguments
@@ -68,7 +68,8 @@ ortensor(x, norm = TRUE, w = NULL, shift = FALSE)
 
 Let \\(x_1, y_1, z_1), \ldots, (x_n, y_n, z_n)\\ be a collection of unit
 vectors or axes, and define the *orientation matrix* \$\$\mathbf{T} =
-\frac{1}{n} (x_i, y_i, z_i) (x_i, y_i, z_i)^\mathsf{T}\$\$
+\frac{1}{n} \sum\_{i=1}^{n} (x_i, y_i, z_i)^\mathsf{T} (x_i, y_i,
+z_i)\$\$
 
 ## References
 
@@ -100,9 +101,9 @@ x <- rfb(100, mu = Line(120, 50), k = 1, A = diag(c(10, 0, 0)))
 ortensor(x, w = runif(nrow(x)))
 #> Orientation tensor
 #>             [,1]         [,2]         [,3]
-#> [1,]  0.10403312 -0.132934535 -0.027220265
-#> [2,] -0.13293454  0.273867429  0.008617785
-#> [3,] -0.02722027  0.008617785  0.297361177
+#> [1,]  0.14396378 -0.180158180 -0.043375087
+#> [2,] -0.18015818  0.399951970  0.006745214
+#> [3,] -0.04337509  0.006745214  0.456084251
 
 test <- as.ortensor(diag(3))
 is.ortensor(test)
@@ -112,7 +113,7 @@ is.ortensor(test)
 ortensor(angelier1990$TYM)
 #> Orientation tensor
 #>             [,1]        [,2]        [,3]
-#> [1,] -0.33014781  0.17226487 -0.03483861
-#> [2,]  0.17226487 -0.15036372 -0.06174581
-#> [3,] -0.03483861 -0.06174581  0.48051152
+#> [1,]  0.22328406  0.05742162 -0.01161287
+#> [2,]  0.05742162  0.28321209 -0.02058194
+#> [3,] -0.01161287 -0.02058194  0.49350384
 ```

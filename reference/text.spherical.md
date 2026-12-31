@@ -1,12 +1,19 @@
-# Add Points to a Plot
+# Add Text to a Plot
 
-Add Points to a Plot
+Add Text to a Plot
 
 ## Usage
 
 ``` r
 # S3 method for class 'spherical'
-text(x, labels = seq_along(x[, 1]), upper.hem = NULL, earea = NULL, ...)
+text(
+  x,
+  labels = seq_len(nrow(x)),
+  upper.hem = NULL,
+  earea = NULL,
+  radius = NULL,
+  ...
+)
 ```
 
 ## Arguments
@@ -36,9 +43,13 @@ text(x, labels = seq_along(x[, 1]), upper.hem = NULL, earea = NULL, ...)
 
 - earea:
 
-  logical. Projection, either `TRUE` for equal-area (Lambert of Schmidt)
+  logical. Projection, either `TRUE` for equal-area (Lambert or Schmidt)
   projection, or `FALSE` for equal-angle (Wulff or stereographic)
   projection. Defaults to `getOption("structr.earea")`.
+
+- radius:
+
+  numeric. Radius of circle. Defaults to `getOption("structr.radius")`.
 
 - ...:
 

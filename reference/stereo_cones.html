@@ -93,7 +93,8 @@ where the rows are the observations and the columns are the coordinates.</p></dd
 
 
 <dt id="arg-d">d<a class="anchor" aria-label="anchor" href="#arg-d"></a></dt>
-<dd><p>numeric. conical angle in degrees.</p></dd>
+<dd><p>numeric. conical angle in degrees. <code>x</code> and <code>d</code> are recycled to the same
+length, e.g. several angles for one <code>x</code> give concentric small circles.</p></dd>
 
 
 <dt id="arg-col-lty-lwd">col, lty, lwd<a class="anchor" aria-label="anchor" href="#arg-col-lty-lwd"></a></dt>
@@ -111,7 +112,7 @@ hemisphere (<code>TRUE</code>) or lower hemisphere (<code>FALSE</code>). Default
 
 
 <dt id="arg-earea">earea<a class="anchor" aria-label="anchor" href="#arg-earea"></a></dt>
-<dd><p>logical. Projection, either <code>TRUE</code> for equal-area (Lambert of Schmidt)
+<dd><p>logical. Projection, either <code>TRUE</code> for equal-area (Lambert or Schmidt)
 projection, or <code>FALSE</code> for equal-angle (Wulff or stereographic) projection.
 Defaults to <code>getOption("structr.earea")</code>.</p></dd>
 
@@ -132,6 +133,12 @@ Defaults to <code>getOption("structr.earea")</code>.</p></dd>
 <dd><p>optional graphical parameters passed to <code><a href="https://rdrr.io/r/graphics/lines.html" class="external-link">graphics::lines()</a></code> and (if <code>fill=TRUE</code>) <code><a href="https://rdrr.io/r/graphics/polygon.html" class="external-link">graphics::polygon()</a></code></p></dd>
 
 </dl></div>
+    <div class="section level2">
+    <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
+    <p>If <code>fill=TRUE</code>, a small circle is filled around its axis. A great circle
+(<code>stereo_greatcircle()</code>) is filled between its arc and the primitive circle
+in the dip direction of the plane.</p>
+    </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
     <div class="dont-index"><p><code><a href="lines.html">lines.spherical()</a></code>, <code><a href="stereo_segment.html">stereo_segment()</a></code>, <code><a href="stereo_lines.html">stereo_lines()</a></code></p>

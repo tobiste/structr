@@ -6,7 +6,7 @@ Add Points to a Plot
 
 ``` r
 # S3 method for class 'spherical'
-points(x, upper.hem = NULL, earea = NULL, ...)
+points(x, upper.hem = NULL, earea = NULL, radius = NULL, ...)
 ```
 
 ## Arguments
@@ -25,9 +25,13 @@ points(x, upper.hem = NULL, earea = NULL, ...)
 
 - earea:
 
-  logical. Projection, either `TRUE` for equal-area (Lambert of Schmidt)
+  logical. Projection, either `TRUE` for equal-area (Lambert or Schmidt)
   projection, or `FALSE` for equal-angle (Wulff or stereographic)
   projection. Defaults to `getOption("structr.earea")`.
+
+- radius:
+
+  numeric. Radius of circle. Defaults to `getOption("structr.radius")`.
 
 - ...:
 

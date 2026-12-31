@@ -59,7 +59,7 @@ my_fault <- Fault(
 geodesic_mean_pair(my_fault)
 #> Fault object (n = 1):
 #> dip_direction           dip       azimuth        plunge         sense 
-#>     109.11409      59.36207     131.87199      57.28751       1.00000 
+#>     109.11460      59.36203     131.87195      57.28757       1.00000 
 geodesic_var_pair(my_fault)
 #> [1] 0.721249
 
@@ -68,7 +68,7 @@ p <- Pair(strabo_prj$planar, strabo_prj$linear)
 geodesic_mean_pair(p)
 #> Pair object (n = 1):
 #> dip_direction           dip       azimuth        plunge 
-#>    334.638427     85.071986     64.047136      6.825115 
+#>    334.638436     85.071973     64.047144      6.825119 
 geodesic_var_pair(p)
 #> [1] 0.2259915
 ```

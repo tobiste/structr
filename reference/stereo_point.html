@@ -74,6 +74,7 @@
 <span>  cex <span class="op">=</span> <span class="fl">1</span>,</span>
 <span>  upper.hem <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  earea <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  radius <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  <span class="va">...</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
@@ -104,7 +105,7 @@ where the rows are the observations and the columns are the coordinates.</p></dd
 
 
 <dt id="arg-cex">cex<a class="anchor" aria-label="anchor" href="#arg-cex"></a></dt>
-<dd><p>character expansion of labels</p></dd>
+<dd><p>character expansion of the points</p></dd>
 
 
 <dt id="arg-upper-hem">upper.hem<a class="anchor" aria-label="anchor" href="#arg-upper-hem"></a></dt>
@@ -114,13 +115,17 @@ hemisphere (<code>TRUE</code>) or lower hemisphere (<code>FALSE</code>). Default
 
 
 <dt id="arg-earea">earea<a class="anchor" aria-label="anchor" href="#arg-earea"></a></dt>
-<dd><p>logical. Projection, either <code>TRUE</code> for equal-area (Lambert of Schmidt)
+<dd><p>logical. Projection, either <code>TRUE</code> for equal-area (Lambert or Schmidt)
 projection, or <code>FALSE</code> for equal-angle (Wulff or stereographic) projection.
 Defaults to <code>getOption("structr.earea")</code>.</p></dd>
 
 
+<dt id="arg-radius">radius<a class="anchor" aria-label="anchor" href="#arg-radius"></a></dt>
+<dd><p>numeric. Radius of circle. Defaults to <code>getOption("structr.radius")</code>.</p></dd>
+
+
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
-<dd><p>optional graphical parameters</p></dd>
+<dd><p>optional graphical parameters passed to <code><a href="https://rdrr.io/r/graphics/points.html" class="external-link">graphics::points()</a></code></p></dd>
 
 </dl></div>
     <div class="section level2">
@@ -129,7 +134,7 @@ Defaults to <code>getOption("structr.earea")</code>.</p></dd>
     </div>
     <div class="section level2">
     <h2 id="note">Note<a class="anchor" aria-label="anchor" href="#note"></a></h2>
-    <p><code>"Plane"</code> and <code>"Fault"</code> objects will be displayed as pole to the plane (only).</p>
+    <p><code>"Plane"</code>, <code>"Pair"</code>, and <code>"Fault"</code> objects will be displayed as pole to the plane (only).</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>

@@ -71,8 +71,11 @@
 <span>  radius <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  center <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  equator <span class="op">=</span> <span class="cn">TRUE</span>,</span>
-<span>  lwd <span class="op">=</span> <span class="fl">0.5</span>,</span>
-<span>  equator_lwd <span class="op">=</span> <span class="va">lwd</span> <span class="op">*</span> <span class="fl">1.5</span>,</span>
+<span>  lwd <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  equator_lwd <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  rotation <span class="op">=</span> <span class="fl">0</span>,</span>
+<span>  col <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  lty <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  <span class="va">...</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
@@ -82,11 +85,12 @@
 
 
 <dl><dt id="arg-d">d<a class="anchor" aria-label="anchor" href="#arg-d"></a></dt>
-<dd><p>angle spacing between grid lines of the projection</p></dd>
+<dd><p>angle spacing between grid lines of the projection, counted from the
+equator and from the central meridian of the grid</p></dd>
 
 
 <dt id="arg-earea">earea<a class="anchor" aria-label="anchor" href="#arg-earea"></a></dt>
-<dd><p>logical. Projection, either <code>TRUE</code> for equal-area (Lambert of Schmidt)
+<dd><p>logical. Projection, either <code>TRUE</code> for equal-area (Lambert or Schmidt)
 projection, or <code>FALSE</code> for equal-angle (Wulff or stereographic) projection.
 Defaults to <code>getOption("structr.earea")</code>.</p></dd>
 
@@ -110,11 +114,24 @@ should be a spherical object.</p></dd>
 
 
 <dt id="arg-equator-lwd">equator_lwd<a class="anchor" aria-label="anchor" href="#arg-equator-lwd"></a></dt>
-<dd><p>numeric. The line width of the drawn equator grid line. By default, the equator is <code>1.5</code> times thicker then <code>lwd</code>.</p></dd>
+<dd><p>numeric. The line width of the drawn equator grid line. By default, the equator is <code>1.5</code> times thicker than <code>lwd</code>.</p></dd>
+
+
+<dt id="arg-rotation">rotation<a class="anchor" aria-label="anchor" href="#arg-rotation"></a></dt>
+<dd><p>numeric. Rotation of the grid in degrees (positive for
+counter-clockwise). Ignored if <code>center</code> is given.</p></dd>
+
+
+<dt id="arg-col">col<a class="anchor" aria-label="anchor" href="#arg-col"></a></dt>
+<dd><p>Color of guide lines. Defaults to <code>getOption("structr.col")</code>.</p></dd>
+
+
+<dt id="arg-lty">lty<a class="anchor" aria-label="anchor" href="#arg-lty"></a></dt>
+<dd><p>Type of guide lines. Defaults to <code>getOption("structr.lty")</code>.</p></dd>
 
 
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
-<dd><p>optional arguments passed to <code><a href="https://rdrr.io/r/graphics/lines.html" class="external-link">graphics::lines()</a></code></p></dd>
+<dd><p>optional arguments passed to <code><a href="stereo_cones.html">stereo_smallcircle()</a></code></p></dd>
 
 </dl></div>
     <div class="section level2">

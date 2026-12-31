@@ -84,7 +84,7 @@ hemisphere (<code>TRUE</code>) or lower hemisphere (<code>FALSE</code>). Default
 
 
 <dt id="arg-earea">earea<a class="anchor" aria-label="anchor" href="#arg-earea"></a></dt>
-<dd><p>logical. Projection, either <code>TRUE</code> for equal-area (Lambert of Schmidt)
+<dd><p>logical. Projection, either <code>TRUE</code> for equal-area (Lambert or Schmidt)
 projection, or <code>FALSE</code> for equal-angle (Wulff or stereographic) projection.
 Defaults to <code>getOption("structr.earea")</code>.</p></dd>
 
@@ -94,12 +94,13 @@ Defaults to <code>getOption("structr.earea")</code>.</p></dd>
 
 
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
-<dd><p>optional graphical parameters passed to <code><a href="https://rdrr.io/r/graphics/lines.html" class="external-link">graphics::lines()</a></code> and (if <code>fill=TRUE</code>) <code><a href="https://rdrr.io/r/graphics/polygon.html" class="external-link">graphics::polygon()</a></code></p></dd>
+<dd><p>optional graphical parameters passed to <code><a href="https://rdrr.io/r/graphics/lines.html" class="external-link">graphics::lines()</a></code></p></dd>
 
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>two-column matrix of the stereographic or equal-area coordinates</p>
+    <p>two-column matrix of the stereographic or equal-area coordinates (invisible).
+If the line crosses the primitive circle, the crossing points are added and separated by <code>NA</code>.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>

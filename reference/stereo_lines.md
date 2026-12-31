@@ -25,7 +25,7 @@ stereo_lines(x, upper.hem = NULL, earea = NULL, radius = NULL, ...)
 
 - earea:
 
-  logical. Projection, either `TRUE` for equal-area (Lambert of Schmidt)
+  logical. Projection, either `TRUE` for equal-area (Lambert or Schmidt)
   projection, or `FALSE` for equal-angle (Wulff or stereographic)
   projection. Defaults to `getOption("structr.earea")`.
 
@@ -36,13 +36,13 @@ stereo_lines(x, upper.hem = NULL, earea = NULL, radius = NULL, ...)
 - ...:
 
   optional graphical parameters passed to
-  [`graphics::lines()`](https://rdrr.io/r/graphics/lines.html) and (if
-  `fill=TRUE`)
-  [`graphics::polygon()`](https://rdrr.io/r/graphics/polygon.html)
+  [`graphics::lines()`](https://rdrr.io/r/graphics/lines.html)
 
 ## Value
 
 two-column matrix of the stereographic or equal-area coordinates
+(invisible). If the line crosses the primitive circle, the crossing
+points are added and separated by `NA`.
 
 ## See also
 

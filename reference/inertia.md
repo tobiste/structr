@@ -29,8 +29,9 @@ inertia_tensor(x, w = NULL)
 
 ## Details
 
-\$\$\mathbf{I} = n - (x_i, y_i, z_i) \mathbf{T} (x_i, y_i,
-z_i)^{\mathsf{T}}\$\$
+\$\$\mathbf{I} = n\mathbf{E} - \sum\_{i=1}^{n} (x_i, y_i,
+z_i)^\mathsf{T} (x_i, y_i, z_i)\$\$ with \\(x_i, y_i, z_i)\\ as a row
+vector.
 
 ## References
 
@@ -47,8 +48,8 @@ Analysis of Spherical Data. Cambridge: Cambridge University Press.
 set.seed(20250411)
 x <- rfb(100, mu = Line(120, 50), k = 1, A = diag(c(10, 0, 0)))
 inertia_tensor(x)
-#>           [,1]      [,2]      [,3]
-#> [1,]  87.52715 114.96881 104.82002
-#> [2,] 114.96881  59.99077  99.99774
-#> [3,] 104.82002  99.99774  52.48208
+#>           [,1]         [,2]         [,3]
+#> [1,] 87.527149 14.968812973  4.820016721
+#> [2,] 14.968813 59.990771824 -0.002258388
+#> [3,]  4.820017 -0.002258388 52.482078740
 ```

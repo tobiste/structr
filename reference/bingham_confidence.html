@@ -65,7 +65,7 @@
 
     <div class="section level2">
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">bingham_confidence</span><span class="op">(</span><span class="va">stats</span>, n <span class="op">=</span> <span class="fl">512</span><span class="op">)</span></span></code></pre></div>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">bingham_confidence</span><span class="op">(</span><span class="va">stats</span>, n <span class="op">=</span> <span class="fl">512L</span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
@@ -73,16 +73,17 @@
 
 
 <dl><dt id="arg-stats">stats<a class="anchor" aria-label="anchor" href="#arg-stats"></a></dt>
-<dd><p>Output of <code><a href="bingham_statistics.html">bingham_statistics()</a></code></p></dd>
+<dd><p>Output of <code><a href="bingham_statistics.html">bingham_statistics()</a></code> or <code><a href="bingham_ellipse.html">bingham_ellipse()</a></code></p></dd>
 
 
 <dt id="arg-n">n<a class="anchor" aria-label="anchor" href="#arg-n"></a></dt>
-<dd><p>integer. Resolution of the cone (number of points for the cone line)</p></dd>
+<dd><p>integer. Number of points along the boundary of the region</p></dd>
 
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>object of class <code>"confidence_region"</code></p>
+    <p>object of class <code>"confidence_region"</code>, a list with the <code>center</code> and
+the boundary (<code>ellipse</code>) as <code>"Vec3"</code> object. For planes, the latter are the poles.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
@@ -98,17 +99,13 @@
     <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">20250411</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">a</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/cor.html" class="external-link">cov</a></span><span class="op">(</span><span class="va">iris</span><span class="op">[</span>, <span class="fl">1</span><span class="op">:</span><span class="fl">3</span><span class="op">]</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">x</span> <span class="op">&lt;-</span> <span class="fu"><a href="rbing.html">rbingham</a></span><span class="op">(</span><span class="fl">100</span>, <span class="va">a</span>, <span class="st">"Line"</span><span class="op">)</span></span></span>
-<span class="r-in"><span><span class="va">r</span> <span class="op">&lt;-</span> <span class="fu"><a href="bingham_statistics.html">bingham_statistics</a></span><span class="op">(</span><span class="va">x</span><span class="op">)</span></span></span>
-<span class="r-in"><span><span class="va">r2</span> <span class="op">&lt;-</span> <span class="fu">bingham_confidence</span><span class="op">(</span><span class="va">r</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">x</span>, col <span class="op">=</span> <span class="st">"grey"</span><span class="op">)</span></span></span>
-<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/graphics/points.html" class="external-link">points</a></span><span class="op">(</span><span class="va">r</span><span class="op">$</span><span class="va">mu</span>, col <span class="op">=</span> <span class="st">"red"</span>, pch <span class="op">=</span> <span class="fl">16</span>, cex <span class="op">=</span> <span class="fl">1.5</span><span class="op">)</span></span></span>
-<span class="r-in"><span><span class="fu"><a href="stereo_lines.html">stereo_lines</a></span><span class="op">(</span><span class="va">r2</span><span class="op">$</span><span class="va">ellipse</span>, col <span class="op">=</span> <span class="st">"red"</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="stereo_confidence.html">stereo_confidence</a></span><span class="op">(</span><span class="fu">bingham_confidence</span><span class="op">(</span><span class="fu"><a href="bingham_statistics.html">bingham_statistics</a></span><span class="op">(</span><span class="va">x</span><span class="op">)</span><span class="op">)</span>, col <span class="op">=</span> <span class="st">"red"</span><span class="op">)</span></span></span>
 <span class="r-plt img"><img src="bingham_confidence-1.png" alt="" width="1094" height="676"></span>
 <span class="r-in"><span></span></span>
-<span class="r-in"><span><span class="va">r3</span> <span class="op">&lt;-</span> <span class="fu"><a href="bingham_statistics.html">bingham_statistics</a></span><span class="op">(</span><span class="va">example_planes</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="stereoplot.html">stereoplot</a></span><span class="op">(</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/graphics/points.html" class="external-link">points</a></span><span class="op">(</span><span class="va">example_planes</span>, col <span class="op">=</span> <span class="st">"grey"</span>, pch <span class="op">=</span> <span class="fl">16</span><span class="op">)</span></span></span>
-<span class="r-in"><span><span class="fu"><a href="stereo_confidence.html">stereo_confidence</a></span><span class="op">(</span><span class="fu">bingham_confidence</span><span class="op">(</span><span class="va">r3</span><span class="op">)</span>, col <span class="op">=</span> <span class="st">"red"</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="stereo_confidence.html">stereo_confidence</a></span><span class="op">(</span><span class="fu">bingham_confidence</span><span class="op">(</span><span class="fu"><a href="bingham_statistics.html">bingham_statistics</a></span><span class="op">(</span><span class="va">example_planes</span><span class="op">)</span><span class="op">)</span>, col <span class="op">=</span> <span class="st">"red"</span><span class="op">)</span></span></span>
 <span class="r-plt img"><img src="bingham_confidence-2.png" alt="" width="1094" height="676"></span>
 </code></pre></div>
     </div>

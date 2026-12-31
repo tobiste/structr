@@ -87,7 +87,7 @@ eigenvalue method. See (Watson 1966, Scheidegger 1965).</p>
 <span><span class="fu">ortensor</span><span class="op">(</span><span class="va">x</span>, norm <span class="op">=</span> <span class="cn">TRUE</span>, w <span class="op">=</span> <span class="cn">NULL</span>, shift <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span></span>
 <span></span>
 <span><span class="co"># S3 method for class 'Pair'</span></span>
-<span><span class="fu">ortensor</span><span class="op">(</span><span class="va">x</span>, norm <span class="op">=</span> <span class="cn">TRUE</span>, w <span class="op">=</span> <span class="cn">NULL</span>, shift <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></code></pre></div>
+<span><span class="fu">ortensor</span><span class="op">(</span><span class="va">x</span>, norm <span class="op">=</span> <span class="cn">TRUE</span>, w <span class="op">=</span> <span class="cn">NULL</span>, shift <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
@@ -127,7 +127,7 @@ plotting. When original Lisle tensor is needed, set shift to <code>FALSE</code>.
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
     <p>Let \((x_1, y_1, z_1), \ldots, (x_n, y_n, z_n)\) be a collection of
 unit vectors or axes, and define the <em>orientation matrix</em>
-$$\mathbf{T} = \frac{1}{n} (x_i, y_i, z_i) (x_i, y_i, z_i)^\mathsf{T}$$</p>
+$$\mathbf{T} = \frac{1}{n} \sum_{i=1}^{n} (x_i, y_i, z_i)^\mathsf{T} (x_i, y_i, z_i)$$</p>
     </div>
     <div class="section level2">
     <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a></h2>
@@ -155,9 +155,9 @@ The Journal of Geology, 97(3), 360-364.</p>
 <span class="r-in"><span><span class="fu">ortensor</span><span class="op">(</span><span class="va">x</span>, w <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/Uniform.html" class="external-link">runif</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">x</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Orientation tensor</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>             [,1]         [,2]         [,3]</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [1,]  0.10403312 -0.132934535 -0.027220265</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [2,] -0.13293454  0.273867429  0.008617785</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [3,] -0.02722027  0.008617785  0.297361177</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1,]  0.14396378 -0.180158180 -0.043375087</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [2,] -0.18015818  0.399951970  0.006745214</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [3,] -0.04337509  0.006745214  0.456084251</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="va">test</span> <span class="op">&lt;-</span> <span class="fu">as.ortensor</span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/diag.html" class="external-link">diag</a></span><span class="op">(</span><span class="fl">3</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu">is.ortensor</span><span class="op">(</span><span class="va">test</span><span class="op">)</span></span></span>
@@ -167,9 +167,9 @@ The Journal of Geology, 97(3), 360-364.</p>
 <span class="r-in"><span><span class="fu">ortensor</span><span class="op">(</span><span class="va">angelier1990</span><span class="op">$</span><span class="va">TYM</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Orientation tensor</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>             [,1]        [,2]        [,3]</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [1,] -0.33014781  0.17226487 -0.03483861</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [2,]  0.17226487 -0.15036372 -0.06174581</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [3,] -0.03483861 -0.06174581  0.48051152</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1,]  0.22328406  0.05742162 -0.01161287</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [2,]  0.05742162  0.28321209 -0.02058194</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [3,] -0.01161287 -0.02058194  0.49350384</span>
 </code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

@@ -54,14 +54,14 @@ Fault_slip(f)
 #> [2,]      25      9
 #> [3,]      30     23
 Fault_rake(f)
-#> [1]  84.72020 -10.28562  30.11825
+#> [1]   84.72020 -169.71438   30.11825
 Fault_sense(f, 2)
 #> [1] Normal  Reverse Normal 
 #> Levels: Normal Reverse
 Fault_sense(f, 4)
-#> [1] Normal-sinistral  Reverse-sinistral Normal-sinistral 
+#> [1] Normal-sinistral Reverse-dextral  Normal-sinistral
 #> 4 Levels: Normal-sinistral Normal-dextral ... Reverse-sinistral
 Fault_sense(f, 8)
-#> [1] Normal-sinistral  Reverse-sinistral Sinistral        
+#> [1] Normal           Dextral          Normal-sinistral
 #> 8 Levels: Sinistral Normal-sinistral Normal Normal-dextral ... Reverse-sinistral
 ```

@@ -14,6 +14,7 @@ stereo_point(
   cex = 1,
   upper.hem = NULL,
   earea = NULL,
+  radius = NULL,
   ...
 )
 ```
@@ -44,7 +45,7 @@ stereo_point(
 
 - cex:
 
-  character expansion of labels
+  character expansion of the points
 
 - upper.hem:
 
@@ -54,13 +55,18 @@ stereo_point(
 
 - earea:
 
-  logical. Projection, either `TRUE` for equal-area (Lambert of Schmidt)
+  logical. Projection, either `TRUE` for equal-area (Lambert or Schmidt)
   projection, or `FALSE` for equal-angle (Wulff or stereographic)
   projection. Defaults to `getOption("structr.earea")`.
 
+- radius:
+
+  numeric. Radius of circle. Defaults to `getOption("structr.radius")`.
+
 - ...:
 
-  optional graphical parameters
+  optional graphical parameters passed to
+  [`graphics::points()`](https://rdrr.io/r/graphics/points.html)
 
 ## Value
 
@@ -68,8 +74,8 @@ two-column matrix of the stereographic or equal-area coordinates
 
 ## Note
 
-`"Plane"` and `"Fault"` objects will be displayed as pole to the plane
-(only).
+`"Plane"`, `"Pair"`, and `"Fault"` objects will be displayed as pole to
+the plane (only).
 
 ## See also
 

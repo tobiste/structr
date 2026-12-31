@@ -173,9 +173,6 @@
 - [`confidence_ellipse()`](https://tobiste.github.io/structr/reference/confidence_ellipse.md)
   : Bootstrapped confidence ellipse
 
-- [`count_points()`](https://tobiste.github.io/structr/reference/count_points.md)
-  : Point density
-
 - [`is.defgrad()`](https://tobiste.github.io/structr/reference/defgrad.md)
   [`as.defgrad()`](https://tobiste.github.io/structr/reference/defgrad.md)
   [`defgrad()`](https://tobiste.github.io/structr/reference/defgrad.md)
@@ -682,7 +679,7 @@
   : Maximum in-plane shear stress
 
 - [`text(`*`<spherical>`*`)`](https://tobiste.github.io/structr/reference/text.spherical.md)
-  : Add Points to a Plot
+  : Add Text to a Plot
 
 - [`variance_plot()`](https://tobiste.github.io/structr/reference/variance_plot.md)
   : Variance Plot

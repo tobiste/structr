@@ -12,10 +12,12 @@ contour(
   x,
   add = FALSE,
   nlevels = 10L,
+  levels = NULL,
   density.params = list(),
   col.palette = viridis::viridis,
   col = NULL,
   col.params = list(),
+  axial = NULL,
   upper.hem = NULL,
   radius = NULL,
   ...
@@ -26,10 +28,12 @@ contour(
   x,
   add = FALSE,
   nlevels = 10L,
+  levels = NULL,
   density.params = list(),
   col.palette = viridis::viridis,
   col = NULL,
   col.params = list(),
+  axial = NULL,
   upper.hem = NULL,
   radius = NULL,
   ...
@@ -39,9 +43,12 @@ contourf(
   x,
   add = FALSE,
   nlevels = 10L,
+  levels = NULL,
   density.params = list(),
   col.palette = viridis::viridis,
+  col = NULL,
   col.params = list(),
+  axial = NULL,
   upper.hem = NULL,
   radius = NULL,
   ...
@@ -52,9 +59,12 @@ image(
   x,
   add = FALSE,
   nlevels = 10L,
+  levels = NULL,
   density.params = list(),
   col.palette = viridis::viridis,
+  col = NULL,
   col.params = list(),
+  axial = NULL,
   upper.hem = NULL,
   radius = NULL,
   ...
@@ -65,9 +75,12 @@ image(
   x,
   add = FALSE,
   nlevels = 10L,
+  levels = NULL,
   density.params = list(),
   col.palette = viridis::viridis,
+  col = NULL,
   col.params = list(),
+  axial = NULL,
   upper.hem = NULL,
   radius = NULL,
   ...
@@ -87,13 +100,17 @@ image(
 
 - nlevels:
 
-  integer. Number of contour levels for plotting
+  integer. Approximate number of contour levels for plotting
+
+- levels:
+
+  numeric. Contour levels. Overrides `nlevels`.
 
 - density.params:
 
   list. Optional arguments passed to
   [`density.spherical()`](https://tobiste.github.io/structr/reference/density.md),
-  such as `FUN`, `n`, `sigma`, and `weights`
+  such as `FUN`, `n`, `sigma`, `weights`, and `kamb`
 
 - col.palette:
 
@@ -107,6 +124,14 @@ image(
 - col.params:
 
   list. Arguments passed to `col.palette`
+
+- axial:
+
+  logical. Whether `x` are axes (`TRUE`), so that a direction and its
+  opposite are the same, or directed data (`FALSE`). If `NULL` (the
+  default), `"Ray"` and `"Vec3"` objects are directed, and all other
+  objects are axes. The density of directed data is only given for the
+  lower (or upper) hemisphere, as set by `upper.hem`.
 
 - upper.hem:
 
@@ -126,14 +151,19 @@ image(
 
 ## Value
 
-list containing the stereographic coordinates of the grid, the counts,
-and the density.
+invisibly, an object of class `"sph_density"`, see
+[`density.spherical()`](https://tobiste.github.io/structr/reference/density.md)
 
 ## Note
 
 Densities are plotted in the equal-area projection!
 
 ## See also
+
+[`density.spherical()`](https://tobiste.github.io/structr/reference/density.md)
+and
+[`exponential_kamb()`](https://tobiste.github.io/structr/reference/density-funs.md)
+for the methods, their units, and references
 
 Other stereo-plot:
 [`arrows`](https://tobiste.github.io/structr/reference/arrows.md),
@@ -163,6 +193,15 @@ x <- rfb(100, mu = Line(120, 10), k = 5, A = diag(c(-1, 0, 1)))
 contour(x)
 
 
+# Rays are directed: densities of the lower and the upper hemisphere
+r <- Ray(c(120, 125, 130, 300), c(20, 30, 25, -40))
+contour(r)
+
+contour(r, upper.hem = TRUE)
+
+contour(r, axial = TRUE) # treat them as axes
+
+
 x_density <- density(x)
 contourf(x_density,
   col.params = list(direction = -1, begin = .05, end = .95, alpha = .75)
@@ -184,7 +223,7 @@ my_planes_eig <- ot_eigen(my_planes)
 
 stereoplot(guides = TRUE, col = "grey96")
 points(my_planes, col = "grey", pch = 16, cex = .5)
-contour(my_planes, add = TRUE, weights = wp)
+contour(my_planes, add = TRUE, density.params = list(weights = wp))
 points(my_planes_eig$vectors[3, ], col = "black", pch = 16)
 lines(my_planes_eig$vectors[3, ], ang = 90, col = "black", pch = 16)
 title(
@@ -201,7 +240,7 @@ fabric_l <- vollmer(my_lines)["D"]
 
 stereoplot(guides = TRUE, col = "grey96")
 points(my_lines, col = "grey", pch = 16, cex = .5)
-contour(my_lines, add = TRUE, weights = wl)
+contour(my_lines, add = TRUE, density.params = list(weights = wl))
 points(sph_mean(my_lines, w = wl), col = "black", pch = 16)
 title(
   main = "Lines",

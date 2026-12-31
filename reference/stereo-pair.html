@@ -75,7 +75,8 @@
 <span>  cex <span class="op">=</span> <span class="fl">1</span>,</span>
 <span>  greatcircles <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>  upper.hem <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  earea <span class="op">=</span> <span class="cn">NULL</span></span>
+<span>  earea <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  radius <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -95,11 +96,11 @@ of fault measurements are required, while Hansen's method requires at least 7.</
 
 
 <dt id="arg-lab">lab<a class="anchor" aria-label="anchor" href="#arg-lab"></a></dt>
-<dd><p>character. text labels</p></dd>
+<dd><p>character. text labels of the lines</p></dd>
 
 
 <dt id="arg-cex">cex<a class="anchor" aria-label="anchor" href="#arg-cex"></a></dt>
-<dd><p>character expansion of labels</p></dd>
+<dd><p>character expansion of the points</p></dd>
 
 
 <dt id="arg-greatcircles">greatcircles<a class="anchor" aria-label="anchor" href="#arg-greatcircles"></a></dt>
@@ -113,14 +114,18 @@ hemisphere (<code>TRUE</code>) or lower hemisphere (<code>FALSE</code>). Default
 
 
 <dt id="arg-earea">earea<a class="anchor" aria-label="anchor" href="#arg-earea"></a></dt>
-<dd><p>logical. Projection, either <code>TRUE</code> for equal-area (Lambert of Schmidt)
+<dd><p>logical. Projection, either <code>TRUE</code> for equal-area (Lambert or Schmidt)
 projection, or <code>FALSE</code> for equal-angle (Wulff or stereographic) projection.
 Defaults to <code>getOption("structr.earea")</code>.</p></dd>
 
+
+<dt id="arg-radius">radius<a class="anchor" aria-label="anchor" href="#arg-radius"></a></dt>
+<dd><p>numeric. Radius of circle. Defaults to <code>getOption("structr.radius")</code>.</p></dd>
+
 </dl></div>
     <div class="section level2">
-    <h2 id="note">Note<a class="anchor" aria-label="anchor" href="#note"></a></h2>
-    <p><code>"Plane"</code> objects will be displayed as pole to the plane.</p>
+    <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
+    <p>two-column matrix of the coordinates of the lines</p>
     </div>
 
     <div class="section level2">

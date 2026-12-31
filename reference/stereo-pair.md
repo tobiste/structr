@@ -15,7 +15,8 @@ stereo_pair(
   cex = 1,
   greatcircles = TRUE,
   upper.hem = NULL,
-  earea = NULL
+  earea = NULL,
+  radius = NULL
 )
 ```
 
@@ -35,11 +36,11 @@ stereo_pair(
 
 - lab:
 
-  character. text labels
+  character. text labels of the lines
 
 - cex:
 
-  character expansion of labels
+  character expansion of the points
 
 - greatcircles:
 
@@ -54,13 +55,17 @@ stereo_pair(
 
 - earea:
 
-  logical. Projection, either `TRUE` for equal-area (Lambert of Schmidt)
+  logical. Projection, either `TRUE` for equal-area (Lambert or Schmidt)
   projection, or `FALSE` for equal-angle (Wulff or stereographic)
   projection. Defaults to `getOption("structr.earea")`.
 
-## Note
+- radius:
 
-`"Plane"` objects will be displayed as pole to the plane.
+  numeric. Radius of circle. Defaults to `getOption("structr.radius")`.
+
+## Value
+
+two-column matrix of the coordinates of the lines
 
 ## Examples
 

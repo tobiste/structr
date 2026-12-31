@@ -13,6 +13,7 @@ stereo_path(
   n = 5L,
   upper.hem = NULL,
   earea = NULL,
+  radius = NULL,
   ...
 )
 ```
@@ -21,7 +22,7 @@ stereo_path(
 
 - x:
 
-  list of spherical objects.
+  list of spherical objects, one for each deformation step.
 
 - type:
 
@@ -46,9 +47,13 @@ stereo_path(
 
 - earea:
 
-  logical. Projection, either `TRUE` for equal-area (Lambert of Schmidt)
+  logical. Projection, either `TRUE` for equal-area (Lambert or Schmidt)
   projection, or `FALSE` for equal-angle (Wulff or stereographic)
   projection. Defaults to `getOption("structr.earea")`.
+
+- radius:
+
+  numeric. Radius of circle. Defaults to `getOption("structr.radius")`.
 
 - ...:
 

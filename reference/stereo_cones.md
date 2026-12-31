@@ -34,7 +34,9 @@ stereo_greatcircle(x, ...)
 
 - d:
 
-  numeric. conical angle in degrees.
+  numeric. conical angle in degrees. `x` and `d` are recycled to the
+  same length, e.g. several angles for one `x` give concentric small
+  circles.
 
 - col, lty, lwd:
 
@@ -52,7 +54,7 @@ stereo_greatcircle(x, ...)
 
 - earea:
 
-  logical. Projection, either `TRUE` for equal-area (Lambert of Schmidt)
+  logical. Projection, either `TRUE` for equal-area (Lambert or Schmidt)
   projection, or `FALSE` for equal-angle (Wulff or stereographic)
   projection. Defaults to `getOption("structr.earea")`.
 
@@ -75,6 +77,12 @@ stereo_greatcircle(x, ...)
   [`graphics::lines()`](https://rdrr.io/r/graphics/lines.html) and (if
   `fill=TRUE`)
   [`graphics::polygon()`](https://rdrr.io/r/graphics/polygon.html)
+
+## Details
+
+If `fill=TRUE`, a small circle is filled around its axis. A great circle
+(`stereo_greatcircle()`) is filled between its arc and the primitive
+circle in the dip direction of the plane.
 
 ## See also
 

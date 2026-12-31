@@ -40,27 +40,41 @@ list
 
 - `"axes"`:
 
-  Axes of Bingham ellipse
+  Axes of the Bingham ellipse: the intermediate and the minimum
+  concentration vector
 
 - `"k"`:
 
-  two-column vector containing the estimates for the maximum
-  (\\k\_\text{min}\\) and minimum concentration (\\k\_\text{max}\\).
+  two-element vector containing the estimates for the maximum
+  (\\k\_\text{max}\\) and minimum concentration (\\k\_\text{min}\\).
 
 - `"a95"`:
 
-  two-column vector containing the estimates for the maximum and minimum
-  95% confidence cone. In radians when `x` is an object of class
-  `"Vec3"`,otherwise in degrees.
+  two-element vector containing the semi-angles of the 95% confidence
+  ellipse along `axes`, i.e. the maximum and the minimum. In radians
+  when `x` is an object of class `"Vec3"`, otherwise in degrees.
 
 - `"beta"`:
 
   The shape factor of the distribution given by the ratio
   \\\frac{k\_\text{min}}{k\_\text{max}}\\.
 
+## Details
+
+The concentrations and confidence angles follow from the eigenvalues
+\\\lambda_1 \ge \lambda_2 \ge \lambda_3\\ of the orientation tensor
+(scaled to trace 1): \$\$k\_\text{max} = \frac{1 + \lambda_1}{2
+\lambda_3}, \quad k\_\text{min} = \frac{1 + \lambda_1}{2 \lambda_2},
+\quad \alpha\_{95} = \frac{140^\circ}{\sqrt{k n}}\$\$ The confidence
+angles hold for concentrated data only and are too small for dispersed
+data. Use
+[`bingham_ellipse()`](https://tobiste.github.io/structr/reference/bingham_ellipse.md)
+for the latter.
+
 ## See also
 
-[`inertia_tensor.spherical()`](https://tobiste.github.io/structr/reference/inertia.md)
+[`inertia_tensor.spherical()`](https://tobiste.github.io/structr/reference/inertia.md),
+[`bingham_confidence()`](https://tobiste.github.io/structr/reference/bingham_confidence.md)
 
 ## Examples
 
@@ -85,12 +99,12 @@ bingham_statistics(x)
 #> [2,] 272.29509 38.09204
 #> 
 #> $k
-#> [1] 3.487357 2.466239
+#> [1] 28.327841  6.347496
 #> 
 #> $a95
-#> [1] 7.496868 8.914776
+#> [1] 5.556826 2.630397
 #> 
 #> $beta
-#> [1] 0.7071944
+#> [1] 0.2240727
 #> 
 ```

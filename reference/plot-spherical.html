@@ -100,13 +100,13 @@ hemisphere (<code>TRUE</code>) or lower hemisphere (<code>FALSE</code>). Default
 
 
 <dt id="arg-earea">earea<a class="anchor" aria-label="anchor" href="#arg-earea"></a></dt>
-<dd><p>logical. Projection, either <code>TRUE</code> for equal-area (Lambert of Schmidt)
+<dd><p>logical. Projection, either <code>TRUE</code> for equal-area (Lambert or Schmidt)
 projection, or <code>FALSE</code> for equal-angle (Wulff or stereographic) projection.
 Defaults to <code>getOption("structr.earea")</code>.</p></dd>
 
 
 <dt id="arg-grid-params">grid.params<a class="anchor" aria-label="anchor" href="#arg-grid-params"></a></dt>
-<dd><p>list.</p></dd>
+<dd><p>list. Parameters passed to <code><a href="stereoplot.html">stereoplot()</a></code>. <code>radius</code> is also used for <code>x</code>.</p></dd>
 
 
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
@@ -119,8 +119,8 @@ Defaults to <code>getOption("structr.earea")</code>.</p></dd>
 </dl></div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
-    <p>If <code>x</code> is a Ray and <code>pch</code> is <code>NULL</code>, solid symbols show rays pointing in the lower hemisphere,
-while open symbols point into the upper hemisphere.</p>
+    <p>If <code>x</code> is a Ray and <code>pch</code> is <code>NULL</code>, solid symbols show rays pointing into the displayed
+hemisphere (the lower one by default), while open symbols point into the other hemisphere.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>

@@ -92,7 +92,8 @@ with rate \(k = (n - 1) / \sum(1 - \cos\theta')\) and the longitudes are
 uniform.</p>
 <p>The <em>colatitude test</em> $$M_E = (D_n - \frac{0.2}{n})(\sqrt{n} + 0.26 +
  \frac{\sqrt{n}}{2})$$ uses the Kolmogorov statistic \(D_n\) against the
-exponential distribution (Fisher et al., 1987; eq. 5.15), while the <em>longitude test</em> $$M_U = V_n(\sqrt{n} - 0.467 +
+exponential distribution (Fisher et al., 1987; eq. 5.15), while the
+<em>longitude test</em> $$M_U = V_n(\sqrt{n} - 0.467 +
  \frac{1.623}{\sqrt{n}})$$ uses the Kuiper statistic \(V_n\) against the uniform
 distribution (Fisher et al., 1987; eq. 5.16).
 The <em>two-pair test</em> $$M_N = D_N (\sqrt{n} - 0.01 + \frac{0.85}{\sqrt{n}})$$
@@ -103,13 +104,16 @@ levels 0.90, 0.95 and 0.99.</p>
     </div>
     <div class="section level2">
     <h2 id="note">Note<a class="anchor" aria-label="anchor" href="#note"></a></h2>
-    <p>The constants are FLE's, which are the original ones of Stephens
-(1974) and Fisher &amp; Best (1984). Mardia &amp; Jupp (2000, eq. 12.3.1,
-12.3.4) misquote them.</p>
+    <p>The constants are Fisher et al. (1987)'s, which are the original ones of Stephens
+(1974) and Fisher &amp; Best (1984).
+Eq. 5.16 in FLE misprints the constant 0.467 in \(M_U\) as 0.567. The value
+used here is that of Fisher &amp; Best (1984) and reproduces Fisher et al. (1987)'s own example.</p>
     </div>
     <div class="section level2">
     <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a></h2>
     <p>Fisher, N.I., Lewis, T. and Embleton, B.J.J. (1987) Statistical Analysis of Spherical Data. Cambridge University Press, Cambridge.</p>
+<p>Fisher, N.I. and Best, D.J. (1984), GOODNESS-OF-FIT TESTS FOR FISHER'S DISTRIBUTION ON THE SPHERE.
+Australian Journal of Statistics, 26: 142-150. <a href="https://doi.org/10.1111/j.1467-842X.1984.tb01228.x" class="external-link">doi:10.1111/j.1467-842X.1984.tb01228.x</a></p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
@@ -145,7 +149,7 @@ levels 0.90, 0.95 and 0.99.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 	Fisher longitude M_U</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> statistic = 0.92748</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> statistic = 0.93715</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> critical value (95% confidence level) = 1.207</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> null hypothesis rejected at the 95% confidence level: no</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> further statistics:</span>
@@ -188,7 +192,7 @@ levels 0.90, 0.95 and 0.99.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 	Fisher longitude M_U</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> statistic = 0.76408</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> statistic = 0.77983</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> critical value (95% confidence level) = 1.207</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> null hypothesis rejected at the 95% confidence level: no</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> further statistics:</span>

@@ -1,12 +1,19 @@
 # Projections of Spherical Data
 
 Transformation of spherical coordinates into the equal-angle (Wulff or
-"stereographic") or equal-area (Lambert of Schmidt) projection
+"stereographic") or equal-area (Lambert or Schmidt) projection
 
 ## Usage
 
 ``` r
-stereo_coords(az, inc, upper.hem = NULL, earea = NULL, radius = 1, fix = TRUE)
+stereo_coords(
+  az,
+  inc,
+  upper.hem = NULL,
+  earea = NULL,
+  radius = NULL,
+  fix = TRUE
+)
 ```
 
 ## Arguments
@@ -23,7 +30,7 @@ stereo_coords(az, inc, upper.hem = NULL, earea = NULL, radius = 1, fix = TRUE)
 
 - earea:
 
-  logical. Projection, either `TRUE` for equal-area (Lambert of Schmidt)
+  logical. Projection, either `TRUE` for equal-area (Lambert or Schmidt)
   projection, or `FALSE` for equal-angle (Wulff or stereographic)
   projection. Defaults to `getOption("structr.earea")`.
 
@@ -33,18 +40,21 @@ stereo_coords(az, inc, upper.hem = NULL, earea = NULL, radius = 1, fix = TRUE)
 
 - fix:
 
-  logical. Whether coordinates should always plot in one hemisphere?
+  logical. Whether coordinates should always plot in one hemisphere? If
+  `FALSE`, directions pointing into the other hemisphere plot outside of
+  the net.
 
 ## Value
 
-two-column vector with the transformed coordinates
+two-column matrix with the transformed coordinates
 
 ## Details
 
 In the equations below, \\\theta\\ is the angle between the vector and
 the centre of the net, i.e. \\\theta = 90^\circ - \mathrm{inc}\\ for the
-lower hemisphere, \\\phi\\ is the azimuth measured clockwise from north,
-and \\r\\ is the radius of the net (`radius`). A point with the polar
+lower hemisphere and \\\theta = 90^\circ + \mathrm{inc}\\ for the upper
+hemisphere, \\\phi\\ is the azimuth measured clockwise from north, and
+\\r\\ is the radius of the net (`radius`). A point with the polar
 coordinates \\(\rho, \psi)\\ is plotted at \$\$x = \rho \sin{\psi},
 \quad y = \rho \cos{\psi}\$\$
 

@@ -1,55 +1,44 @@
-# Point density
+# Point density at counting stations
 
-This function calculates the point density of the input spherical points
-at a series of counter stations. Creates `gridsize` regular grid of
-counter stations, calculates the distance to all input points at each
-counter station, and then calculates the density using `FUN`. Each input
-point is weighted by the corresponding item of `weights`. The weights
-are normalized to 1 before calculation.
+Point density at counting stations
 
 ## Usage
 
 ``` r
-count_points(azi, inc, FUN, sigma, ngrid, weights, r)
+count_points(grid, xyz, FUN, sigma, weights, axial = TRUE)
 ```
 
 ## Arguments
 
-- azi, inc:
+- grid:
 
-  numeric. Azimuth and inclination in degrees.
+  m x 3 matrix, unit vectors of the counting stations
 
-- FUN:
+- xyz:
 
-  The method of density estimation to use. Defaults to
-  [`exponential_kamb()`](https://tobiste.github.io/structr/reference/density-funs.md).
+  n x 3 matrix, unit vectors of the data (axes)
 
-- sigma:
+- FUN, sigma:
 
-  (optional) numeric. The number of standard deviations defining the
-  expected number of standard deviations by which a random sample from a
-  uniform distribution of points would be expected to vary from being
-  evenly distributed across the hemisphere. This controls the size of
-  the counting circle, and therefore the degree of smoothing. Higher
-  `sigma`s will lead to more smoothing of the resulting density
-  distribution. This parameter only applies to Kamb-based methods.
-  Defaults to `3`.
-
-- ngrid:
-
-  numeric. The size of the grid that the density is estimated on.
+  see
+  [`density_calc()`](https://tobiste.github.io/structr/reference/density.md)
 
 - weights:
 
-  (optional) numeric vector of length of `azi`. The relative weight to
-  be applied to each input measurement. The array will be normalized to
-  sum to 1, so absolute value of the `weights` do not affect the result.
-  Defaults to `NULL`
+  numeric vector of length n
 
-- r:
+- axial:
 
-  numeric. Radius of stereonet circle
+  see
+  [`density_calc()`](https://tobiste.github.io/structr/reference/density.md)
 
 ## Value
 
-list
+numeric vector of length m
+
+## Details
+
+The weights are scaled so that they sum up to the effective sample size
+\\n_e = (\sum w)^2 / \sum w^2\\, which is n for equal weights. The
+expected value and the standard deviation in `FUN` are then also valid
+for weighted data.

@@ -11,8 +11,11 @@ stereoplot_guides(
   radius = NULL,
   center = NULL,
   equator = TRUE,
-  lwd = 0.5,
-  equator_lwd = lwd * 1.5,
+  lwd = NULL,
+  equator_lwd = NULL,
+  rotation = 0,
+  col = NULL,
+  lty = NULL,
   ...
 )
 ```
@@ -21,11 +24,12 @@ stereoplot_guides(
 
 - d:
 
-  angle spacing between grid lines of the projection
+  angle spacing between grid lines of the projection, counted from the
+  equator and from the central meridian of the grid
 
 - earea:
 
-  logical. Projection, either `TRUE` for equal-area (Lambert of Schmidt)
+  logical. Projection, either `TRUE` for equal-area (Lambert or Schmidt)
   projection, or `FALSE` for equal-angle (Wulff or stereographic)
   projection. Defaults to `getOption("structr.earea")`.
 
@@ -51,12 +55,25 @@ stereoplot_guides(
 - equator_lwd:
 
   numeric. The line width of the drawn equator grid line. By default,
-  the equator is `1.5` times thicker then `lwd`.
+  the equator is `1.5` times thicker than `lwd`.
+
+- rotation:
+
+  numeric. Rotation of the grid in degrees (positive for
+  counter-clockwise). Ignored if `center` is given.
+
+- col:
+
+  Color of guide lines. Defaults to `getOption("structr.col")`.
+
+- lty:
+
+  Type of guide lines. Defaults to `getOption("structr.lty")`.
 
 - ...:
 
   optional arguments passed to
-  [`graphics::lines()`](https://rdrr.io/r/graphics/lines.html)
+  [`stereo_smallcircle()`](https://tobiste.github.io/structr/reference/stereo_cones.md)
 
 ## See also
 

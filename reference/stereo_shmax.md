@@ -21,11 +21,12 @@ stereo_shmax(
 
 - azi:
 
-  numeric. Angle of maximum horizontal stress in degrees
+  numeric. Azimuth of maximum horizontal stress in degrees (clockwise
+  from north)
 
 - ...:
 
-  ... arguments passed to
+  arguments passed to
   [`graphics::segments()`](https://rdrr.io/r/graphics/segments.html) or
   [`graphics::arrows()`](https://rdrr.io/r/graphics/arrows.html)
 

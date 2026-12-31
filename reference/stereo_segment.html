@@ -72,6 +72,7 @@
 <span>  earea <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  n <span class="op">=</span> <span class="fl">100L</span>,</span>
 <span>  radius <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  axial <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  <span class="va">...</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
@@ -91,23 +92,35 @@ hemisphere (<code>TRUE</code>) or lower hemisphere (<code>FALSE</code>). Default
 
 
 <dt id="arg-earea">earea<a class="anchor" aria-label="anchor" href="#arg-earea"></a></dt>
-<dd><p>logical. Projection, either <code>TRUE</code> for equal-area (Lambert of Schmidt)
+<dd><p>logical. Projection, either <code>TRUE</code> for equal-area (Lambert or Schmidt)
 projection, or <code>FALSE</code> for equal-angle (Wulff or stereographic) projection.
 Defaults to <code>getOption("structr.earea")</code>.</p></dd>
 
 
 <dt id="arg-n">n<a class="anchor" aria-label="anchor" href="#arg-n"></a></dt>
-<dd><p>integer. number of points along great-circle (100 by default)</p></dd>
+<dd><p>integer. number of points along great-circle for a segment of 90 degrees (100 by default)</p></dd>
 
 
 <dt id="arg-radius">radius<a class="anchor" aria-label="anchor" href="#arg-radius"></a></dt>
 <dd><p>numeric. Radius of circle. Defaults to <code>getOption("structr.radius")</code>.</p></dd>
 
 
+<dt id="arg-axial">axial<a class="anchor" aria-label="anchor" href="#arg-axial"></a></dt>
+<dd><p>logical. If <code>TRUE</code>, <code>x</code> and <code>y</code> are axes and the segment is the shorter
+way between them (never more than 90 degrees). If <code>FALSE</code>, the segment connects the directed
+vectors (up to 180 degrees). By default (<code>NULL</code>), <code>"Vec3"</code> and <code>"Ray"</code> are directed, while a
+<code>"Line"</code> or <code>"Plane"</code> makes the segment axial, as in <code><a href="vector-angle.html">angle()</a></code>.</p></dd>
+
+
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
 <dd><p>optional graphical parameters passed to <code><a href="https://rdrr.io/r/graphics/lines.html" class="external-link">graphics::lines()</a></code> and (if <code>fill=TRUE</code>) <code><a href="https://rdrr.io/r/graphics/polygon.html" class="external-link">graphics::polygon()</a></code></p></dd>
 
 </dl></div>
+    <div class="section level2">
+    <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
+    <p>two-column matrix of the stereographic or equal-area coordinates (invisible).
+<code>NA</code> separates the parts of a segment that crosses the primitive circle.</p>
+    </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
     <div class="dont-index"><p><code><a href="slerp.html">slerp()</a></code>, <a href="stereo_cones.html">stereo_greatcircle</a>, <code><a href="stereo_lines.html">stereo_lines()</a></code></p>

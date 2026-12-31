@@ -1,7 +1,7 @@
 # Add Arrows to a Stereoplot
 
-A quiver plot displays displacement vectors into pointing into the
-direction of movement.
+A quiver plot displays displacement vectors pointing into the direction
+of movement.
 
 ## Usage
 
@@ -14,6 +14,7 @@ stereo_arrows(
   length = 0.1,
   upper.hem = NULL,
   earea = NULL,
+  radius = NULL,
   ...
 )
 
@@ -25,20 +26,12 @@ stereo_hoeppener(
   length = 0.1,
   upper.hem = NULL,
   earea = NULL,
+  radius = NULL,
   ...
 )
 
 # S3 method for class 'spherical'
-arrows(
-  x,
-  sense,
-  scale = 0.1,
-  angle = 10,
-  length = 0.1,
-  upper.hem = NULL,
-  earea = NULL,
-  ...
-)
+arrows(x, sense, ...)
 ```
 
 ## Arguments
@@ -50,7 +43,7 @@ arrows(
 
 - sense:
 
-  numeric. Sense of the line on a fault plane. Either `1`or `-1` for
+  numeric. Sense of the line on a fault plane. Either `1` or `-1` for
   normal or thrust offset, respectively. The `"sense"` is the sign of
   the fault's rake (see
   [`Fault_from_rake()`](https://tobiste.github.io/structr/reference/fault-rake.md)
@@ -58,7 +51,8 @@ arrows(
 
 - scale:
 
-  numeric. Scales the length of the vector. `0.1` by default
+  numeric. Scales the length of the vector (as fraction of the radius).
+  `0.1` by default
 
 - angle:
 
@@ -77,9 +71,13 @@ arrows(
 
 - earea:
 
-  logical. Projection, either `TRUE` for equal-area (Lambert of Schmidt)
+  logical. Projection, either `TRUE` for equal-area (Lambert or Schmidt)
   projection, or `FALSE` for equal-angle (Wulff or stereographic)
   projection. Defaults to `getOption("structr.earea")`.
+
+- radius:
+
+  numeric. Radius of circle. Defaults to `getOption("structr.radius")`.
 
 - ...:
 

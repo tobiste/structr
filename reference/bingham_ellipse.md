@@ -16,7 +16,8 @@ modified after the python package `apsg` (v.2.0.6) by O. Lexa
 
 - lambda:
 
-  numeric. Eigenvalues of the orientation tensor, descending. See
+  numeric. Eigenvalues of the orientation tensor (scaled to trace 1),
+  descending. See
   [`ot_eigen()`](https://tobiste.github.io/structr/reference/ot_eigen.md)
   for details
 
@@ -41,12 +42,15 @@ modified after the python package `apsg` (v.2.0.6) by O. Lexa
 
 - which:
 
-  integer. Index of the Eigenvector of the ellipse is centered on. One
-  of `1` (the default), `2` or `3`.
+  integer. Index of the Eigenvector the ellipse is centered on. One of
+  `1` (the default), `2` or `3`.
 
 ## Value
 
-list
+list with the center `mu`, the confidence `level`, the `axes` of the
+ellipse, and the corresponding semi-angles `gamma` (in degrees). See
+[`bingham_confidence()`](https://tobiste.github.io/structr/reference/bingham_confidence.md)
+to plot it.
 
 ## Details
 
@@ -54,15 +58,29 @@ Large-sample (central limit theorem) approximation: the angle of the
 sample eigenvector \\\nu_i\\ toward \\\nu_j\\ is approximately normal
 with variance \\m\_{ij} / (n (\lambda_i - \lambda_j)^2)\\, with
 \\m\_{ij} = \text{mean}((x \cdot \nu_i)^2 (x \cdot \nu_j)^2)\\. The
-semi-angles of the region are \$\$\arcsin(\sqrt(\chi^2_2(\text{level})
-\times m\_{ij} / (n (\lambda_i - \lambda_j)^2)))\$\$, 90° for equal
-eigenvalues.
+semi-angles of the region are
+\$\$\arcsin\left(\sqrt{\frac{\chi^2_2(\text{level}) \\ m\_{ij}}{n
+(\lambda_i - \lambda_j)^2}}\right),\$\$ and 90° for equal eigenvalues.
 
-The moments make it valid for any distribution of axes; for rotationally
-symmetric data it is the cone of FLE eq. 6.11-6.13. Under the Bingham
-model \\m\_{ij} / (\lambda_i - \lambda_j)^2\\ tends to \\1 / (2
-\Delta\_{ij})\\, the semi-axes \\ \sqrt{\big(\chi^2_2(\text{level}) / (2
-n \Delta\_{ij})\big)}\\ of Bingham (1974, eq. 7.24).
+The axes of the ellipse are the other two eigenvectors. This is exact
+(for large samples) if the distribution is symmetric about the planes of
+the eigenvectors, such as the Bingham distribution, and an approximation
+for skewed data.
+
+For rotationally symmetric data, the region is the cone of Fisher et al.
+(1987, eq. 6.11-6.13). Under the Bingham model with concentrations
+\\\kappa_i\\, \\m\_{ij} / (\lambda_i - \lambda_j)^2\\ tends to \\1 / (2
+\Delta\_{ij})\\ with \\\Delta\_{ij} = (\kappa_i - \kappa_j)(\lambda_i -
+\lambda_j)\\, which gives the semi-axes \\\sqrt{\chi^2_2(\text{level}) /
+(2 n \Delta\_{ij})}\\ of Bingham (1974, eq. 7.24).
+
+## References
+
+Bingham, C. (1974). An antipodally symmetric distribution on the sphere.
+Annals of Statistics, 2, 1201–1225.
+
+Fisher, N. I., Lewis, T., & Embleton, B. J. J. (1987). Statistical
+Analysis of Spherical Data. Cambridge: Cambridge University Press.
 
 ## See also
 
@@ -77,8 +95,8 @@ Other confidence:
 ``` r
 x <- example_planes
 t <- ot_eigen(x)
-m <- axial_cross_moments(x, ot_eigen(x)$vectors)
-r4 <- bingham_ellipse(lambda = t$values, nu = t$vectors, cross_moments = m, n = nrow(x), which = 1)
+m <- axial_cross_moments(x, t$vectors)
+r4 <- bingham_ellipse(lambda = t$values, nu = t$vectors, cross_moments = m, n = nrow(x))
 print(r4)
 #> $mu
 #> Vector (Vec3) object (n = 1):

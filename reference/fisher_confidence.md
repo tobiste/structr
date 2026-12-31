@@ -1,7 +1,6 @@
 # Confidence region for Fisher statistics
 
-Circle of angular radius \\\alpha\\ (degrees) around the mean vector
-\\\mu\\.
+Circle of angular radius \\\alpha\\ around the mean vector \\\mu\\.
 
 ## Usage
 
@@ -13,19 +12,24 @@ fisher_confidence(mu, alpha, n = 512L)
 
 - mu:
 
-  Object of class `spherical`
+  Mean vector. Object of class `"Vec3"`, `"Line"`, `"Ray"`, or `"Plane"`
+  with one row.
 
 - alpha:
 
-  numeric. Angle in degrees.
+  numeric. Angular radius, e.g. from
+  [`sph_confidence_angle()`](https://tobiste.github.io/structr/reference/stats.md).
+  In radians if `mu` is a `"Vec3"` object, in degrees if otherwise.
 
 - n:
 
-  integer. Resolution of the cone (number of points for the cone line)
+  integer. Number of points along the boundary of the region
 
 ## Value
 
-object of class `"confidence_region"`
+object of class `"confidence_region"`, a list with the `center` and the
+boundary (`ellipse`) as `"Vec3"` object. For planes, the latter are the
+poles.
 
 ## See also
 
@@ -46,6 +50,5 @@ alpha <- sph_confidence_angle(x)
 r1 <- fisher_confidence(mu, alpha = alpha)
 
 plot(x, col = "grey")
-points(mu, col = "red", pch = 16, cex = 1.5)
 stereo_confidence(r1, col = "red")
 ```

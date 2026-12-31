@@ -22,7 +22,8 @@ stereoplot(
   centercross = NULL,
   ticks = NULL,
   radius = NULL,
-  center = NULL
+  center = NULL,
+  upper.hem = NULL
 )
 ```
 
@@ -30,7 +31,7 @@ stereoplot(
 
 - earea:
 
-  logical. Projection, either `TRUE` for equal-area (Lambert of Schmidt)
+  logical. Projection, either `TRUE` for equal-area (Lambert or Schmidt)
   projection, or `FALSE` for equal-angle (Wulff or stereographic)
   projection. Defaults to `getOption("structr.earea")`.
 
@@ -67,15 +68,16 @@ stereoplot(
 
 - origin.text:
 
-  character. Text at origin of plot. Defaults to
-  `getOption("structr.origin.text")`.
+  character. Text at the origin of the azimuth, i.e. at the top of the
+  plot. Defaults to `getOption("structr.origin.text")`.
 
 - labels:
 
   this can either be a logical value specifying whether (numerical)
   annotations are to be made next to the tick marks, or a character or
-  expression vector of labels to be placed next to the tick points.
-  Defaults to `getOption("structr.labels")`.
+  expression vector of labels to be placed next to the tick points (one
+  for each tick, clockwise from north). Defaults to
+  `getOption("structr.labels")`.
 
 - ladj:
 
@@ -90,8 +92,8 @@ stereoplot(
 
 - ticks:
 
-  integer. Angle between ticks. if `NULL` (the default), no ticks are
-  drawn. Defaults to `getOption("structr.ticks")`.
+  integer. Angle between ticks, or `FALSE` for no ticks. Defaults to
+  `getOption("structr.ticks")`.
 
 - radius:
 
@@ -102,6 +104,11 @@ stereoplot(
   object of class `"Vec3"`, `"Line"`, `"Ray"`, or `"Plane"` specifying
   the center of the projection grid. If `NULL` (the default), the center
   is at the origin of the plot (i.e. meridonal). Overwrites `guides`.
+
+- upper.hem:
+
+  logical. Hemisphere in which the grid around `center` is shown.
+  Defaults to `getOption("structr.upper.hem")`.
 
 ## See also
 

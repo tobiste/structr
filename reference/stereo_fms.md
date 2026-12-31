@@ -12,6 +12,9 @@ stereo_fms(
   fill = TRUE,
   col = "#BEBEBE80",
   border = "black",
+  upper.hem = NULL,
+  earea = NULL,
+  radius = NULL,
   ...
 )
 ```
@@ -28,16 +31,31 @@ stereo_fms(
 
 - fill:
 
-  logical. Whether to fill the inner part of the small-circle? `FALSE`
-  by default.
+  logical. Whether to fill the quadrants that contain \\\sigma_3\\?
 
 - col:
 
-  fill color of quadrant
+  fill color of the quadrants
 
 - border:
 
-  Color of the filled small-circle's outline (ignored if `fill=FALSE`)
+  color of the principal fault planes
+
+- upper.hem:
+
+  logical. Whether the projection is shown for upper hemisphere (`TRUE`)
+  or lower hemisphere (`FALSE`). Defaults to
+  `getOption("structr.upper.hem")`.
+
+- earea:
+
+  logical. Projection, either `TRUE` for equal-area (Lambert or Schmidt)
+  projection, or `FALSE` for equal-angle (Wulff or stereographic)
+  projection. Defaults to `getOption("structr.earea")`.
+
+- radius:
+
+  numeric. Radius of circle. Defaults to `getOption("structr.radius")`.
 
 - ...:
 
@@ -50,7 +68,6 @@ stereo_fms(
 
 ## See also
 
-`stereo_fms()` and
 [`principal_fault()`](https://tobiste.github.io/structr/reference/principal_fault.md)
 
 ## Examples

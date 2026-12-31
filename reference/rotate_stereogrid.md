@@ -25,7 +25,8 @@ rotate_stereogrid(
 
 - d:
 
-  angle spacing between grid lines of the projection
+  angle spacing between grid lines of the projection, counted from the
+  equator and from the central meridian of the grid
 
 - col:
 
@@ -43,7 +44,7 @@ rotate_stereogrid(
 - equator_lwd:
 
   numeric. The line width of the drawn equator grid line. By default,
-  the equator is `1.5` times thicker then `lwd`.
+  the equator is `1.5` times thicker than `lwd`.
 
 - lty:
 
@@ -52,11 +53,12 @@ rotate_stereogrid(
 - ...:
 
   arguments passed to
-  [`graphics::lines()`](https://rdrr.io/r/graphics/lines.html)
+  [`stereo_smallcircle()`](https://tobiste.github.io/structr/reference/stereo_cones.md),
+  such as `earea`, `upper.hem`, or `radius`
 
 ## Examples
 
 ``` r
-stereoplot(guide = FALSE)
+stereoplot(guides = FALSE)
 rotate_stereogrid(Plane(120, 50), earea = FALSE)
 ```

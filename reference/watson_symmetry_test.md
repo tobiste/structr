@@ -70,7 +70,7 @@ watson_symmetry_test(e, k, n = nrow(r))
 #> 
 #>  Watson bipolar symmetry
 #> 
-#> statistic = 4116.7, df = 2, p-value < 2.2e-16
+#> statistic = 4237.2, df = 2, p-value < 2.2e-16
 #> critical value (95% confidence level) = 5.9915
 #> null hypothesis rejected at the 95% confidence level: yes
 #> source: Mardia & Jupp (2000), eq. 10.7.8-10.7.18 
@@ -80,7 +80,7 @@ watson_symmetry_test(e, k, n = nrow(r))
 #> 
 #>  Watson girdle symmetry
 #> 
-#> statistic = -1390.2, df = 2, p-value = 1
+#> statistic = -1430.5, df = 2, p-value = 1
 #> critical value (95% confidence level) = 5.9915
 #> null hypothesis rejected at the 95% confidence level: no
 #> source: Mardia & Jupp (2000), eq. 10.7.8-10.7.18 

@@ -8,7 +8,18 @@ stereographic/equal-area projection plot.
 ``` r
 fault_plot(x, type = c("angelier", "hoeppener"), ...)
 
-hoeppener(x, pch = 1, col = "black", cex = 1, bg = NULL, points = TRUE, ...)
+hoeppener(
+  x,
+  pch = 1,
+  col = "black",
+  cex = 1,
+  bg = NULL,
+  points = TRUE,
+  upper.hem = NULL,
+  earea = NULL,
+  radius = NULL,
+  ...
+)
 
 angelier(
   x,
@@ -19,6 +30,9 @@ angelier(
   cex = 1,
   points = TRUE,
   bg = NULL,
+  upper.hem = NULL,
+  earea = NULL,
+  radius = NULL,
   ...
 )
 ```
@@ -47,6 +61,22 @@ angelier(
 
   logical. Whether the lineation points (*Angelier plot*) or poles
   (*Hoeppener plot*) should be added to the plot
+
+- upper.hem:
+
+  logical. Whether the projection is shown for upper hemisphere (`TRUE`)
+  or lower hemisphere (`FALSE`). Defaults to
+  `getOption("structr.upper.hem")`.
+
+- earea:
+
+  logical. Projection, either `TRUE` for equal-area (Lambert or Schmidt)
+  projection, or `FALSE` for equal-angle (Wulff or stereographic)
+  projection. Defaults to `getOption("structr.earea")`.
+
+- radius:
+
+  numeric. Radius of circle. Defaults to `getOption("structr.radius")`.
 
 - lty, lwd, cex, pch, col, bg:
 

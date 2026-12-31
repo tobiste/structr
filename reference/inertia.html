@@ -90,7 +90,8 @@ where the rows are the observations and the columns are the coordinates.</p></dd
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
-    <p>$$\mathbf{I} = n - (x_i, y_i, z_i) \mathbf{T} (x_i, y_i, z_i)^{\mathsf{T}}$$</p>
+    <p>$$\mathbf{I} = n\mathbf{E} - \sum_{i=1}^{n} (x_i, y_i, z_i)^\mathsf{T} (x_i, y_i, z_i)$$
+with \((x_i, y_i, z_i)\) as a row vector.</p>
     </div>
     <div class="section level2">
     <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a></h2>
@@ -107,10 +108,10 @@ Statistical Analysis of Spherical Data. Cambridge: Cambridge University Press.</
     <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">20250411</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">x</span> <span class="op">&lt;-</span> <span class="fu"><a href="rfb.html">rfb</a></span><span class="op">(</span><span class="fl">100</span>, mu <span class="op">=</span> <span class="fu"><a href="classes.html">Line</a></span><span class="op">(</span><span class="fl">120</span>, <span class="fl">50</span><span class="op">)</span>, k <span class="op">=</span> <span class="fl">1</span>, A <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/diag.html" class="external-link">diag</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">10</span>, <span class="fl">0</span>, <span class="fl">0</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu">inertia_tensor</span><span class="op">(</span><span class="va">x</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>           [,1]      [,2]      [,3]</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [1,]  87.52715 114.96881 104.82002</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [2,] 114.96881  59.99077  99.99774</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [3,] 104.82002  99.99774  52.48208</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>           [,1]         [,2]         [,3]</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1,] 87.527149 14.968812973  4.820016721</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [2,] 14.968813 59.990771824 -0.002258388</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [3,]  4.820017 -0.002258388 52.482078740</span>
 </code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

@@ -74,6 +74,9 @@ friction coefficient using the focal mechanism / beach ball style.</p>
 <span>  fill <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>  col <span class="op">=</span> <span class="st">"#BEBEBE80"</span>,</span>
 <span>  border <span class="op">=</span> <span class="st">"black"</span>,</span>
+<span>  upper.hem <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  earea <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  radius <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  <span class="va">...</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
@@ -91,15 +94,31 @@ friction coefficient using the focal mechanism / beach ball style.</p>
 
 
 <dt id="arg-fill">fill<a class="anchor" aria-label="anchor" href="#arg-fill"></a></dt>
-<dd><p>logical. Whether to fill the inner part of the small-circle? <code>FALSE</code> by default.</p></dd>
+<dd><p>logical. Whether to fill the quadrants that contain \(\sigma_3\)?</p></dd>
 
 
 <dt id="arg-col">col<a class="anchor" aria-label="anchor" href="#arg-col"></a></dt>
-<dd><p>fill color of quadrant</p></dd>
+<dd><p>fill color of the quadrants</p></dd>
 
 
 <dt id="arg-border">border<a class="anchor" aria-label="anchor" href="#arg-border"></a></dt>
-<dd><p>Color of the filled small-circle's outline (ignored if <code>fill=FALSE</code>)</p></dd>
+<dd><p>color of the principal fault planes</p></dd>
+
+
+<dt id="arg-upper-hem">upper.hem<a class="anchor" aria-label="anchor" href="#arg-upper-hem"></a></dt>
+<dd><p>logical. Whether the projection is shown for upper
+hemisphere (<code>TRUE</code>) or lower hemisphere (<code>FALSE</code>). Defaults to
+<code>getOption("structr.upper.hem")</code>.</p></dd>
+
+
+<dt id="arg-earea">earea<a class="anchor" aria-label="anchor" href="#arg-earea"></a></dt>
+<dd><p>logical. Projection, either <code>TRUE</code> for equal-area (Lambert or Schmidt)
+projection, or <code>FALSE</code> for equal-angle (Wulff or stereographic) projection.
+Defaults to <code>getOption("structr.earea")</code>.</p></dd>
+
+
+<dt id="arg-radius">radius<a class="anchor" aria-label="anchor" href="#arg-radius"></a></dt>
+<dd><p>numeric. Radius of circle. Defaults to <code>getOption("structr.radius")</code>.</p></dd>
 
 
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
@@ -112,7 +131,7 @@ friction coefficient using the focal mechanism / beach ball style.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
-    <div class="dont-index"><p><code>stereo_fms()</code> and <code><a href="principal_fault.html">principal_fault()</a></code></p></div>
+    <div class="dont-index"><p><code><a href="principal_fault.html">principal_fault()</a></code></p></div>
     </div>
 
     <div class="section level2">

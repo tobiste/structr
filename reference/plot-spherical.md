@@ -40,13 +40,15 @@ plot(x, upper.hem = NULL, earea = NULL, grid.params = list(), ...)
 
 - earea:
 
-  logical. Projection, either `TRUE` for equal-area (Lambert of Schmidt)
+  logical. Projection, either `TRUE` for equal-area (Lambert or Schmidt)
   projection, or `FALSE` for equal-angle (Wulff or stereographic)
   projection. Defaults to `getOption("structr.earea")`.
 
 - grid.params:
 
-  list.
+  list. Parameters passed to
+  [`stereoplot()`](https://tobiste.github.io/structr/reference/stereoplot.md).
+  `radius` is also used for `x`.
 
 - ...:
 
@@ -63,9 +65,9 @@ plot(x, upper.hem = NULL, earea = NULL, grid.params = list(), ...)
 
 ## Details
 
-If `x` is a Ray and `pch` is `NULL`, solid symbols show rays pointing in
-the lower hemisphere, while open symbols point into the upper
-hemisphere.
+If `x` is a Ray and `pch` is `NULL`, solid symbols show rays pointing
+into the displayed hemisphere (the lower one by default), while open
+symbols point into the other hemisphere.
 
 ## See also
 

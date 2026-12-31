@@ -1,6 +1,6 @@
 # Stereoplot Tick Marks
 
-Adds stereoplot trick marks to an existing plot
+Adds stereoplot tick marks to an existing plot
 
 ## Usage
 
@@ -31,8 +31,9 @@ stereoplot_ticks(
 
   this can either be a logical value specifying whether (numerical)
   annotations are to be made next to the tick marks, or a character or
-  expression vector of labels to be placed next to the tick points.
-  Defaults to `getOption("structr.labels")`.
+  expression vector of labels to be placed next to the tick points (one
+  for each tick, clockwise from north). Defaults to
+  `getOption("structr.labels")`.
 
 - ladj:
 
@@ -51,7 +52,7 @@ stereoplot_ticks(
 
 - cex:
 
-  numeric. Character expansion controls the font size of thee labels.
+  numeric. Character expansion controls the font size of the labels.
 
 - ...:
 

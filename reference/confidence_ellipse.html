@@ -70,21 +70,22 @@
 <span>  n_iter <span class="op">=</span> <span class="fl">10000L</span>,</span>
 <span>  alpha <span class="op">=</span> <span class="fl">0.05</span>,</span>
 <span>  res <span class="op">=</span> <span class="fl">512L</span>,</span>
-<span>  isotropic <span class="op">=</span> <span class="cn">FALSE</span></span>
+<span>  isotropic <span class="op">=</span> <span class="cn">FALSE</span>,</span>
+<span>  axial <span class="op">=</span> <span class="op">!</span><span class="fu"><a href="classes.html">is.Ray</a></span><span class="op">(</span><span class="va">x</span><span class="op">)</span>,</span>
+<span>  bootstrap <span class="op">=</span> <span class="cn">TRUE</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
     <h2 id="source">Source<a class="anchor" aria-label="anchor" href="#source"></a></h2>
-    <p><code>geologyGeometry</code> (J.R. Davis): http://www.joshuadavis.us/software/</p>
+    <p>modified after <code>geologyGeometry</code> (J.R. Davis): http://www.joshuadavis.us/software/</p>
     </div>
     <div class="section level2">
     <h2 id="arguments">Arguments<a class="anchor" aria-label="anchor" href="#arguments"></a></h2>
 
 
 <dl><dt id="arg-x">x<a class="anchor" aria-label="anchor" href="#arg-x"></a></dt>
-<dd><p>object of class <code>"Vec3"</code>, <code>"Line"</code>, <code>"Ray"</code>, or <code>"Plane"</code>, where the
-rows are the observations and the columns are the coordinates.</p></dd>
+<dd><p>object of class <code>"Vec3"</code>, <code>"Line"</code>, <code>"Ray"</code>, or <code>"Plane"</code></p></dd>
 
 
 <dt id="arg-n-iter">n_iter<a class="anchor" aria-label="anchor" href="#arg-n-iter"></a></dt>
@@ -96,50 +97,68 @@ rows are the observations and the columns are the coordinates.</p></dd>
 
 
 <dt id="arg-res">res<a class="anchor" aria-label="anchor" href="#arg-res"></a></dt>
-<dd><p>integer. The resolution with which to sample the boundary curve of the (1 - <code>alpha</code>) * 100% percentile region.</p></dd>
+<dd><p>integer. Number of vectors along the boundary of the
+(1 - <code>alpha</code>) * 100% percentile region. No boundary is returned if <code>0</code>.</p></dd>
 
 
 <dt id="arg-isotropic">isotropic<a class="anchor" aria-label="anchor" href="#arg-isotropic"></a></dt>
 <dd><p>logical. If <code>TRUE</code>, forces the inverse covariance to the identity matrix and hence the region to be circular.</p></dd>
 
+
+<dt id="arg-axial">axial<a class="anchor" aria-label="anchor" href="#arg-axial"></a></dt>
+<dd><p>logical. Whether <code>x</code> are axes (<code>TRUE</code>) or directed vectors
+(<code>FALSE</code>). By default, only <code>"Ray"</code> objects are directed.</p></dd>
+
+
+<dt id="arg-bootstrap">bootstrap<a class="anchor" aria-label="anchor" href="#arg-bootstrap"></a></dt>
+<dd><p>logical. Set to <code>FALSE</code> if <code>x</code> already contains bootstrapped
+estimates, e.g. the principal stress axes of resampled fault data. Then <code>x</code>
+is not resampled and the region contains \(1 - \alpha\) of <code>x</code>.</p></dd>
+
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>object of class <code>"confidence_region"</code>, here with additional arguments:</p><dl><dt><code>center</code></dt>
-<dd><p>Projected mean of <code>x</code></p></dd>
+    <p>object of class <code>"confidence_region"</code>, a list with</p><dl><dt><code>center</code></dt>
+<dd><p>Projected mean of <code>x</code>, in the class of <code>x</code></p></dd>
 
-<dt><code>cov</code></dt>
+<dt><code>cov_inv</code></dt>
 <dd><p>Inverse covariance matrix in the tangent space, which is the identity if <code>isotropic</code> is <code>TRUE</code></p></dd>
 
 <dt><code>rotation</code></dt>
-<dd><p>Rotation matrix used</p></dd>
+<dd><p>Rotation matrix. The rows are the center and the two axes of the tangent space.</p></dd>
 
 <dt><code>quantiles</code></dt>
-<dd><p>Quantiles of Mahalanobis norm</p></dd>
+<dd><p>Quantiles of the Mahalanobis distance of the bootstrapped means</p></dd>
 
-<dt><code>pvalue.ray</code></dt>
-<dd><p>For rays: p-value for each ray in <code>x</code>, i.e. the fraction of <code>x</code> that are farther from <code>center</code> than the given ray.</p></dd>
+<dt><code>pvalue</code></dt>
+<dd><p>p-value of each bootstrapped mean, i.e. the fraction of bootstrapped means that are farther from <code>center</code></p></dd>
 
-<dt><code>pvalue.line</code></dt>
-<dd><p>For lines: p-value for each line in <code>x</code>, i.e. the fraction of <code>x</code> that are farther from <code>center</code> than the given line</p></dd>
-
-<dt><code>pvalue.line.FUN</code>,<code>pvalue.ray.FUN</code></dt>
-<dd><p>The function to calculate the p-value for a given vector</p></dd>
+<dt><code>pvalue.FUN</code></dt>
+<dd><p>Function that gives the p-value for the null-hypothesis that the given vector (spherical object) is the mean</p></dd>
 
 <dt><code>angles</code></dt>
-<dd><p>Angles of the semi-axis of the confidence ellipse (in radians if <code>x</code> is a <code>"Vec3"</code> object, in degrees if otherwise.)</p></dd>
+<dd><p>Semi-axes of the confidence ellipse, in ascending order (in radians if <code>x</code> is a <code>"Vec3"</code> object, in degrees if otherwise.)</p></dd>
 
 <dt><code>ellipse</code></dt>
-<dd><p>Confidence ellipse given as <code>"Vec3"</code> object with <code>res</code> vectors</p></dd>
+<dd><p>Confidence ellipse given as <code>"Vec3"</code> object with <code>res</code> vectors. For planes, these are the poles.</p></dd>
+
+<dt><code>boot</code></dt>
+<dd><p>Bootstrapped means as <code>"Vec3"</code> object</p></dd>
 
 
 </dl></div>
     <div class="section level2">
+    <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
+    <p>The data are resampled with replacement <code>n_iter</code> times. The region
+is centered on the projected mean of <code>x</code> and contains \(1 - \alpha\) of the
+bootstrapped means, based on their Mahalanobis distance in the tangent space
+at the center (Davis and Titus, 2017, Sections 5.3 and 5.5).</p>
+    </div>
+    <div class="section level2">
     <h2 id="note">Note<a class="anchor" aria-label="anchor" href="#note"></a></h2>
-    <p>The inference is based on percentiles of Mahalanobis distance in the tangent
-space at the mean of the bootstrapped means. The user should check that the
-bootstrapped means form a tight ellipsoidal cluster, before taking such a
-region seriously.</p>
+    <p>The user should check that the bootstrapped means (<code>boot</code>) form a tight
+ellipsoidal cluster, before taking such a region seriously. The regions tend to
+be too small for small samples (Davis and Titus, 2017, Section 5.6).</p>
     </div>
     <div class="section level2">
     <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a></h2>
@@ -159,16 +178,16 @@ for three-dimensional orientational data. Journal of Structural Geology,
     <div class="section level2">
     <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
     <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">20250411</span><span class="op">)</span></span></span>
-<span class="r-in"><span><span class="va">ce</span> <span class="op">&lt;-</span> <span class="fu">confidence_ellipse</span><span class="op">(</span><span class="fu"><a href="classes.html">Ray</a></span><span class="op">(</span><span class="va">example_lines</span><span class="op">)</span>, n_iter <span class="op">=</span> <span class="fl">1000</span>, res <span class="op">=</span> <span class="fl">10</span><span class="op">)</span></span></span>
-<span class="r-in"><span><span class="co"># print(ce)</span></span></span>
+<span class="r-in"><span><span class="va">ce</span> <span class="op">&lt;-</span> <span class="fu">confidence_ellipse</span><span class="op">(</span><span class="va">example_lines</span>, n_iter <span class="op">=</span> <span class="fl">1000</span><span class="op">)</span></span></span>
 <span class="r-in"><span></span></span>
-<span class="r-in"><span><span class="co"># Check how many vectors lie outside quantiles:</span></span></span>
-<span class="r-in"><span><span class="fu">stats</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/r/stats/quantile.html" class="external-link">quantile</a></span><span class="op">(</span><span class="va">ce</span><span class="op">$</span><span class="va">pvalue</span>, probs <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.00</span>, <span class="fl">0.05</span>, <span class="fl">0.25</span>, <span class="fl">0.50</span>, <span class="fl">0.75</span>, <span class="fl">1.00</span><span class="op">)</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>      0%      5%     25%     50%     75%    100% </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 0.00000 0.04995 0.24975 0.49950 0.74925 0.99900 </span>
+<span class="r-in"><span><span class="co"># Do the bootstrapped means form an ellipsoidal cluster?</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">example_lines</span>, col <span class="op">=</span> <span class="st">"grey"</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/graphics/points.html" class="external-link">points</a></span><span class="op">(</span><span class="va">ce</span><span class="op">$</span><span class="va">boot</span>, pch <span class="op">=</span> <span class="fl">16</span>, cex <span class="op">=</span> <span class="fl">0.3</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="stereo_confidence.html">stereo_confidence</a></span><span class="op">(</span><span class="va">ce</span>, col <span class="op">=</span> <span class="st">"red"</span><span class="op">)</span></span></span>
+<span class="r-plt img"><img src="confidence_ellipse-1.png" alt="" width="1094" height="676"></span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># Hypothesis testing (reject if p-value &lt; alpha):</span></span></span>
-<span class="r-in"><span><span class="va">ce</span><span class="op">$</span><span class="fu">pvalue.FUN</span><span class="op">(</span><span class="op">(</span><span class="fu"><a href="classes.html">Line</a></span><span class="op">(</span><span class="fl">90</span>, <span class="fl">0</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">ce</span><span class="op">$</span><span class="fu">pvalue.FUN</span><span class="op">(</span><span class="fu"><a href="classes.html">Line</a></span><span class="op">(</span><span class="fl">90</span>, <span class="fl">0</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [1] 0</span>
 </code></pre></div>
     </div>

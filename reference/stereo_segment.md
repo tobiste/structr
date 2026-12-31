@@ -12,6 +12,7 @@ stereo_segment(
   earea = NULL,
   n = 100L,
   radius = NULL,
+  axial = NULL,
   ...
 )
 ```
@@ -30,17 +31,27 @@ stereo_segment(
 
 - earea:
 
-  logical. Projection, either `TRUE` for equal-area (Lambert of Schmidt)
+  logical. Projection, either `TRUE` for equal-area (Lambert or Schmidt)
   projection, or `FALSE` for equal-angle (Wulff or stereographic)
   projection. Defaults to `getOption("structr.earea")`.
 
 - n:
 
-  integer. number of points along great-circle (100 by default)
+  integer. number of points along great-circle for a segment of 90
+  degrees (100 by default)
 
 - radius:
 
   numeric. Radius of circle. Defaults to `getOption("structr.radius")`.
+
+- axial:
+
+  logical. If `TRUE`, `x` and `y` are axes and the segment is the
+  shorter way between them (never more than 90 degrees). If `FALSE`, the
+  segment connects the directed vectors (up to 180 degrees). By default
+  (`NULL`), `"Vec3"` and `"Ray"` are directed, while a `"Line"` or
+  `"Plane"` makes the segment axial, as in
+  [`angle()`](https://tobiste.github.io/structr/reference/vector-angle.md).
 
 - ...:
 
@@ -48,6 +59,12 @@ stereo_segment(
   [`graphics::lines()`](https://rdrr.io/r/graphics/lines.html) and (if
   `fill=TRUE`)
   [`graphics::polygon()`](https://rdrr.io/r/graphics/polygon.html)
+
+## Value
+
+two-column matrix of the stereographic or equal-area coordinates
+(invisible). `NA` separates the parts of a segment that crosses the
+primitive circle.
 
 ## See also
 

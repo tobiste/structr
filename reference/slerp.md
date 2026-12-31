@@ -10,6 +10,9 @@ slerp(x0, x1, t)
 # Default S3 method
 slerp(x0, x1, t)
 
+# S3 method for class 'Plane'
+slerp(x0, x1, t)
+
 # S3 method for class 'Vec3'
 slerp(x0, x1, t)
 
@@ -17,9 +20,6 @@ slerp(x0, x1, t)
 slerp(x0, x1, t)
 
 # S3 method for class 'Ray'
-slerp(x0, x1, t)
-
-# S3 method for class 'Plane'
 slerp(x0, x1, t)
 
 # S3 method for class 'Pair'

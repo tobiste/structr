@@ -43,5 +43,7 @@ objects of same class as `x`
 veca <- Vec3(1, 0, 0)
 vecb <- Vec3(0, 0, 1)
 rotate_ab(example_planes[1, ], veca, vecb)
-#> Error in rotate_ab(example_planes[1, ], veca, vecb): could not find function "rotate_ab"
+#> Plane object (n = 1):
+#> dip_direction           dip 
+#>      38.23849      51.61366 
 ```

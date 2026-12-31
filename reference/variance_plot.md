@@ -2,7 +2,9 @@
 
 Shows the greatcircle of the shortest distance between a set of vectors
 to a specified vector in a stereoplot. The greatcircles are color-coded
-by the angular distance.
+by the angular distance. The angles are the ones used by
+[`geodesic_var()`](https://tobiste.github.io/structr/reference/geodesic-var.md):
+`"Ray"` is directed, all others are axes (angles up to 90 degrees).
 
 ## Usage
 
@@ -55,7 +57,7 @@ variance_plot(
 
 - earea:
 
-  logical. Projection, either `TRUE` for equal-area (Lambert of Schmidt)
+  logical. Projection, either `TRUE` for equal-area (Lambert or Schmidt)
   projection, or `FALSE` for equal-angle (Wulff or stereographic)
   projection. Defaults to `getOption("structr.earea")`.
 

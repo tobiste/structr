@@ -27,10 +27,11 @@ axial_cross_moments(x, nu)
 
 ## Details
 
-Matrix of unit vectors `x` for Eigenvectors `\nu` is \$\$m\_{ij} =
-\frac{1}{n} \sum\_{k=1}^{n} \left( \mathbf{x}\_k \cdot \mathbf{\nu}\_i
-\right)^2 \left( \mathbf{x}\_k \cdot \mathbf{\nu}\_j \right)^2 , \qquad
-i, j = 1, 2, 3 \$\$
+For the unit vectors \\\mathbf{x}\_k\\ and the Eigenvectors
+\\\mathbf{\nu}\_i\\, the moments are \$\$ m\_{ij} = \frac{1}{n}
+\sum\_{k=1}^{n} \left( \mathbf{x}\_k \cdot \mathbf{\nu}\_i \right)^2
+\left( \mathbf{x}\_k \cdot \mathbf{\nu}\_j \right)^2 , \qquad i, j = 1,
+2, 3 \$\$
 
 ## Examples
 

@@ -86,7 +86,8 @@
 
 
 <dt id="arg-d">d<a class="anchor" aria-label="anchor" href="#arg-d"></a></dt>
-<dd><p>angle spacing between grid lines of the projection</p></dd>
+<dd><p>angle spacing between grid lines of the projection, counted from the
+equator and from the central meridian of the grid</p></dd>
 
 
 <dt id="arg-col">col<a class="anchor" aria-label="anchor" href="#arg-col"></a></dt>
@@ -102,7 +103,7 @@
 
 
 <dt id="arg-equator-lwd">equator_lwd<a class="anchor" aria-label="anchor" href="#arg-equator-lwd"></a></dt>
-<dd><p>numeric. The line width of the drawn equator grid line. By default, the equator is <code>1.5</code> times thicker then <code>lwd</code>.</p></dd>
+<dd><p>numeric. The line width of the drawn equator grid line. By default, the equator is <code>1.5</code> times thicker than <code>lwd</code>.</p></dd>
 
 
 <dt id="arg-lty">lty<a class="anchor" aria-label="anchor" href="#arg-lty"></a></dt>
@@ -110,13 +111,13 @@
 
 
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
-<dd><p>arguments passed to <code><a href="https://rdrr.io/r/graphics/lines.html" class="external-link">graphics::lines()</a></code></p></dd>
+<dd><p>arguments passed to <code><a href="stereo_cones.html">stereo_smallcircle()</a></code>, such as <code>earea</code>, <code>upper.hem</code>, or <code>radius</code></p></dd>
 
 </dl></div>
 
     <div class="section level2">
     <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="fu"><a href="stereoplot.html">stereoplot</a></span><span class="op">(</span>guide <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></span>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="fu"><a href="stereoplot.html">stereoplot</a></span><span class="op">(</span>guides <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu">rotate_stereogrid</span><span class="op">(</span><span class="fu"><a href="classes.html">Plane</a></span><span class="op">(</span><span class="fl">120</span>, <span class="fl">50</span><span class="op">)</span>, earea <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></span>
 <span class="r-plt img"><img src="rotate_stereogrid-1.png" alt="" width="1094" height="676"></span>
 </code></pre></div>
