@@ -122,7 +122,7 @@ rayleigh_test3 <- function(x, level = 0.95){
   n <- d[1]
   p <- d[2]
   
-  R     <- sqrt(sum(colSums(x)^2))
+  R     <- sqrt(sum(colSums(xv)^2))
   S     <- p * R^2 / n
   S_mod <- (1 - 1 / (2 * n)) * S + S^2 / (2 * n * (p + 2))
   
