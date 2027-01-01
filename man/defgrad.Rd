@@ -82,7 +82,8 @@ both vectors to rotate \code{v1} to \code{v2}.}
 \item{axis, angle}{rotation axis and angle, axis can be an object of class \code{"Vec3"},
 \code{"Line"}, \code{"Ray"}, or \code{"Plane"}, or a three-element vector. Angle in
 degrees when axis is a object of class \code{"Line"}, \code{"Ray"}, or \code{"Plane"}, and
-radians otherwise. Counterclockwise rotation for positive angles.}
+radians otherwise. Counterclockwise rotation for positive angles. The axis
+does not need to have unit length.}
 
 \item{xx, xy, xz, yx, yy, yz, zx, zy, zz}{numeric. Directly specify components of
 the tensor. Identity matrix by default.}

@@ -13,7 +13,6 @@ BugReports: https://github.com/tobiste/structr/issues
 Depends: 
     R (>= 4.4.0)
 Imports: 
-    cli,
     cluster,
     data.table,
     dplyr,
@@ -33,10 +32,10 @@ Imports:
     rotasym,
     sf,
     tectonicr (>= 0.4.10),
-    viridis,
-    withr
+    viridis
 Suggests: 
     future,
+    knitr,
     mapproj,
     quarto,
     ragg,

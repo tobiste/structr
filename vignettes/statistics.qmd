@@ -416,12 +416,12 @@ fabric_cols <- c("#1D1147FF", "#B63679FF", "#FB8861FF", "grey50")
 
 par(mfrow = c(1, 2))
 for (i in seq_along(fabrics)) {
-  vollmer_plot(fabrics[[i]], add = i > 1, col = fabric_cols[i], pch = 16, cex = 1.5)
+  vollmer_plot(fabrics[[i]], add = i > 1, col = fabric_cols[i], pch = 16, cex = 1.5, guides = i == 1)
 }
 legend("topright", legend = names(fabrics), col = fabric_cols, pch = 16, cex = .75)
 
 for (i in seq_along(fabrics)) {
-  woodcock_plot(fabrics[[i]], add = i > 1, max = 4, col = fabric_cols[i], pch = 16, cex = 1.5)
+  woodcock_plot(fabrics[[i]], add = i > 1, max = 4, col = fabric_cols[i], pch = 16, cex = 1.5, guides = i == 1)
 }
 ```
 

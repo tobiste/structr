@@ -48,10 +48,10 @@ vollmer <- function(x, ...) {
   stopifnot(is.spherical(x))
   ot <- ortensor(x, ...)
   eig <- eigen(ot, only.values = TRUE)$values #|> sort(decreasing = TRUE)
-
+  
   if (is.Pair(x) & any(eig < 0)) eig <- abs(eig) |> sort(decreasing = TRUE)
-
-
+  
+  
   # Vollmer
   N <- nrow(x)
   P <- eig[1] - eig[2] #  Point index (Vollmer, 1990)
@@ -59,11 +59,11 @@ vollmer <- function(x, ...) {
   R <- 3 * eig[3] # Random index (Vollmer, 1990)
   B <- P + G #  Cylindricity index (Vollmer, 1990)
   C <- log(eig[1] / eig[3])
-  I <- 7.5 * sum((eig / N - 1 / 3)^2)
-
+  I <- 7.5 * sum((eig - 1 / 3)^2) # eigenvalues are already divided by N
+  
   U <- (15 * N / 2) * sum((eig - 1 / 3)^2) # Mardia uniformity statistic
   D <- sqrt(U / (5 * N)) # D of Vollmer 2020
-
+  
   c(P = P, G = G, R = R, B = B, C = C, I = I, D = D, U = U)
 }
 
@@ -111,7 +111,7 @@ vollmer_plot <- function(x, ...) UseMethod("vollmer_plot")
 #' @export
 vollmer_plot.default <- function(x, labels = NULL, add = FALSE, ngrid = c(5, 5, 5), main = "Vollmer diagram", guides = NULL, ...) {
   if (isFALSE(add)) .vollmer_plot_blank(ngrid, main = main, guides = guides)
-
+  
   if (!is.null(labels)) {
     .ternary_text(x, labels = labels, ...)
   } else {
@@ -137,7 +137,7 @@ vollmer_plot.spherical <- function(x, labels = NULL, add = FALSE, ngrid = c(5, 5
 #' @export
 vollmer_plot.list <- function(x, labels = NULL, add = FALSE, ngrid = c(5, 5, 5), main = "Vollmer diagram", guides = NULL, ...) {
   x_vollmer <- do.call(rbind, lapply(x, vollmer))
-
+  
   vollmer_plot.default(
     x_vollmer[, c("P", "G", "R")],
     labels = labels, add = add, ngrid = ngrid, main = main, guides, ...
@@ -158,12 +158,12 @@ vollmer_plot.list <- function(x, labels = NULL, add = FALSE, ngrid = c(5, 5, 5),
 
 .ternary_coords <- function(left, right = NULL, top = NULL) {
   x <- if (is.matrix(left)) left else cbind(left, right, top)
-
+  
   A <- c(0, 0) # left
   B <- c(1, 0) # right
   C <- c(0.5, sqrt(3) / 2) # top
   abc <- rbind(A, B, C)
-
+  
   # Normalise rows to sum to 1, then project onto triangle
   x_norm <- x / rowSums(x)
   x_norm %*% abc
@@ -188,36 +188,36 @@ vollmer_plot.list <- function(x, labels = NULL, add = FALSE, ngrid = c(5, 5, 5),
                           ...) {
   guides <- guides %||% getOption("structr.guides")
   if (isFALSE(guides)) ngrid <- NULL
-
+  
   A <- c(0, 0) # left
   B <- c(1, 0) # right
   C <- c(1 / 2, sqrt(3) / 2) # top
   abc <- rbind(A, B, C)
-
+  
   graphics::par(xpd = TRUE)
   graphics::plot(c(0, 1), c(0, sqrt(3) / 2), "n",
-    asp = 1, axes = FALSE,
-    xlab = "", ylab = "",
-    ...
+                 asp = 1, axes = FALSE,
+                 xlab = "", ylab = "",
+                 ...
   )
-
-
+  
+  
   if (!is.null(ngrid)) {
     ngrid <- round(ngrid) + 1
     if (length(ngrid) == 1) ngrid <- rep(ngrid, 3)
     # horizontal lines
     bottom <- seq(0, 1, length.out = ngrid[1])
     bottom <- bottom[2:(length(bottom) - 1)]
-
+    
     l1 <- rbind(bottom, rep(0, length(bottom))) |> t()
     rot <- cbind(c(1 / 2, sind(60)), c(-sind(60), 1 / 2))
     l2 <- t(rot %*% t(l1))
     l3 <- l2
     l3[, 1] <- 1 - l2[, 1]
-
+    
     graphics::segments(l2[, 1], l2[, 2], l3[, 1], l3[, 2], col = "lightgray", lty = 3)
-
-
+    
+    
     # diagonal lines of left
     bottom2 <- seq(0, 1, length.out = ngrid[2])
     bottom2 <- bottom2[2:(length(bottom2) - 1)]
@@ -225,40 +225,40 @@ vollmer_plot.list <- function(x, labels = NULL, add = FALSE, ngrid = c(5, 5, 5),
     rot <- cbind(c(1 / 2, sind(60)), c(-sind(60), 1 / 2))
     l2_2 <- t(rot %*% t(l1_2))
     graphics::segments(l1_2[, 1], l1_2[, 2], l2_2[, 1], l2_2[, 2], col = "lightgray", lty = 3)
-
+    
     # diagonal lines of right
     l2_3 <- l3
     l2_3[, 1] <- rev(l3[, 1])
     l2_3[, 2] <- rev(l3[, 2])
-
+    
     graphics::segments(l1_2[, 1], l1_2[, 2], l2_3[, 1], l2_3[, 2], col = "lightgray", lty = 3)
   }
-
+  
   graphics::polygon(abc)
-
-
+  
+  
   # Edge and vertices labels:
-
+  
   mid_AB <- (A + B) / 2 # c(0.5, 0)          — bottom edge
   mid_AC <- (A + C) / 2 # c(0.25, sqrt(3)/4) — left edge
   mid_BC <- (B + C) / 2 # c(0.75, sqrt(3)/4) — right edge
-
+  
   # Perpendicular outward nudge for each edge
   offset_val <- 0.1
   nudge_AC <- c(-cos(pi / 3), sin(pi / 3)) * offset_val # outward normal of left edge
   nudge_BC <- c(cos(pi / 3), sin(pi / 3)) * offset_val # outward normal of right edge
-
+  
   graphics::text(mid_AB[1], mid_AB[2] - offset_val, labels = bottom_edge_label, srt = 0, col = "grey")
   graphics::text(mid_AC[1] + nudge_AC[1], mid_AC[2] + nudge_AC[2], labels = left_edge_label, srt = 60, col = "grey")
   graphics::text(mid_BC[1] + nudge_BC[1], mid_BC[2] + nudge_BC[2], labels = right_edge_label, srt = -60, col = "grey")
-
+  
   # Vertex nudges — outward from centroid along each vertex direction
   centroid <- c(0.5, sqrt(3) / 6)
   nudge_vert <- (abc - centroid) / sqrt(rowSums((abc - centroid)^2)) * offset_val / 2
-
+  
   vertex_labels <- c(left_vertex_label, right_vertex_label, top_vertex_label)
   vertex_srt <- c(-60, 60, 0)
-
+  
   for (t in 1:3) {
     graphics::text(
       abc[t, 1] + nudge_vert[t, 1],
@@ -268,8 +268,8 @@ vollmer_plot.list <- function(x, labels = NULL, add = FALSE, ngrid = c(5, 5, 5),
       col    = "black"
     )
   }
-
-
+  
+  
   # ticks
   if (ticks & !is.null(ngrid)) {
     tick_offset <- 0.04
@@ -277,18 +277,18 @@ vollmer_plot.list <- function(x, labels = NULL, add = FALSE, ngrid = c(5, 5, 5),
     tick_vals <- tick_vals[2:(length(tick_vals) - 1)]
     tick_labels <- as.character(tick_vals)
     if (invert_ticks) tick_labels <- rev(tick_labels)
-
+    
     # Bottom edge (A-B): l1_2 points, labels below, no rotation
     labels_AB <- if (invert[1]) rev(tick_labels) else tick_labels
     labels_AC <- if (invert[2]) rev(tick_labels) else tick_labels
     labels_BC <- if (invert[3]) rev(tick_labels) else tick_labels
-
+    
     graphics::text(
       l1_2[, 1], l1_2[, 2] - tick_offset,
       labels = labels_AB,
       srt = 0, col = "grey", cex = 0.7
     )
-
+    
     # Left edge (A-C): l2_2 points, labels to the left, rotated 60°
     graphics::text(
       l2_2[, 1] + nudge_AC[1] / offset_val * tick_offset,
@@ -296,7 +296,7 @@ vollmer_plot.list <- function(x, labels = NULL, add = FALSE, ngrid = c(5, 5, 5),
       labels = labels_AC,
       srt = 60, col = "grey", cex = 0.7
     )
-
+    
     # Right edge (B-C): l3 points, labels to the right, rotated -60°
     graphics::text(
       l3[, 1] + nudge_BC[1] / offset_val * tick_offset,
@@ -341,8 +341,8 @@ balebrun_plot <- function(x, labels = NULL, main = "Dip-Pitch-Plunge Diagram", e
   #
   # crds <- .ternary_from_pitchdip(pitch, dip)
   crds <- .balebrun_coords(x)
-
-
+  
+  
   if (isFALSE(add)) {
     .ternary_plot(
       ngrid = NULL, main = main,
@@ -354,34 +354,34 @@ balebrun_plot <- function(x, labels = NULL, main = "Dip-Pitch-Plunge Diagram", e
       right_edge_label = "Plunge of Lineation (X)", # expression("Plunge of"~lambda[1]),
       invert = c(FALSE, TRUE, TRUE)
     )
-
+    
     suppressWarnings(.ternary_grid_pitchdip())
-
-
+    
+    
     if (isTRUE(extra_labels)) {
       A <- c(0, 0) # left
       B <- c(1, 0) # right
       C <- c(0.5, sqrt(3) / 2) # top
-
+      
       mid_AB <- (A + B) / 2 # c(0.5, 0)          — bottom edge
       mid_AC <- (A + C) / 2 # c(0.25, sqrt(3)/4) — left edge
-
+      
       # Perpendicular outward nudge for each edge
       offset_val <- -0.066
       nudge_AC <- c(-cos(pi / 3), sin(pi / 3)) * offset_val # outward normal of left edge
-
+      
       graphics::text(mid_AC[1] + nudge_AC[1], mid_AC[2] + nudge_AC[2], labels = "Transpression", srt = 60, col = "grey")
       graphics::text(mid_AB[1], mid_AB[2] - offset_val, labels = "Lateral flow", srt = 0, col = "grey")
     }
   }
-
+  
   if (is.null(labels)) {
     graphics::points(crds, ...)
   } else {
     graphics::text(crds, labels, ...)
   }
-
-
+  
+  
   invisible(crds)
 }
 
@@ -395,26 +395,26 @@ balebrun_plot <- function(x, labels = NULL, main = "Dip-Pitch-Plunge Diagram", e
 
 .ternary_from_pitchdip <- function(pitch, dip) {
   plunge <- plunge_from_pitchdip(pitch = pitch, dip = dip)
-
+  
   b_comp <- 90 - dip
-
+  
   remaining <- dip
   c_comp <- plunge
   a_comp <- remaining - plunge # = dip - plunge
-
+  
   cbind(a = a_comp, b = b_comp, c = c_comp) |>
     .ternary_coords()
 }
 
 .ternary_from_pitchplunge <- function(pitch, plunge) {
   dip <- dip_from_pitchplunge(pitch, plunge)
-
+  
   b_comp <- 90 - dip
-
+  
   remaining <- dip
   c_comp <- plunge
   a_comp <- remaining - plunge # = dip - plunge
-
+  
   cbind(a = a_comp, b = b_comp, c = c_comp) |>
     .ternary_coords()
 }
@@ -430,12 +430,12 @@ balebrun_plot <- function(x, labels = NULL, main = "Dip-Pitch-Plunge Diagram", e
   # --- Constant dip lines (dip fixed, pitch varies) ---
   dip_seq_s <- sort(dip_seq)
   dip_seq_sr <- dip_seq_s[-c(1L, length(dip_seq_s))] # remove first and last line
-
+  
   for (d in dip_seq_sr) {
     plunge_lines_sr <- .ternary_from_pitchdip(pitch_seq, dip = d)
     graphics::lines(plunge_lines_sr[, 1], plunge_lines_sr[, 2], col = col, lty = lty, ...)
   }
-
+  
   # --- Constant pitch lines (pitch fixed, dip varies) ---
   # dip_corner <- cbind(1, 0)
   # pitch_seq_s <- sort(pitch_seq)
@@ -443,24 +443,24 @@ balebrun_plot <- function(x, labels = NULL, main = "Dip-Pitch-Plunge Diagram", e
   #
   # pitch_lines_sr <- .ternary_from_pitchdip(pitch_seq_sr, dip = 90)
   # graphics::segments(x0 = dip_corner[, 1], y0 = dip_corner[, 2], x1 = pitch_lines_sr[, 1], y1 = pitch_lines_sr[, 2], col = col, lty = lty, ...)
-
+  
   pitch_seq_s <- sort(pitch_seq)
   pitch_seq_sr <- pitch_seq_s[-c(1L, length(pitch_seq_s))] # remove first and last line
-
+  
   dip_seq2 <- seq(min(dip_seq), max(dip_seq), length.out = n_interp)
   dip_seq2 <- dip_seq2[-c(1L, length(dip_seq2))] # remove first and last line
-
+  
   invisible(lapply(pitch_seq_sr, function(p) {
     pitch_lines_sr <- t(vapply(dip_seq2, function(d) {
       pitch_lines_sr <- .ternary_from_pitchdip(p, dip = d)
     }, numeric(2)))
     graphics::lines(pitch_lines_sr[, 1], pitch_lines_sr[, 2], col = col, lty = lty)
   }))
-
+  
   plunge_seq_s <- sort(plunge_seq)
   plunge_seq_sr <- plunge_seq_s[-c(1L, length(plunge_seq_s))] # remove first and last line
-
-
+  
+  
   invisible(lapply(pitch_seq, function(pl) {
     crds <- t(vapply(pitch_seq, function(pi) {
       di <- dip_from_pitchplunge(pi, pl)
@@ -468,8 +468,8 @@ balebrun_plot <- function(x, labels = NULL, main = "Dip-Pitch-Plunge Diagram", e
     }, numeric(2)))
     lines(crds[, 1], crds[, 2], col = col, lty = lty)
   }))
-
-
+  
+  
   # --- Constant plunge lines ---
   # plunge_seq_s <- sort(plunge_seq)
   # plunge_seq_sr <- plunge_seq_s[-c(1L, length(plunge_seq_s))] # remove first and last line
@@ -482,21 +482,21 @@ balebrun_plot <- function(x, labels = NULL, main = "Dip-Pitch-Plunge Diagram", e
   #   coords <- .ternary_from_pitchdip(pitch = pitch_range, dip = dip_range)
   #   graphics::lines(coords[, 1], coords[, 2], col = col, lty = lty, ...)
   # }
-
+  
   # --- Tick labels ---
   if (ticks) {
     plunge_lines <- .ternary_from_pitchdip(pitch_seq, dip = 90)
     graphics::text(plunge_lines[, 1], plunge_lines[, 2], pitch_seq, pos = 2, cex = 0.8) # pitch
-
+    
     pitch_lines <- .ternary_from_pitchdip(pitch_seq, dip = 90)
     for (i in pitch_seq / 90) {
       plunge_label_pts <- .ternary_coords(0, i, 1 - i)
       graphics::text(plunge_label_pts[, 1], plunge_label_pts[, 2], (1 - i) * 90, pos = 4, cex = 0.8) # dip
     }
-
+    
     graphics::text(dip_seq / 90, 0, rev(dip_seq), pos = 1, cex = 0.8) # dip
   }
-
+  
   A <- c(0, 0) # left
   B <- c(1, 0) # right
   C <- c(1 / 2, sqrt(3) / 2) # top
@@ -536,15 +536,15 @@ balebrun_plot <- function(x, labels = NULL, main = "Dip-Pitch-Plunge Diagram", e
 #' woodcock_plot(y, lab = "y", add = TRUE, col = "red")
 woodcock_plot <- function(x, labels = NULL, add = FALSE, max = 7, main = "Woodcock diagram", weights = NULL, guides = NULL, ...) {
   guides <- guides %||% getOption("structr.guides")
-
+  
   x_eigen <- ot_eigen(x, w = weights, scaled = TRUE)
-
+  
   max_val <- if (is.null(max)) {
     max(log(x_eigen$values[1] / x_eigen$values[2]), log(x_eigen$values[2] / x_eigen$values[3])) + 1
   } else {
     max
   }
-
+  
   if (!add) {
     graphics::plot(
       0, 0,
@@ -557,22 +557,22 @@ woodcock_plot <- function(x, labels = NULL, add = FALSE, max = 7, main = "Woodco
       xpd = FALSE,
       xlim = c(0, max_val), ylim = c(0, max_val), ...
     )
-
+    
     # for (j in seq(2, 8, 2)) {
     #   graphics::abline(a = j, b = -1, col = "grey", lty = 3)
     # }
-
+    
     if (isTRUE(guides)) {
       for (i in c(.2, .5, 2, 5)) {
         graphics::abline(a = 0, b = i, col = "grey80", lty = 2)
       }
-
+      
       rr_breaks <- pretty(c(0, max_val))
       arc_theta <- seq(0, pi / 2, length.out = 200)
       for (rr in rr_breaks) {
         graphics::lines(rr * cos(arc_theta), rr * sin(arc_theta), col = "grey80", lty = 3)
       }
-
+      
       graphics::abline(a = 0, b = 1, col = "grey", lty = 1, lwd = 1.5)
     }
   }
@@ -581,7 +581,7 @@ woodcock_plot <- function(x, labels = NULL, add = FALSE, max = 7, main = "Woodco
   } else {
     graphics::points(log(x_eigen$values[2] / x_eigen$values[3]), log(x_eigen$values[1] / x_eigen$values[2]), ...)
   }
-
+  
   invisible(x_eigen)
 }
 
@@ -674,7 +674,7 @@ hsu_plot <- function(x, ...) UseMethod("hsu_plot")
 #' @export
 hsu_plot.ortensor <- function(x, labels = NULL, add = FALSE, es.max = 3, main = "Hsu diagram", weights = NULL, ...) {
   x_eigen <- principal_stretch(x, w = weights)
-
+  
   # X <- x_eigen$values[1]
   # Y <- x_eigen$values[2]
   # Z <- x_eigen$values[3]
@@ -688,32 +688,32 @@ hsu_plot.ortensor <- function(x, labels = NULL, add = FALSE, es.max = 3, main = 
   #
   # K <- log(R_XY) / log(R_YZ) # Hossack 1968
   # lode <- (1 - K) / (1 + K)
-
+  
   es <- nadai(x_eigen)
   es.max <- if (is.null(es.max)) max(es) else es.max
-
+  
   lode <- lode(x_eigen)
-
+  
   if (isFALSE(add)) {
     hsu_plot.default(cbind(0, 0), es.max = es.max)
   }
-
+  
   # Map Lode parameter (-1..1) to angle in radians (-30°..+30° around vertical)
   theta <- lode * (pi / 6) # -1 -> -30°, 0 -> 0° (vertical), +1 -> +30°
-
+  
   # Shift so plane strain = vertical (pi/2)
   theta_shift <- theta + pi / 2
-
+  
   # Cartesian coordinates
   x <- es * cos(theta_shift)
   y <- es * sin(theta_shift)
-
+  
   if (!is.null(labels)) {
     graphics::text(x, y, label = labels, ...)
   } else {
     graphics::points(x, y, ...)
   }
-
+  
   invisible(list(lode = lode, es = es))
 }
 
@@ -726,7 +726,7 @@ hsu_plot.spherical <- function(x, weights = NULL, ...) {
 
 #' @rdname hsu_plot
 #' @export
-hsu_plot.ellispoid <- function(x, ...) {
+hsu_plot.ellipsoid <- function(x, ...) {
   as.ortensor(x) |>
     hsu_plot.ortensor(...)
 }
@@ -736,95 +736,95 @@ hsu_plot.ellispoid <- function(x, ...) {
 #' @export
 hsu_plot.default <- function(x, labels = NULL, add = FALSE, es.max = 3, main = "Hsu diagram", guides = NULL, ...) {
   guides <- guides %||% getOption("structr.guides")
-
+  
   R_XY <- x[, 1]
   R_YZ <- x[, 2]
-
+  
   R_XZ <- R_XY * R_YZ
   R <- es <- 1 / sqrt(3) * sqrt(log(R_XY)^2 + log(R_YZ)^2 + log(1 / R_XZ)^2) # Nadai, 1963
-
+  
   K <- log(R_XY) / log(R_YZ) # Hossack 1968
   lode <- (1 - K) / (1 + K)
-
+  
   # Set plot limits
-
+  
   rmax <- if (is.null(es.max)) max(R) * 1.1 else es.max
   rseq <- pretty(c(0, rmax))
   rmax2 <- max(rseq)
-
+  
   if (isFALSE(add)) {
     plot(0, 0,
-      type = "n", asp = 1,
-      xlim = c(-1, 1) * rmax2 * cos(pi / 2 + pi / 6),
-      ylim = c(0, rmax2 * 1.1),
-      axes = FALSE, xlab = "", ylab = "", main = main
+         type = "n", asp = 1,
+         xlim = c(-1, 1) * rmax2 * cos(pi / 2 + pi / 6),
+         ylim = c(0, rmax2 * 1.1),
+         axes = FALSE, xlab = "", ylab = "", main = main
     )
-
+    
     # Draw wedge boundaries (±30°)
     graphics::segments(0, 0, rmax2 * cos(pi / 2 + pi / 6), rmax2 * sin(pi / 2 + pi / 6),
-      lty = 1, col = "black"
+                       lty = 1, col = "black"
     )
     graphics::segments(0, 0, rmax2 * cos(pi / 2 - pi / 6), rmax2 * sin(pi / 2 - pi / 6),
-      lty = 1, col = "black"
+                       lty = 1, col = "black"
     )
-
+    
     if (isTRUE(guides)) {
       graphics::segments(0, 0, rmax2 * cos(pi / 2 - pi / 6 / 2), rmax2 * sin(pi / 2 - pi / 6 / 2),
-        lty = 1, col = "lightgray"
+                         lty = 1, col = "lightgray"
       )
-
+      
       graphics::segments(0, 0, rmax2 * cos(pi / 2 + pi / 6 / 2), rmax2 * sin(pi / 2 + pi / 6 / 2),
-        lty = 1, col = "lightgray"
+                         lty = 1, col = "lightgray"
       )
-
+      
       # Draw vertical plane strain line
       graphics::segments(0, 0, 0, rmax2, lty = 1, col = "lightgray")
     }
-
+    
     # Draw cropped concentric arcs (strain magnitude ticks)
     arc_theta <- seq(pi / 2 - pi / 6, pi / 2 + pi / 6, length.out = 200)
     for (rr in rseq) {
       col_grd <- if (rr == rmax2) "black" else "lightgray"
       lwd_grd <- if (rr == rmax2) 1 else 0.5
-
+      
       graphics::lines(rr * cos(arc_theta), rr * sin(arc_theta), col = col_grd, lwd = lwd_grd)
       # text(rr, 0, labels = format(rr, digits = 2), pos = 4, col = "grey40", cex = 0.8)
     }
-
-
+    
+    
     # Lode parameters labels
     for (rr in rseq[-1]) {
       graphics::text(cos(pi / 2 - pi / 6 * 1.05) * rr, sin(pi / 2 - pi / 6 * 1.05) * rr, rr, adj = 1, cex = 0.8)
     }
-
+    
     # Strain magnitude labels
     for (vr in seq(-1, 1, by = 0.5)) {
       graphics::text(rmax2 * cos(pi / 2 + pi / 6 * vr) * 1.05, rmax2 * sin(pi / 2 - pi / 6 * vr) * 1.05, vr, adj = 0.5, cex = 0.8)
     }
-
-
+    
+    
     graphics::text(0, rmax2 * 1.1, expression(bold(nu)), adj = 0.5, col = "black", font = 2)
     graphics::text(rmax2 * cos(pi / 2 - pi / 6 * 1.3) / 2, rmax2 * sin(pi / 2 - pi / 6 * 1.3) / 2, expression(bold(bar(epsilon[s]))), adj = .5, col = "black", font = 2)
-
+    
     # Labels
     graphics::text(0, rmax2 * 0.8, "Plane strain", adj = 0.5, col = "grey70", srt = 90, cex = 0.9)
     graphics::text(rmax2 * cos(pi / 2 + pi / 6 * 0.9) * 0.8, rmax2 * sin(pi / 2 + pi / 6 * 0.9) * 0.8, "Flattening", adj = 0.5, col = "grey70", srt = 60, cex = 0.9)
     graphics::text(rmax2 * cos(pi / 2 - pi / 6 * 0.9) * 0.8, rmax2 * sin(pi / 2 - pi / 6 * 0.9) * 0.8, "Constriction", adj = 0.5, col = "grey70", srt = -60, cex = 0.9)
   }
-
+  
   # Data points
-
+  
   # Map Lode parameter (-1..1) to angle in radians (-30°..+30° around vertical)
   theta <- lode * (pi / 6) # -1 -> -30°, 0 -> 0° (vertical), +1 -> +30°
-
+  
   # Shift so plane strain = vertical (pi/2)
   theta_shift <- theta + pi / 2
-
+  
   # Cartesian coordinates
   x <- R * cos(theta_shift)
   y <- R * sin(theta_shift)
   graphics::points(x, y, ...)
-
+  
   invisible(list(lode = lode, es = R))
 }
 
@@ -835,21 +835,21 @@ hsu_plot.list <- function(x, labels = NULL, add = FALSE, es.max = 3, main = "Hsu
   es <- sapply(x_eigen, nadai)
   es.max <- if (is.null(es.max)) max(es) else es.max
   lode <- sapply(x_eigen, lode)
-
+  
   if (isFALSE(add)) {
     hsu_plot.default(cbind(0, 0), es.max = es.max, main = main)
   }
-
+  
   # Map Lode parameter (-1..1) to angle in radians (-30°..+30° around vertical)
   theta <- lode * (pi / 6) # -1 -> -30°, 0 -> 0° (vertical), +1 -> +30°
-
+  
   # Shift so plane strain = vertical (pi/2)
   theta_shift <- theta + pi / 2
-
+  
   # Cartesian coordinates
   x <- es * cos(theta_shift)
   y <- es * sin(theta_shift)
-
+  
   if (!is.null(labels)) {
     graphics::text(x, y, label = labels, ...)
   } else {
@@ -919,10 +919,10 @@ flinn_plot <- function(x, ...) UseMethod("flinn_plot")
 #' @export
 flinn_plot.default <- function(x, main = "Flinn diagram", R.max = NULL, log = FALSE, add = FALSE, guides = NULL, ...) {
   guides <- guides %||% getOption("structr.guides")
-
+  
   R_XY <- x[, 1]
   R_YZ <- x[, 2]
-
+  
   if (log) {
     xlab <- "ln(Y/Z)"
     ylab <- "ln(X/Y)"
@@ -934,36 +934,36 @@ flinn_plot.default <- function(x, main = "Flinn diagram", R.max = NULL, log = FA
     ylab <- "X/Y"
     R.min <- 1
   }
-
+  
   if (is.null(R.max)) {
     R.max <- max(c(R_XY, R_YZ)) * 1.05
   }
-
+  
   if (isFALSE(add)) {
     plot(R.min, R.min,
-      type = "n",
-      asp = 1,
-      xlim = c(R.min, R.max),
-      ylim = c(R.min, R.max),
-      # log = log,
-      axes = FALSE,
-      xaxs = "i", yaxs = "i",
-      xlab = xlab,
-      ylab = ylab,
-      main = main
+         type = "n",
+         asp = 1,
+         xlim = c(R.min, R.max),
+         ylim = c(R.min, R.max),
+         # log = log,
+         axes = FALSE,
+         xaxs = "i", yaxs = "i",
+         xlab = xlab,
+         ylab = ylab,
+         main = main
     )
-
+    
     rbreaks <- pretty(c(R.min, R.max))
-
+    
     if (isTRUE(guides)) {
       graphics::abline(0, b = 1, col = "grey30", lwd = .75)
-
-
+      
+      
       for (i in c(.2, .5, 2, 5)) {
         graphics::abline(a = 0, b = i, col = "lightgray", lwd = .5, lty = 2)
       }
-
-
+      
+      
       if (log) {
         arc_theta <- seq(0, pi / 2, length.out = 200)
         for (rr in rbreaks) {
@@ -975,18 +975,18 @@ flinn_plot.default <- function(x, main = "Flinn diagram", R.max = NULL, log = FA
           graphics::lines(c(rr, R.min), c(R.min, rr), col = "lightgray", lwd = .5, lty = 2)
         }
       }
-
+      
       graphics::text(R.max / 2, R.max / 2, "Plane strain", adj = 0.5, col = "grey70", srt = 45)
       graphics::text(R.max * .75, R.max * .25, "Flattening", adj = 0.5, col = "grey70")
       graphics::text(R.max * .25, R.max * .75, "Constriction", adj = 0.5, col = "grey70")
     }
-
+    
     graphics::axis(side = 1, at = rbreaks, labels = rbreaks)
     graphics::axis(side = 2, at = rbreaks, labels = rbreaks)
   }
-
+  
   graphics::points(R_YZ, R_XY, ...)
-
+  
   invisible(
     list(
       X = R_XY * R_YZ,
@@ -1000,12 +1000,12 @@ flinn_plot.default <- function(x, main = "Flinn diagram", R.max = NULL, log = FA
 #' @export
 flinn_plot.ortensor <- function(x, weights = NULL, ...) {
   x.stretch <- principal_stretch(x, w = weights)
-
+  
   a <- sort(x.stretch, TRUE) |> unname()
-
+  
   R_xy <- a[1] / a[2]
   R_yz <- a[2] / a[3]
-
+  
   flinn_plot.default(cbind(R_xy, R_yz), ...)
 }
 
@@ -1028,9 +1028,9 @@ flinn_plot.list <- function(x, ...) {
   a <- lapply(x, principal_stretch) |>
     sapply(sort, decreasing = TRUE) |>
     t()
-
+  
   R_xy <- a[, 1] / a[, 2]
   R_yz <- a[, 2] / a[, 3]
-
+  
   flinn_plot.default(cbind(R_xy, R_yz), ...)
 }

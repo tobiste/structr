@@ -9,7 +9,8 @@
 #' @param axis,angle rotation axis and angle, axis can be an object of class `"Vec3"`,
 #' `"Line"`, `"Ray"`, or `"Plane"`, or a three-element vector. Angle in
 #' degrees when axis is a object of class `"Line"`, `"Ray"`, or `"Plane"`, and
-#' radians otherwise. Counterclockwise rotation for positive angles.
+#' radians otherwise. Counterclockwise rotation for positive angles. The axis
+#' does not need to have unit length.
 #' @param xx,xy,xz,yx,yy,yz,zx,zy,zz numeric. Directly specify components of
 #' the tensor. Identity matrix by default.
 #' @param time numeric. Total time (default is 1)
@@ -107,7 +108,7 @@ print.defgrad <- function(x, ...) {
   n <- nrow(x)
   cat("Deformation gradient tensor\n")
   print(unclass(x)[seq_len(n), ]) # avoids printing all the attributes of x
-
+  
   return(invisible(x))
 }
 
@@ -134,7 +135,7 @@ defgrad_from_ratio <- function(Rxy = 1, Ryz = 1) {
 defgrad_from_shearstrain <- function(Rxy = 1, Ryz = 1) {
   # isochoric ``defgrad`` tensor with axial stretches defined by
   # strain ratios. Default is identity tensor.
-
+  
   stopifnot(Rxy >= 1, Ryz >= 1)
   A <- diag(3)
   y <- (Ryz / Rxy)**(1 / 3)
@@ -148,10 +149,10 @@ defgrad_from_shearstrain <- function(Rxy = 1, Ryz = 1) {
 defgrad.Pair <- function(x, ...) {
   # return `defgrad` tensor representing rotation defined by `"Pair"`.
   # Rotation brings x-axis to lineation and z-axis to normal to plane
-
+  
   pl <- Line(x[, 3], x[, 4]) |> Vec3()
   pp <- Plane(x[, 1], x[, 2]) |> Vec3()
-
+  
   D <- rbind(
     pl,
     crossprod.Vec3(pp, pl),
@@ -181,43 +182,52 @@ defgrad.Pair <- function(x, ...) {
 defgrad_from_vectors <- function(v1, v2) {
   # Returns `defgrad` tensor representing rotation around axis perpendicular
   # to both vectors and rotate v1 to v2.
-
-  v1 <- Vec3(v1)
-  v2 <- Vec3(v2)
-
-  defgrad_from_axisangle(
-    axis = crossprod(v1, v2),
-    angle = angle(v1, v2) #* 180 / pi
-  )
+  
+  v1 <- vnorm(unclass(Vec3(v1))[1, ])
+  v2 <- vnorm(unclass(Vec3(v2))[1, ])
+  
+  axis <- vcross(v1, v2)
+  angle <- vangle(v1, v2)
+  
+  # The axis of (anti)parallel vectors is arbitrary: take the one perpendicular
+  # to v1 and to the coordinate axis that is farthest from v1
+  if (vlength(axis) < 1e-12) {
+    axis <- vcross(v1, diag(3)[which.min(abs(v1)), ])
+  }
+  
+  defgrad_from_axisangle(Vec3(axis[1], axis[2], axis[3]), angle)
 }
 
 #' @rdname defgrad
 #' @export
 defgrad_from_axisangle <- function(axis, angle) {
-  isvec3 <- is.Vec3(axis)
-  if (!isTRUE(isvec3)) {
-    axis <- Vec3(axis)
-    angle <- deg2rad(angle)
+  if (is.spherical(axis)) {
+    if (!is.Vec3(axis)) angle <- deg2rad(angle)
+    axis <- unclass(Vec3(axis))[1, ]
   }
-
-  x <- axis[1, 1]
-  y <- axis[1, 2]
-  z <- axis[1, 3]
-
-
+  stopifnot(is.numeric(axis), length(axis) == 3L)
+  
+  len <- sqrt(sum(axis^2))
+  if (!is.finite(len) || len == 0) stop("`axis` must not have zero length or missing values", call. = FALSE)
+  axis <- unname(axis) / len # the formula below is valid only for unit vectors
+  
+  x <- axis[1]
+  y <- axis[2]
+  z <- axis[3]
+  
   s <- sin(angle)
   c <- cos(angle)
   xs <- x * s
   ys <- y * s
   zs <- z * s
-
+  
   xc <- x * (1 - c)
   yc <- y * (1 - c)
   zc <- z * (1 - c)
   xyc <- x * yc
   yzc <- y * zc
   zxc <- z * xc
-
+  
   rbind(
     c(x * xc + c, xyc - zs, zxc + ys),
     c(xyc + zs, y * yc + c, yzc - xs),
@@ -353,7 +363,7 @@ print.velgrad <- function(x, ...) {
   n <- nrow(x)
   cat("Velocity gradient tensor\n")
   print(unclass(x)[seq_len(n), ]) # avoids printing all the attributes of x
-
+  
   return(invisible(x))
 }
 
@@ -457,12 +467,12 @@ NULL
 flow_apophyses <- function(x) {
   stopifnot(is.velgrad(x))
   L_eig <- eigen(x)
-
+  
   # Flow apophyses
   flow_vectors <- L_eig$vectors |>
     t() |>
     as.Vec3()
-
+  
   rbind(
     crossprod(flow_vectors[1, ], flow_vectors[2, ]),
     crossprod(flow_vectors[2, ], flow_vectors[3, ])
@@ -483,12 +493,12 @@ vorticity_axis <- function(x) {
 kinematic_vorticity_from_velgrad <- function(x) {
   stopifnot(is.velgrad(x))
   L_eig <- eigen(x)
-
+  
   # Flow apophyses
   flow_vectors <- L_eig$vectors |>
     t() |>
     as.Vec3()
-
+  
   alpha <- angle(flow_vectors[1, ], flow_vectors[3, ])
   cos(alpha)
 }
@@ -506,7 +516,7 @@ instantaneous_stretching <- function(x) {
 instantaneous_stretching_axes <- function(x) {
   S <- velgrad_rate(x)
   S_eig <- eigen(S)
-
+  
   # ISA vectors
   S_eig$vectors |>
     as.Vec3()

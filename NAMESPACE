@@ -64,7 +64,7 @@ S3method(graphics::plot,Vec3)
 S3method(graphics::points,spherical)
 S3method(graphics::text,spherical)
 S3method(hsu_plot,default)
-S3method(hsu_plot,ellispoid)
+S3method(hsu_plot,ellipsoid)
 S3method(hsu_plot,list)
 S3method(hsu_plot,ortensor)
 S3method(hsu_plot,spherical)
@@ -442,7 +442,7 @@ export(wellner)
 export(woodcock_plot)
 import(data.table)
 import(ggplot2)
-import(rlang)
+import(rlang, except = ":=")
 import(viridis)
 importFrom(MASS,ginv)
 importFrom(Rfast,
@@ -543,6 +543,7 @@ importFrom(stats,
   optimize,
   pchisq,
   pf,
+  qchisq,
   qf,
   quantile,
   rnorm,

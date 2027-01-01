@@ -560,13 +560,14 @@ samples <- list(
   )
 }
 
+#' @importFrom stats pchisq qchisq
 .chi2_result <- function(name, stat, df, level, source) {
   Test(
     name      = name,
     statistic = stat,
-    p_value   = pchisq(stat, df, lower.tail = FALSE),
+    p_value   = stats::pchisq(stat, df, lower.tail = FALSE),
     df        = df,
-    critical  = qchisq(level, df),
+    critical  = stats::qchisq(level, df),
     level     = level,
     source    = source
   )
@@ -781,9 +782,9 @@ frame_uniformity_test <- function(frames, level = 0.95) {
   Test(
     name      = "Arnold-Jupp frame uniformity",
     statistic = S,
-    p_value   = pchisq(S, df, lower.tail = FALSE),
+    p_value   = stats::pchisq(S, df, lower.tail = FALSE),
     df        = df,
-    critical  = qchisq(level, df),
+    critical  = stats::qchisq(level, df),
     level     = level,
     source    = "Arnold & Jupp (2013), eq. 5",
     extra     = list(dispersion = d1)

@@ -4,7 +4,7 @@
 \alias{hsu_plot}
 \alias{hsu_plot.ortensor}
 \alias{hsu_plot.spherical}
-\alias{hsu_plot.ellispoid}
+\alias{hsu_plot.ellipsoid}
 \alias{hsu_plot.default}
 \alias{hsu_plot.list}
 \title{Fabric Plot of Hsu (1965)}
@@ -23,7 +23,7 @@ hsu_plot(x, ...)
 
 \method{hsu_plot}{spherical}(x, weights = NULL, ...)
 
-\method{hsu_plot}{ellispoid}(x, ...)
+\method{hsu_plot}{ellipsoid}(x, ...)
 
 \method{hsu_plot}{default}(
   x,

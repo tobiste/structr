@@ -1,0 +1,71 @@
+diff --git a/DESCRIPTION b/DESCRIPTION
+index d2fa366..153e96a 100644
+--- a/DESCRIPTION
++++ b/DESCRIPTION
+@@ -13,7 +13,6 @@ BugReports: https://github.com/tobiste/structr/issues
+ Depends: 
+     R (>= 4.4.0)
+ Imports: 
+-    cli,
+     cluster,
+     data.table,
+     dplyr,
+@@ -33,10 +32,10 @@ Imports:
+     rotasym,
+     sf,
+     tectonicr (>= 0.4.10),
+-    viridis,
+-    withr
++    viridis
+ Suggests: 
+     future,
++    knitr,
+     mapproj,
+     quarto,
+     ragg,
+diff --git a/NAMESPACE b/NAMESPACE
+index b7eb6ac..550824d 100644
+--- a/NAMESPACE
++++ b/NAMESPACE
+@@ -442,7 +442,7 @@ export(wellner)
+ export(woodcock_plot)
+ import(data.table)
+ import(ggplot2)
+-import(rlang)
++import(rlang, except = ":=")
+ import(viridis)
+ importFrom(MASS,ginv)
+ importFrom(Rfast,
+@@ -543,6 +543,7 @@ importFrom(stats,
+   optimize,
+   pchisq,
+   pf,
++  qchisq,
+   qf,
+   quantile,
+   rnorm,
+diff --git a/R/structr-package.R b/R/structr-package.R
+index 5565a86..6ef2925 100644
+--- a/R/structr-package.R
++++ b/R/structr-package.R
+@@ -13,7 +13,7 @@
+ #> [1] "_PACKAGE"
+ 
+ ## usethis namespace: start
+-#' @import rlang
++#' @rawNamespace import(rlang, except = ":=")
+ #' @importFrom glue glue
+ #' @importFrom lifecycle deprecated
+ #' @importFrom pracma acosd
+diff --git a/R/tests.R b/R/tests.R
+index 2027cb4..779f28c 100644
+--- a/R/tests.R
++++ b/R/tests.R
+@@ -560,6 +560,7 @@ samples <- list(
+   )
+ }
+ 
++#' @importFrom stats pchisq qchisq
+ .chi2_result <- function(name, stat, df, level, source) {
+   Test(
+     name      = name,

@@ -13,7 +13,7 @@
 #> [1] "_PACKAGE"
 
 ## usethis namespace: start
-#' @import rlang
+#' @rawNamespace import(rlang, except = ":=")
 #' @importFrom glue glue
 #' @importFrom lifecycle deprecated
 #' @importFrom pracma acosd
