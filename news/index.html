@@ -94,6 +94,12 @@
 <code><a href="../reference/bingham_MLE.html">bingham_MLE()</a></code> lost the argument <code>n_nonadapt</code>, and <code>mrl()</code> the argument <code>length</code>.</li>
 <li>
 <code>na.rm = TRUE</code> is now the default in all vector statistics.</li>
+<li>
+<code><a href="../reference/vollmer.html">vollmer()</a></code> divided the eigenvalues twice by the sample size, so the fabric intensity I was wrong. It is now the same as <code>shape_params()$Lisle_intensity</code>. The other indices are unchanged.</li>
+<li>
+<code><a href="../reference/defgrad.html">defgrad_from_axisangle()</a></code> gives a rotation for an axis of any length, and accepts a three-element vector as documented. Previously, only unit vectors gave correct results. This also affected <code><a href="../reference/defgrad.html">defgrad_from_vectors()</a></code>, which now works for parallel and opposite vectors, too.</li>
+<li>
+<code><a href="../reference/hsu_plot.html">hsu_plot()</a></code> works for a single ellipsoid.</li>
 </ul></div>
 <div class="section level3">
 <h3 id="new-features-0-2-2-9022">New features<a class="anchor" aria-label="anchor" href="#new-features-0-2-2-9022"></a></h3>

@@ -91,7 +91,7 @@ defgrad(x, time, steps, ...)
   `"Line"`, `"Ray"`, or `"Plane"`, or a three-element vector. Angle in
   degrees when axis is a object of class `"Line"`, `"Ray"`, or
   `"Plane"`, and radians otherwise. Counterclockwise rotation for
-  positive angles.
+  positive angles. The axis does not need to have unit length.
 
 - xx, xy, xz, yx, yy, yz, zx, zy, zz:
 
@@ -180,9 +180,9 @@ defgrad_from_axisangle(Line(120, 50), 60)
 defgrad_from_vectors(Line(120, 50), Line(270, 80))
 #> Deformation gradient tensor
 #>            [,1]       [,2]       [,3]
-#> [1,]  0.8165776 0.03175915  0.2514224
-#> [2,]  0.1158354 0.69202890 -0.5070905
-#> [3,] -0.2253975 0.51918204  0.6588077
+#> [1,]  0.9376899 0.07425823  0.3394456
+#> [2,]  0.1858771 0.71817288 -0.6705799
+#> [3,] -0.2935767 0.69189119  0.6596206
 defgrad(Pair(40, 20, 75, 16))
 #> Deformation gradient tensor
 #>           [,1]       [,2]       [,3]

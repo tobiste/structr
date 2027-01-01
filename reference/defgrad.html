@@ -152,7 +152,8 @@ both vectors to rotate <code>v1</code> to <code>v2</code>.</p></dd>
 <dd><p>rotation axis and angle, axis can be an object of class <code>"Vec3"</code>,
 <code>"Line"</code>, <code>"Ray"</code>, or <code>"Plane"</code>, or a three-element vector. Angle in
 degrees when axis is a object of class <code>"Line"</code>, <code>"Ray"</code>, or <code>"Plane"</code>, and
-radians otherwise. Counterclockwise rotation for positive angles.</p></dd>
+radians otherwise. Counterclockwise rotation for positive angles. The axis
+does not need to have unit length.</p></dd>
 
 
 <dt id="arg-xx-xy-xz-yx-yy-yz-zx-zy-zz">xx, xy, xz, yx, yy, yz, zx, zy, zz<a class="anchor" aria-label="anchor" href="#arg-xx-xy-xz-yx-yy-yz-zx-zy-zz"></a></dt>
@@ -222,9 +223,9 @@ Structural Geology, 6(5), 449–458. <a href="https://doi.org/10.1016/0191-8141%
 <span class="r-in"><span><span class="fu">defgrad_from_vectors</span><span class="op">(</span><span class="fu"><a href="classes.html">Line</a></span><span class="op">(</span><span class="fl">120</span>, <span class="fl">50</span><span class="op">)</span>, <span class="fu"><a href="classes.html">Line</a></span><span class="op">(</span><span class="fl">270</span>, <span class="fl">80</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Deformation gradient tensor</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>            [,1]       [,2]       [,3]</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [1,]  0.8165776 0.03175915  0.2514224</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [2,]  0.1158354 0.69202890 -0.5070905</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [3,] -0.2253975 0.51918204  0.6588077</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1,]  0.9376899 0.07425823  0.3394456</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [2,]  0.1858771 0.71817288 -0.6705799</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [3,] -0.2935767 0.69189119  0.6596206</span>
 <span class="r-in"><span><span class="fu">defgrad</span><span class="op">(</span><span class="fu"><a href="classes.html">Pair</a></span><span class="op">(</span><span class="fl">40</span>, <span class="fl">20</span>, <span class="fl">75</span>, <span class="fl">16</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Deformation gradient tensor</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>           [,1]       [,2]       [,3]</span>

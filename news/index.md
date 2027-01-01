@@ -74,6 +74,18 @@ model) and double-checked by the package author, Tobias Stephan.
 - [`bingham_MLE()`](https://tobiste.github.io/structr/reference/bingham_MLE.md)
   lost the argument `n_nonadapt`, and `mrl()` the argument `length`.
 - `na.rm = TRUE` is now the default in all vector statistics.
+- [`vollmer()`](https://tobiste.github.io/structr/reference/vollmer.md)
+  divided the eigenvalues twice by the sample size, so the fabric
+  intensity I was wrong. It is now the same as
+  `shape_params()$Lisle_intensity`. The other indices are unchanged.
+- [`defgrad_from_axisangle()`](https://tobiste.github.io/structr/reference/defgrad.md)
+  gives a rotation for an axis of any length, and accepts a
+  three-element vector as documented. Previously, only unit vectors gave
+  correct results. This also affected
+  [`defgrad_from_vectors()`](https://tobiste.github.io/structr/reference/defgrad.md),
+  which now works for parallel and opposite vectors, too.
+- [`hsu_plot()`](https://tobiste.github.io/structr/reference/hsu_plot.md)
+  works for a single ellipsoid.
 
 ### New features
 

@@ -23,7 +23,7 @@ hsu_plot(
 # S3 method for class 'spherical'
 hsu_plot(x, weights = NULL, ...)
 
-# S3 method for class 'ellispoid'
+# S3 method for class 'ellipsoid'
 hsu_plot(x, ...)
 
 # Default S3 method
