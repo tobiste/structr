@@ -86,7 +86,7 @@ class `.class` and length `n`.
 
 The density with respect to the surface area of the unit sphere is
 \$\$f(x) = C^{-1} \exp(-x^T A x)\$\$ with the same sign of `A` as in
-[`bingham_MLE()`](https://tobiste.github.io/structr/reference/bingham-mle.md).
+[`bingham_MLE()`](https://tobiste.github.io/structr/reference/bingham_MLE.md).
 Jupp and Mardia (1989, eq. 2.8) use \\+x^T A x\\, i.e. their matrix is
 \\-A\\. The axes cluster around the eigenvector with the *smallest*
 eigenvalue, which is the mode, and avoid the eigenvector with the
@@ -110,7 +110,7 @@ directional statistics, 1975-1988. Int. Stat. Rev. 57, 261–294.
 
 ## See also
 
-[`bingham_MLE()`](https://tobiste.github.io/structr/reference/bingham-mle.md)
+[`bingham_MLE()`](https://tobiste.github.io/structr/reference/bingham_MLE.md)
 to estimate the parameters
 
 Other spherical distributions:

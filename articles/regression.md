@@ -74,13 +74,13 @@ bedding_gc <- regression_greatcircle(bedding)
 
 # The axis of the great circles:
 cleavage_gc$vec
-#> Plane object (n = 1):
-#> dip_direction           dip 
-#>     351.21775      57.37635
+#> Line object (n = 1):
+#>   azimuth    plunge 
+#> 170.21907  32.38087
 bedding_gc$vec
-#> Plane object (n = 1):
-#> dip_direction           dip 
-#>      6.893869     58.942197
+#> Line object (n = 1):
+#>   azimuth    plunge 
+#> 187.16353  31.03497
 ```
 
 The algorithm minimizes the sum of squares of the residuals, which are
@@ -100,9 +100,9 @@ bedding_gc$convergence == 0 & bedding_gc$min_eigenvalue > 0
 
 # R^2 value
 cleavage_gc$r_squared
-#> [1] 0.5364717
+#> [1] 0.9935579
 bedding_gc$r_squared
-#> [1] 0.9770348
+#> [1] 0.9958869
 ```
 
 Plot the results:
@@ -123,8 +123,8 @@ stereoplot](regression_files/figure-html/plot_greatcircle-1.png)
 
 ### Summary
 
-The regression was successful. However, the R² values indicate a good
-fit for the bedding, but a rather poor fit for the cleavage.
+The regression was successful. The R² values indicate that great circles
+fit both the bedding and the cleavage well.
 
 ## Best-fit small circles
 
@@ -135,9 +135,9 @@ bedding_sc <- regression_smallcircle(bedding)
 
 # Half-apical angle of small-circle cone (in degrees)
 cleavage_sc$cone
-#> [1] 88.58424
+#> [1] 73.37648
 bedding_sc$cone
-#> [1] 92.12321
+#> [1] 87.73762
 ```
 
 Check the optimization convergence and the fit:
@@ -152,9 +152,9 @@ bedding_sc$convergence == 0 & bedding_sc$min_eigenvalue > 0
 
 # R^2 value
 cleavage_sc$r_squared
-#> [1] 0.5368224
+#> [1] 0.9975673
 bedding_sc$r_squared
-#> [1] 0.9771265
+#> [1] 0.9959649
 ```
 
 Plot the results:
@@ -175,10 +175,12 @@ stereoplot](regression_files/figure-html/plot_smallcircle-1.png)
 
 ### Summary
 
-The regression was successful. The R² values indicate a better fit for
-the cleavage, but a slightly poorer fit for the bedding. Hence, the
-poles to bedding seem to be aligned along a great circle, while the
-poles to cleavage better fit a small-circle arrangement.
+The regression was successful. A small circle has one more parameter
+than a great circle, and its R² is therefore never lower. For the
+bedding, the cone angle is almost 90° and the R² hardly changes, so the
+poles are aligned along a great circle. For the cleavage, the cone angle
+is clearly smaller. Whether this improvement is significant can be
+tested, as shown in the next section.
 
 ## Alternative
 
@@ -195,9 +197,9 @@ bedding_sc2 <- regression_smallcircle_gray(bedding)
 
 # Half-apical angle of small-circle cone (in degrees)
 cleavage_sc2$cone
-#> [1] 88.24055
+#> [1] 73.37648
 bedding_sc2$cone
-#> [1] 87.7376
+#> [1] 87.73762
 ```
 
 `regression_gray(x, out)` is a convenience function where the `out`
@@ -213,7 +215,7 @@ bedding_sc3 <- regression_gray(bedding, out = "both")
 
 cleavage_sc3$comparison
 #> $Vr
-#> [1] 0.3612363
+#> [1] 8.240347
 #> 
 #> $df1
 #> [1] 1
@@ -222,10 +224,10 @@ cleavage_sc3$comparison
 #> [1] 5
 #> 
 #> $p_value
-#> [1] 0.5740261
+#> [1] 0.03497006
 #> 
 #> $interpretation
-#> [1] "no significant improvement over the great circle (p>=0.05)"
+#> [1] "small circle is a significant improvement over the great circle (p<0.05)"
 bedding_sc3$comparison
 #> $Vr
 #> [1] 0.09670531
@@ -241,6 +243,59 @@ bedding_sc3$comparison
 #> 
 #> $interpretation
 #> [1] "no significant improvement over the great circle (p>=0.05)"
+```
+
+The small circle is a significant improvement for the cleavage only.
+With only eight poles, this is weak evidence, though.
+
+> **Note**
+>
+> Poles are axes: a pole that plunges gently to the west is close to one
+> that plunges gently to the east. The cleavage poles are on both sides
+> of the stereonet’s edge, and form one continuous arc across it. Gray
+> et al. (1980) used the direction cosines as they are. Use
+> `axial = FALSE` to do the same:
+>
+> ``` r
+>
+> regression_gray(cleavage, out = "both", axial = FALSE)$comparison$p_value
+> #> [1] 0.5740261
+> ```
+
+## Regression with an independent variable
+
+If the orientation depends on another variable, such as the distance
+along a profile, use the argument `val`. The regression then finds the
+steady rotation that predicts the orientation for each value (Davis and
+Titus, 2017), and the R² measures how well the data are predicted:
+
+``` r
+
+set.seed(20250411)
+distance <- sort(runif(30, 0, 50)) # km
+lineation <- Line(20 + 1.5 * distance, rnorm(30, 10, 8))
+
+lineation_gc <- regression_greatcircle(lineation, val = distance)
+lineation_gc$range # rotation in degrees per km
+#> [1] 1.479298
+lineation_gc$r_squared
+#> [1] 0.803811
+
+# Prediction for 25 km
+Line(lineation_gc$prediction(25))
+#> Line object (n = 1):
+#>  azimuth   plunge 
+#> 57.38970 10.47989
+```
+
+Is the dependence significant? The permutation test shuffles the
+distances and counts how often the R² is higher than for the real data:
+
+``` r
+
+r_perm <- perm_rsq(100, regression_greatcircle, x = lineation, val = distance)
+perm_rsq_pvalue(r_perm, lineation_gc)
+#> [1] 0
 ```
 
 ## References

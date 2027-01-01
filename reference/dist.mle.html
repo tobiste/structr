@@ -65,33 +65,69 @@
 
     <div class="section level2">
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">kent_MLE</span><span class="op">(</span><span class="va">x</span><span class="op">)</span></span>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">vmf_MLE</span><span class="op">(</span><span class="va">x</span><span class="op">)</span></span>
 <span></span>
-<span><span class="fu">vmf_MLE</span><span class="op">(</span><span class="va">x</span><span class="op">)</span></span></code></pre></div>
+<span><span class="fu">kent_MLE</span><span class="op">(</span><span class="va">x</span><span class="op">)</span></span></code></pre></div>
     </div>
 
-    <div class="section level2">
-    <h2 id="source">Source<a class="anchor" aria-label="anchor" href="#source"></a></h2>
-    <p>Adapted from <code>Directional::kent.mle()</code> and <code>Directional::vmf.mle()</code></p>
-    </div>
     <div class="section level2">
     <h2 id="arguments">Arguments<a class="anchor" aria-label="anchor" href="#arguments"></a></h2>
 
 
 <dl><dt id="arg-x">x<a class="anchor" aria-label="anchor" href="#arg-x"></a></dt>
-<dd><p>object of class <code>"Vec3"</code>, <code>"Line"</code>, <code>"Ray"</code>, <code>"Plane"</code>, <code>"Pair"</code>, or <code>"Fault"</code>,
-where the rows are the observations and the columns are the coordinates.</p></dd>
+<dd><p>object of class <code>"Vec3"</code>, <code>"Line"</code>, <code>"Ray"</code>, or <code>"Plane"</code>, where the
+rows are the observations and the columns are the coordinates.</p></dd>
 
 </dl></div>
     <div class="section level2">
+    <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
+    <p><code>vmf_MLE()</code> returns a list with</p><dl><dt><code>loglik</code></dt>
+<dd><p>the maximum of the log-likelihood,</p></dd>
+
+<dt><code>mu</code></dt>
+<dd><p>the mean direction, same class as <code>x</code>, and</p></dd>
+
+<dt><code>kappa</code></dt>
+<dd><p>the concentration.</p></dd>
+
+
+</dl><p><code>kent_MLE()</code> returns a list with</p><dl><dt><code>G</code></dt>
+<dd><p>the mean, major, and minor axis (one per row), same class as <code>x</code>,</p></dd>
+
+<dt><code>param</code></dt>
+<dd><p>the concentration \(\kappa\), the ellipticity \(\beta\), and the angle
+\(\psi\) (radians) of the major axis (Kent, 1982, eq. 4.6),</p></dd>
+
+<dt><code>logcon</code></dt>
+<dd><p>the logarithm of the normalizing constant, and</p></dd>
+
+<dt><code>loglik</code></dt>
+<dd><p>the maximum of the log-likelihood.</p></dd>
+
+
+</dl></div>
+    <div class="section level2">
+    <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
+    <p>Both are distributions of directed vectors. The signs of lines and planes are chosen as explained in
+<code><a href="stats.html">sph_mean()</a></code>, which is a good approximation for concentrated data only.</p>
+<p>For the Kent distribution, the axes are the moment estimates (Kent, 1982, Section 4). They are close to
+the MLE if the distribution is concentrated or not too elliptical (Kent, 1982, p. 75).
+Given the axes, \(\kappa\) and \(\beta\) maximize the likelihood, using the exact
+normalizing constant.</p>
+    </div>
+    <div class="section level2">
+    <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a></h2>
+    <p>Kent, J. T. (1982). The Fisher-Bingham distribution on the sphere.
+Journal of the Royal Statistical Society B, 44(1), 71–80.</p>
+    </div>
+    <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
-    <div class="dont-index"><p><code><a href="fisher-inference.html">fisher_inference()</a></code> for confidence regions, and <code><a href="vonmises-fisher.html">rvmf()</a></code> to
-simulate a distribution. <code><a href="fisher-mle.html">fisher_MLE()</a></code> is an alternative MLE function for
-the Fisher distribution.</p>
+    <div class="dont-index"><p><code><a href="fisher_inference.html">fisher_inference()</a></code> for confidence regions, and <code><a href="vonmises-fisher.html">rvmf()</a></code> and <code><a href="kent.html">rkent()</a></code> to
+simulate a distribution. <code><a href="fisher_MLE.html">fisher_MLE()</a></code> gives the same estimates for the Fisher distribution.</p>
 <p>Other distribution-MLE:
-<code><a href="bingham-mle.html">bingham-mle</a></code>,
-<code><a href="fisher-mle.html">fisher-mle</a></code>,
-<code><a href="watson-mle.html">watson-mle</a></code></p></div>
+<code><a href="bingham_MLE.html">bingham_MLE()</a></code>,
+<code><a href="fisher_MLE.html">fisher_MLE()</a></code>,
+<code><a href="watson_MLE.html">watson_MLE()</a></code></p></div>
     </div>
 
     <div class="section level2">
@@ -111,24 +147,24 @@ the Fisher distribution.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [1] 4.185207</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-in"><span></span></span>
-<span class="r-in"><span><span class="va">x2</span> <span class="op">&lt;-</span> <span class="fu"><a href="kent.html">rkent</a></span><span class="op">(</span><span class="fl">100</span>, mu <span class="op">=</span> <span class="fu"><a href="classes.html">Line</a></span><span class="op">(</span><span class="fl">120</span>, <span class="fl">50</span><span class="op">)</span>, k <span class="op">=</span> <span class="fl">5</span>, b <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">x2</span> <span class="op">&lt;-</span> <span class="fu"><a href="kent.html">rkent</a></span><span class="op">(</span><span class="fl">100</span>, mu <span class="op">=</span> <span class="fu"><a href="classes.html">Ray</a></span><span class="op">(</span><span class="fl">120</span>, <span class="fl">50</span><span class="op">)</span>, k <span class="op">=</span> <span class="fl">5</span>, b <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu">kent_MLE</span><span class="op">(</span><span class="va">x2</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> $G</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Ray object (n = 3):</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>       azimuth   plunge</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [1,] 115.3701 48.89623</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [2,] 220.5826 12.89481</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [3,] 320.9608 38.19866</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>        azimuth   plunge</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> mean  115.3701 48.89623</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> major 220.5826 12.89481</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> minor 320.9608 38.19866</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> $param</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>     kappa      beta       psi </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 5.1669067 0.9475825 0.6895083 </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5.1554869 0.9538975 0.6895083 </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> $logcon</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [1] 5.401825</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] 5.389911</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> $loglik</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [1] -121.2034</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] -120.8729</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 </code></pre></div>
     </div>

@@ -153,13 +153,13 @@
 <span></span>
 <span><span class="co"># The axis of the great circles:</span></span>
 <span><span class="va">cleavage_gc</span><span class="op">$</span><span class="va">vec</span></span>
-<span><span class="co">#&gt; Plane object (n = 1):</span></span>
-<span><span class="co">#&gt; dip_direction           dip </span></span>
-<span><span class="co">#&gt;     351.21775      57.37635</span></span>
+<span><span class="co">#&gt; Line object (n = 1):</span></span>
+<span><span class="co">#&gt;   azimuth    plunge </span></span>
+<span><span class="co">#&gt; 170.21907  32.38087</span></span>
 <span><span class="va">bedding_gc</span><span class="op">$</span><span class="va">vec</span></span>
-<span><span class="co">#&gt; Plane object (n = 1):</span></span>
-<span><span class="co">#&gt; dip_direction           dip </span></span>
-<span><span class="co">#&gt;      6.893869     58.942197</span></span></code></pre></div>
+<span><span class="co">#&gt; Line object (n = 1):</span></span>
+<span><span class="co">#&gt;   azimuth    plunge </span></span>
+<span><span class="co">#&gt; 187.16353  31.03497</span></span></code></pre></div>
 </div>
 <p>The algorithm minimizes the sum of squares of the residuals, which are the angular distances of the data vectors from the best-fit circle (i.e. the deviation of each vector’s angle to the axis from 90° for a great circle, or from the cone angle for a small circle). We can check whether the optimization successfully converged to a minimum, and assess the quality of the fit using the R<sup>2</sup>:</p>
 <div class="cell">
@@ -172,9 +172,9 @@
 <span></span>
 <span><span class="co"># R^2 value</span></span>
 <span><span class="va">cleavage_gc</span><span class="op">$</span><span class="va">r_squared</span></span>
-<span><span class="co">#&gt; [1] 0.5364717</span></span>
+<span><span class="co">#&gt; [1] 0.9935579</span></span>
 <span><span class="va">bedding_gc</span><span class="op">$</span><span class="va">r_squared</span></span>
-<span><span class="co">#&gt; [1] 0.9770348</span></span></code></pre></div>
+<span><span class="co">#&gt; [1] 0.9958869</span></span></code></pre></div>
 </div>
 <p>Plot the results:</p>
 <div class="cell">
@@ -195,7 +195,7 @@
 </div>
 <section class="level3"><h3 id="summary">Summary<a class="anchor" aria-label="anchor" href="#summary"></a>
 </h3>
-<p>The regression was successful. However, the R<sup>2</sup> values indicate a good fit for the bedding, but a rather poor fit for the cleavage.</p>
+<p>The regression was successful. The R<sup>2</sup> values indicate that great circles fit both the bedding and the cleavage well.</p>
 </section></section><section class="level2"><h2 id="best-fit-small-circles">Best-fit small circles<a class="anchor" aria-label="anchor" href="#best-fit-small-circles"></a>
 </h2>
 <div class="cell">
@@ -205,9 +205,9 @@
 <span></span>
 <span><span class="co"># Half-apical angle of small-circle cone (in degrees)</span></span>
 <span><span class="va">cleavage_sc</span><span class="op">$</span><span class="va">cone</span></span>
-<span><span class="co">#&gt; [1] 88.58424</span></span>
+<span><span class="co">#&gt; [1] 73.37648</span></span>
 <span><span class="va">bedding_sc</span><span class="op">$</span><span class="va">cone</span></span>
-<span><span class="co">#&gt; [1] 92.12321</span></span></code></pre></div>
+<span><span class="co">#&gt; [1] 87.73762</span></span></code></pre></div>
 </div>
 <p>Check the optimization convergence and the fit:</p>
 <div class="cell">
@@ -220,9 +220,9 @@
 <span></span>
 <span><span class="co"># R^2 value</span></span>
 <span><span class="va">cleavage_sc</span><span class="op">$</span><span class="va">r_squared</span></span>
-<span><span class="co">#&gt; [1] 0.5368224</span></span>
+<span><span class="co">#&gt; [1] 0.9975673</span></span>
 <span><span class="va">bedding_sc</span><span class="op">$</span><span class="va">r_squared</span></span>
-<span><span class="co">#&gt; [1] 0.9771265</span></span></code></pre></div>
+<span><span class="co">#&gt; [1] 0.9959649</span></span></code></pre></div>
 </div>
 <p>Plot the results:</p>
 <div class="cell">
@@ -243,7 +243,7 @@
 </div>
 <section class="level3"><h3 id="summary-1">Summary<a class="anchor" aria-label="anchor" href="#summary-1"></a>
 </h3>
-<p>The regression was successful. The R<sup>2</sup> values indicate a better fit for the cleavage, but a slightly poorer fit for the bedding. Hence, the poles to bedding seem to be aligned along a great circle, while the poles to cleavage better fit a small-circle arrangement.</p>
+<p>The regression was successful. A small circle has one more parameter than a great circle, and its R<sup>2</sup> is therefore never lower. For the bedding, the cone angle is almost 90° and the R<sup>2</sup> hardly changes, so the poles are aligned along a great circle. For the cleavage, the cone angle is clearly smaller. Whether this improvement is significant can be tested, as shown in the next section.</p>
 </section></section><section class="level2"><h2 id="alternative">Alternative<a class="anchor" aria-label="anchor" href="#alternative"></a>
 </h2>
 <p>The Gray et al. (1980) algorithm is an alternative method for small- and great-circle fits using <code><a href="../reference/regression-gray.html">regression_smallcircle_gray()</a></code> or <code><a href="../reference/regression-gray.html">regression_greatcircle_gray()</a></code>:</p>
@@ -254,9 +254,9 @@
 <span></span>
 <span><span class="co"># Half-apical angle of small-circle cone (in degrees)</span></span>
 <span><span class="va">cleavage_sc2</span><span class="op">$</span><span class="va">cone</span></span>
-<span><span class="co">#&gt; [1] 88.24055</span></span>
+<span><span class="co">#&gt; [1] 73.37648</span></span>
 <span><span class="va">bedding_sc2</span><span class="op">$</span><span class="va">cone</span></span>
-<span><span class="co">#&gt; [1] 87.7376</span></span></code></pre></div>
+<span><span class="co">#&gt; [1] 87.73762</span></span></code></pre></div>
 </div>
 <p><code>regression_gray(x, out)</code> is a convenience function where the <code>out</code> argument specifies the type of regression (<code>"small"</code> or <code>"great"</code> circle). If <code>out = "both"</code>, the two solutions are compared by testing whether the small-circle solution fits better than the great-circle solution:</p>
 <div class="cell">
@@ -266,7 +266,7 @@
 <span></span>
 <span><span class="va">cleavage_sc3</span><span class="op">$</span><span class="va">comparison</span></span>
 <span><span class="co">#&gt; $Vr</span></span>
-<span><span class="co">#&gt; [1] 0.3612363</span></span>
+<span><span class="co">#&gt; [1] 8.240347</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; $df1</span></span>
 <span><span class="co">#&gt; [1] 1</span></span>
@@ -275,10 +275,10 @@
 <span><span class="co">#&gt; [1] 5</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; $p_value</span></span>
-<span><span class="co">#&gt; [1] 0.5740261</span></span>
+<span><span class="co">#&gt; [1] 0.03497006</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; $interpretation</span></span>
-<span><span class="co">#&gt; [1] "no significant improvement over the great circle (p&gt;=0.05)"</span></span>
+<span><span class="co">#&gt; [1] "small circle is a significant improvement over the great circle (p&lt;0.05)"</span></span>
 <span><span class="va">bedding_sc3</span><span class="op">$</span><span class="va">comparison</span></span>
 <span><span class="co">#&gt; $Vr</span></span>
 <span><span class="co">#&gt; [1] 0.09670531</span></span>
@@ -294,6 +294,46 @@
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; $interpretation</span></span>
 <span><span class="co">#&gt; [1] "no significant improvement over the great circle (p&gt;=0.05)"</span></span></code></pre></div>
+</div>
+<p>The small circle is a significant improvement for the cleavage only. With only eight poles, this is weak evidence, though.</p>
+<div>
+<blockquote>
+<p><strong>Note</strong></p>
+<p>Poles are axes: a pole that plunges gently to the west is close to one that plunges gently to the east. The cleavage poles are on both sides of the stereonet’s edge, and form one continuous arc across it. Gray et al. (1980) used the direction cosines as they are. Use <code>axial = FALSE</code> to do the same:</p>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb12"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/regression-gray.html">regression_gray</a></span><span class="op">(</span><span class="va">cleavage</span>, out <span class="op">=</span> <span class="st">"both"</span>, axial <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span><span class="op">$</span><span class="va">comparison</span><span class="op">$</span><span class="va">p_value</span></span>
+<span><span class="co">#&gt; [1] 0.5740261</span></span></code></pre></div>
+</div>
+</blockquote>
+</div>
+</section><section class="level2"><h2 id="regression-with-an-independent-variable">Regression with an independent variable<a class="anchor" aria-label="anchor" href="#regression-with-an-independent-variable"></a>
+</h2>
+<p>If the orientation depends on another variable, such as the distance along a profile, use the argument <code>val</code>. The regression then finds the steady rotation that predicts the orientation for each value (Davis and Titus, 2017), and the R<sup>2</sup> measures how well the data are predicted:</p>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb13"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">20250411</span><span class="op">)</span></span>
+<span><span class="va">distance</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/sort.html" class="external-link">sort</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/Uniform.html" class="external-link">runif</a></span><span class="op">(</span><span class="fl">30</span>, <span class="fl">0</span>, <span class="fl">50</span><span class="op">)</span><span class="op">)</span> <span class="co"># km</span></span>
+<span><span class="va">lineation</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/classes.html">Line</a></span><span class="op">(</span><span class="fl">20</span> <span class="op">+</span> <span class="fl">1.5</span> <span class="op">*</span> <span class="va">distance</span>, <span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="fl">30</span>, <span class="fl">10</span>, <span class="fl">8</span><span class="op">)</span><span class="op">)</span></span>
+<span></span>
+<span><span class="va">lineation_gc</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/best_fit.html">regression_greatcircle</a></span><span class="op">(</span><span class="va">lineation</span>, val <span class="op">=</span> <span class="va">distance</span><span class="op">)</span></span>
+<span><span class="va">lineation_gc</span><span class="op">$</span><span class="va">range</span> <span class="co"># rotation in degrees per km</span></span>
+<span><span class="co">#&gt; [1] 1.479298</span></span>
+<span><span class="va">lineation_gc</span><span class="op">$</span><span class="va">r_squared</span></span>
+<span><span class="co">#&gt; [1] 0.803811</span></span>
+<span></span>
+<span><span class="co"># Prediction for 25 km</span></span>
+<span><span class="fu"><a href="../reference/classes.html">Line</a></span><span class="op">(</span><span class="va">lineation_gc</span><span class="op">$</span><span class="fu">prediction</span><span class="op">(</span><span class="fl">25</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="co">#&gt; Line object (n = 1):</span></span>
+<span><span class="co">#&gt;  azimuth   plunge </span></span>
+<span><span class="co">#&gt; 57.38970 10.47989</span></span></code></pre></div>
+</div>
+<p>Is the dependence significant? The permutation test shuffles the distances and counts how often the R<sup>2</sup> is higher than for the real data:</p>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb14"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">r_perm</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/perm-rsq.html">perm_rsq</a></span><span class="op">(</span><span class="fl">100</span>, <span class="va">regression_greatcircle</span>, x <span class="op">=</span> <span class="va">lineation</span>, val <span class="op">=</span> <span class="va">distance</span><span class="op">)</span></span>
+<span><span class="fu"><a href="../reference/perm-rsq.html">perm_rsq_pvalue</a></span><span class="op">(</span><span class="va">r_perm</span>, <span class="va">lineation_gc</span><span class="op">)</span></span>
+<span><span class="co">#&gt; [1] 0</span></span></code></pre></div>
 </div>
 </section><section class="level2"><h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a>
 </h2>

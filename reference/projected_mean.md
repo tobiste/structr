@@ -97,7 +97,7 @@ for geodesic mean.
 projected_mean(example_lines, w = runif(nrow(example_lines)))
 #> Line object (n = 1):
 #>  azimuth   plunge 
-#> 68.73857 15.64100 
+#> 67.46690 14.61174 
 projected_mean(Ray(example_lines))
 #> Ray object (n = 1):
 #>  azimuth   plunge 

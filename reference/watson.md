@@ -84,7 +84,7 @@ directional statistics, 1975-1988. Int. Stat. Rev. 57, 261–294.
 
 ## See also
 
-[`watson_MLE()`](https://tobiste.github.io/structr/reference/watson-mle.md)
+[`watson_MLE()`](https://tobiste.github.io/structr/reference/watson_MLE.md)
 to estimate the parameters
 
 Other spherical distributions:

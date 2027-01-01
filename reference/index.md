@@ -112,14 +112,7 @@
   : Least-Squares Geodesic Regression of Small and Great Circles for
   Spherical Data
 
-- [`regression_cone_ramsay2()`](https://tobiste.github.io/structr/reference/best_pole.md)
-  : Cone or Plane Best Fit of Conically or Cylindrical Disposed Plane
-  Poles
-
-- [`bingham_inference()`](https://tobiste.github.io/structr/reference/bingham-inference.md)
-  : Confidence region for the mean of the Bingham distribution.
-
-- [`bingham_MLE()`](https://tobiste.github.io/structr/reference/bingham-mle.md)
+- [`bingham_MLE()`](https://tobiste.github.io/structr/reference/bingham_MLE.md)
   : Maximum likelihood estimation of the Bingham distribution
   parameters.
 
@@ -128,6 +121,9 @@
 
 - [`bingham_ellipse()`](https://tobiste.github.io/structr/reference/bingham_ellipse.md)
   : Confidence ellipse of an Eigenvector of the orientation tensor
+
+- [`bingham_inference()`](https://tobiste.github.io/structr/reference/bingham_inference.md)
+  : Confidence region for the mean of the Bingham distribution.
 
 - [`bingham_statistics()`](https://tobiste.github.io/structr/reference/bingham_statistics.md)
   : Statistics of a Bingham Distribution
@@ -198,8 +194,8 @@
   [`density_calc()`](https://tobiste.github.io/structr/reference/density.md)
   : Spherical Density Estimation
 
-- [`kent_MLE()`](https://tobiste.github.io/structr/reference/dist.mle.md)
-  [`vmf_MLE()`](https://tobiste.github.io/structr/reference/dist.mle.md)
+- [`vmf_MLE()`](https://tobiste.github.io/structr/reference/dist.mle.md)
+  [`kent_MLE()`](https://tobiste.github.io/structr/reference/dist.mle.md)
   : Maximum likelihood estimation of Spherical Rotational Symmetric
   Distributions
 
@@ -266,17 +262,14 @@
   [`rfb()`](https://tobiste.github.io/structr/reference/fisher-bingham.md)
   : Spherical Fisher-Bingham Distribution
 
-- [`fisher_inference()`](https://tobiste.github.io/structr/reference/fisher-inference.md)
-  : Confidence Region for the Fisher Distribution Mean.
-
-- [`fisher_MLE()`](https://tobiste.github.io/structr/reference/fisher-mle.md)
-  : Maximum likelihood estimation of the Fisher parameters.
-
 - [`fisher_B1`](https://tobiste.github.io/structr/reference/fisher_B1.md)
   : Fisher, Lewis, and Embleton dataset B1
 
 - [`fisher_B2`](https://tobiste.github.io/structr/reference/fisher_B2.md)
   : Fisher, Lewis, and Embleton dataset B2
+
+- [`fisher_MLE()`](https://tobiste.github.io/structr/reference/fisher_MLE.md)
+  : Maximum likelihood estimation of the Fisher parameters.
 
 - [`fisher_confidence()`](https://tobiste.github.io/structr/reference/fisher_confidence.md)
   : Confidence region for Fisher statistics
@@ -286,6 +279,9 @@
 
 - [`fisher_goodness_of_fit()`](https://tobiste.github.io/structr/reference/fisher_goodness_of_fit.md)
   : Goodness-of-fit tests of the Fisher distribution
+
+- [`fisher_inference()`](https://tobiste.github.io/structr/reference/fisher_inference.md)
+  : Confidence Region for the Fisher Distribution Mean.
 
 - [`fisher_kent_test()`](https://tobiste.github.io/structr/reference/fisher_kent_test.md)
   : Score test of the Fisher against the Kent distribution
@@ -740,17 +736,17 @@
   : Convert Hansen's vorticity parameter to the kinematic vorticity
   number.
 
-- [`watson_inference()`](https://tobiste.github.io/structr/reference/watson-inference.md)
-  : One-sample inference about the mean of the Watson distribution.
-
-- [`watson_MLE()`](https://tobiste.github.io/structr/reference/watson-mle.md)
-  : Maximum Likelihood Estimation of the Watson Distribution Parameters.
-
 - [`dwatson()`](https://tobiste.github.io/structr/reference/watson.md)
   [`pwatson()`](https://tobiste.github.io/structr/reference/watson.md)
   [`qwatson()`](https://tobiste.github.io/structr/reference/watson.md)
   [`rwatson()`](https://tobiste.github.io/structr/reference/watson.md) :
   Watson Distribution
+
+- [`watson_MLE()`](https://tobiste.github.io/structr/reference/watson_MLE.md)
+  : Maximum Likelihood Estimation of the Watson Distribution Parameters.
+
+- [`watson_inference()`](https://tobiste.github.io/structr/reference/watson_inference.md)
+  : One-sample inference about the mean of the Watson distribution.
 
 - [`watson_symmetry_test()`](https://tobiste.github.io/structr/reference/watson_symmetry_test.md)
   : Tests of rotational symmetry of a Bingham distribution

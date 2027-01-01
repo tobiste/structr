@@ -143,16 +143,16 @@
 </tr>
 <tr class="even">
 <td>Rotationally symmetric</td>
-<td>von Mises-Fisher: <code><a href="../reference/fisher-mle.html">fisher_MLE()</a></code>
+<td>von Mises-Fisher: <code><a href="../reference/fisher_MLE.html">fisher_MLE()</a></code>
 </td>
-<td>Watson: <code><a href="../reference/watson-mle.html">watson_MLE()</a></code>
+<td>Watson: <code><a href="../reference/watson_MLE.html">watson_MLE()</a></code>
 </td>
 </tr>
 <tr class="odd">
 <td>Elliptical</td>
 <td>Kent: <code><a href="../reference/dist.mle.html">kent_MLE()</a></code>
 </td>
-<td>Bingham: <code><a href="../reference/bingham-mle.html">bingham_MLE()</a></code>
+<td>Bingham: <code><a href="../reference/bingham_MLE.html">bingham_MLE()</a></code>
 </td>
 </tr>
 <tr class="even">
@@ -171,7 +171,7 @@
 <code><a href="../reference/fisher_statistics.html">fisher_statistics()</a></code>, <code><a href="../reference/confidence_ellipse.html">confidence_ellipse()</a></code>
 </td>
 <td>
-<code><a href="../reference/watson-inference.html">watson_inference()</a></code>, <code><a href="../reference/bingham_ellipse.html">bingham_ellipse()</a></code>, <code><a href="../reference/confidence_ellipse.html">confidence_ellipse()</a></code>
+<code><a href="../reference/watson_inference.html">watson_inference()</a></code>, <code><a href="../reference/bingham_ellipse.html">bingham_ellipse()</a></code>, <code><a href="../reference/confidence_ellipse.html">confidence_ellipse()</a></code>
 </td>
 </tr>
 <tr class="odd">
@@ -588,21 +588,21 @@
 <div class="cell">
 <div class="sourceCode cell-code" id="cb26"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">x1</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/vonmises-fisher.html">rvmf</a></span><span class="op">(</span><span class="fl">100</span>, mu <span class="op">=</span> <span class="fu"><a href="../reference/classes.html">Ray</a></span><span class="op">(</span><span class="fl">120</span>, <span class="fl">50</span><span class="op">)</span>, k <span class="op">=</span> <span class="fl">5</span><span class="op">)</span></span>
-<span><span class="va">r1</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/fisher-mle.html">fisher_MLE</a></span><span class="op">(</span><span class="va">x1</span><span class="op">)</span></span>
+<span><span class="va">r1</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/fisher_MLE.html">fisher_MLE</a></span><span class="op">(</span><span class="va">x1</span><span class="op">)</span></span>
 <span></span>
 <span><span class="va">x2</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/watson.html">rwatson</a></span><span class="op">(</span><span class="fl">100</span>, mu <span class="op">=</span> <span class="fu"><a href="../reference/classes.html">Line</a></span><span class="op">(</span><span class="fl">120</span>, <span class="fl">50</span><span class="op">)</span>, k <span class="op">=</span> <span class="fl">5</span><span class="op">)</span></span>
-<span><span class="va">r2</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/watson-mle.html">watson_MLE</a></span><span class="op">(</span><span class="va">x2</span><span class="op">)</span></span>
+<span><span class="va">r2</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/watson_MLE.html">watson_MLE</a></span><span class="op">(</span><span class="va">x2</span><span class="op">)</span></span>
 <span></span>
 <span><span class="va">x3</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/kent.html">rkent</a></span><span class="op">(</span><span class="fl">100</span>, mu <span class="op">=</span> <span class="fu"><a href="../reference/classes.html">Ray</a></span><span class="op">(</span><span class="fl">120</span>, <span class="fl">50</span><span class="op">)</span>, k <span class="op">=</span> <span class="fl">10</span>, b <span class="op">=</span> <span class="fl">4</span><span class="op">)</span></span>
 <span><span class="va">r3</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/dist.mle.html">kent_MLE</a></span><span class="op">(</span><span class="va">x3</span><span class="op">)</span></span>
 <span></span>
 <span><span class="va">x4</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/rbing.html">rbingham_eig</a></span><span class="op">(</span><span class="fl">100</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">5</span>, <span class="fl">20</span><span class="op">)</span>, <span class="st">"Line"</span><span class="op">)</span></span>
-<span><span class="va">r4</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/bingham-mle.html">bingham_MLE</a></span><span class="op">(</span><span class="va">x4</span><span class="op">)</span></span>
+<span><span class="va">r4</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/bingham_MLE.html">bingham_MLE</a></span><span class="op">(</span><span class="va">x4</span><span class="op">)</span></span>
 <span></span>
 <span><span class="co"># estimated concentration, the true values are 5, 5, and 10</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>Fisher <span class="op">=</span> <span class="va">r1</span><span class="op">$</span><span class="va">kappaHat</span>, Watson <span class="op">=</span> <span class="va">r2</span><span class="op">$</span><span class="va">kappaHat</span>, <span class="va">r3</span><span class="op">$</span><span class="va">param</span><span class="op">[</span><span class="st">"kappa"</span><span class="op">]</span><span class="op">)</span></span>
 <span><span class="co">#&gt;   Fisher   Watson    kappa </span></span>
-<span><span class="co">#&gt; 4.571671 5.128361 9.747578</span></span></code></pre></div>
+<span><span class="co">#&gt; 4.570226 5.127714 9.874223</span></span></code></pre></div>
 </div>
 <div class="cell">
 <div class="sourceCode cell-code" id="cb27"><pre class="downlit sourceCode r">
@@ -726,22 +726,22 @@
 </div>
 </div>
 </div>
-<p>For axes, <code><a href="../reference/watson_symmetry_test.html">watson_symmetry_test()</a></code> checks whether a Bingham distribution is rotationally symmetric. It needs the eigenvalues of the orientation tensor and the concentrations relative to the first axis. We get the latter from <code><a href="../reference/bingham-mle.html">bingham_MLE()</a></code>:</p>
+<p>For axes, <code><a href="../reference/watson_symmetry_test.html">watson_symmetry_test()</a></code> checks whether a Bingham distribution is rotationally symmetric. It needs the eigenvalues of the orientation tensor and the concentrations relative to the first axis. We get the latter from <code><a href="../reference/bingham_MLE.html">bingham_MLE()</a></code>:</p>
 <div class="cell">
 <div class="sourceCode cell-code" id="cb34"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">watson_test</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">x</span><span class="op">)</span> <span class="op">{</span></span>
-<span>  <span class="va">a</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/bingham-mle.html">bingham_MLE</a></span><span class="op">(</span><span class="va">x</span><span class="op">)</span><span class="op">$</span><span class="va">values</span></span>
+<span>  <span class="va">a</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/bingham_MLE.html">bingham_MLE</a></span><span class="op">(</span><span class="va">x</span><span class="op">)</span><span class="op">$</span><span class="va">values</span></span>
 <span>  <span class="fu"><a href="../reference/watson_symmetry_test.html">watson_symmetry_test</a></span><span class="op">(</span><span class="fu"><a href="../reference/ot_eigen.html">ot_eigen</a></span><span class="op">(</span><span class="va">x</span><span class="op">)</span><span class="op">$</span><span class="va">values</span>, k <span class="op">=</span> <span class="va">a</span><span class="op">[</span><span class="fl">1</span><span class="op">]</span> <span class="op">-</span> <span class="va">a</span>, n <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">x</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="op">}</span></span>
 <span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">sapply</a></span><span class="op">(</span><span class="fu">watson_test</span><span class="op">(</span><span class="va">lines</span><span class="op">)</span>, <span class="kw">function</span><span class="op">(</span><span class="va">i</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>statistic <span class="op">=</span> <span class="va">i</span><span class="op">$</span><span class="va">statistic</span>, p_value <span class="op">=</span> <span class="va">i</span><span class="op">$</span><span class="va">p_value</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt;              bipolar       girdle</span></span>
-<span><span class="co">#&gt; statistic 4.65901316 2.747531e+02</span></span>
-<span><span class="co">#&gt; p_value   0.09734377 2.178336e-60</span></span>
+<span><span class="co">#&gt; statistic 4.62043537 2.812762e+02</span></span>
+<span><span class="co">#&gt; p_value   0.09923965 8.349226e-62</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">sapply</a></span><span class="op">(</span><span class="fu">watson_test</span><span class="op">(</span><span class="va">planes</span><span class="op">)</span>, <span class="kw">function</span><span class="op">(</span><span class="va">i</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>statistic <span class="op">=</span> <span class="va">i</span><span class="op">$</span><span class="va">statistic</span>, p_value <span class="op">=</span> <span class="va">i</span><span class="op">$</span><span class="va">p_value</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt;                bipolar       girdle</span></span>
-<span><span class="co">#&gt; statistic 1.015443e+02 5.756337e+01</span></span>
-<span><span class="co">#&gt; p_value   8.911121e-23 3.164271e-13</span></span></code></pre></div>
+<span><span class="co">#&gt; statistic 1.012693e+02 5.896408e+01</span></span>
+<span><span class="co">#&gt; p_value   1.022496e-22 1.570769e-13</span></span></code></pre></div>
 </div>
 <p>For the lines, the symmetric cluster (bipolar) is not rejected, and hence the Watson distribution is a reasonable model. For the planes, both the symmetric cluster and the symmetric girdle are rejected. They need the Bingham distribution.</p>
 <div>
@@ -760,12 +760,12 @@
 </div>
 <section class="level4"><h4 id="parametric">Parametric<a class="anchor" aria-label="anchor" href="#parametric"></a>
 </h4>
-<p>Parametric testing means that we assume a specific distribution of the data. As we have seen, the Watson distribution is a reasonable model for the lines. <code><a href="../reference/watson-inference.html">watson_inference()</a></code> returns a function that gives the <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>p</mi><annotation encoding="application/x-tex">p</annotation></semantics></math>-value for any hypothetical mean:</p>
+<p>Parametric testing means that we assume a specific distribution of the data. As we have seen, the Watson distribution is a reasonable model for the lines. <code><a href="../reference/watson_inference.html">watson_inference()</a></code> returns a function that gives the <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>p</mi><annotation encoding="application/x-tex">p</annotation></semantics></math>-value for any hypothetical mean:</p>
 <div class="cell">
 <div class="sourceCode cell-code" id="cb36"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">lines_watson</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/watson-inference.html">watson_inference</a></span><span class="op">(</span><span class="va">lines</span>, alpha <span class="op">=</span> <span class="fl">0.05</span><span class="op">)</span></span>
+<code class="sourceCode R"><span><span class="va">lines_watson</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/watson_inference.html">watson_inference</a></span><span class="op">(</span><span class="va">lines</span>, alpha <span class="op">=</span> <span class="fl">0.05</span><span class="op">)</span></span>
 <span><span class="va">lines_watson</span><span class="op">$</span><span class="fu">pvalue</span><span class="op">(</span><span class="va">line_NULL</span><span class="op">)</span></span>
-<span><span class="co">#&gt; [1] 0</span></span>
+<span><span class="co">#&gt; [1] 4.992017e-72</span></span>
 <span><span class="va">lines_watson</span><span class="op">$</span><span class="fu">pvalue</span><span class="op">(</span><span class="va">line_NULL2</span><span class="op">)</span></span>
 <span><span class="co">#&gt; [1] 0.1841205</span></span></code></pre></div>
 </div>

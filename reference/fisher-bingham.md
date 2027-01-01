@@ -73,7 +73,7 @@ because the vectors are directed.
 The density with respect to the surface area of the unit sphere is
 \$\$f(x) = C^{-1} \exp(\kappa \mu^T x - x^T A x)\$\$ with the minus sign
 as in [rbing](https://tobiste.github.io/structr/reference/rbing.md) and
-[`bingham_MLE()`](https://tobiste.github.io/structr/reference/bingham-mle.md).
+[`bingham_MLE()`](https://tobiste.github.io/structr/reference/bingham_MLE.md).
 Jupp and Mardia (1989, eq. 2.2) use \\+x^T A x\\, i.e. their matrix is
 \\-A\\. Large *negative* eigenvalues of `A` attract the vectors.
 

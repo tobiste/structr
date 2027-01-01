@@ -43,11 +43,11 @@ probability[^1]. This determines which methods you can use:
 |  | Directed data (`Ray`) | Axial data (`Line`, `Plane`) |
 |----|----|----|
 | Mean | [`sph_mean()`](https://tobiste.github.io/structr/reference/stats.md), [`geodesic_mean()`](https://tobiste.github.io/structr/reference/geodesic-mean.md) | [`projected_mean()`](https://tobiste.github.io/structr/reference/projected_mean.md), [`geodesic_mean()`](https://tobiste.github.io/structr/reference/geodesic-mean.md) |
-| Rotationally symmetric | von Mises-Fisher: [`fisher_MLE()`](https://tobiste.github.io/structr/reference/fisher-mle.md) | Watson: [`watson_MLE()`](https://tobiste.github.io/structr/reference/watson-mle.md) |
-| Elliptical | Kent: [`kent_MLE()`](https://tobiste.github.io/structr/reference/dist.mle.md) | Bingham: [`bingham_MLE()`](https://tobiste.github.io/structr/reference/bingham-mle.md) |
+| Rotationally symmetric | von Mises-Fisher: [`fisher_MLE()`](https://tobiste.github.io/structr/reference/fisher_MLE.md) | Watson: [`watson_MLE()`](https://tobiste.github.io/structr/reference/watson_MLE.md) |
+| Elliptical | Kent: [`kent_MLE()`](https://tobiste.github.io/structr/reference/dist.mle.md) | Bingham: [`bingham_MLE()`](https://tobiste.github.io/structr/reference/bingham_MLE.md) |
 | Test of uniformity | [`rayleigh_test3()`](https://tobiste.github.io/structr/reference/rayleigh_test3.md) | [`bingham_test()`](https://tobiste.github.io/structr/reference/bingham_test.md) |
 | Test of symmetry | [`fisher_kent_test()`](https://tobiste.github.io/structr/reference/fisher_kent_test.md) | [`watson_symmetry_test()`](https://tobiste.github.io/structr/reference/watson_symmetry_test.md) |
-| Confidence region | [`fisher_statistics()`](https://tobiste.github.io/structr/reference/fisher_statistics.md), [`confidence_ellipse()`](https://tobiste.github.io/structr/reference/confidence_ellipse.md) | [`watson_inference()`](https://tobiste.github.io/structr/reference/watson-inference.md), [`bingham_ellipse()`](https://tobiste.github.io/structr/reference/bingham_ellipse.md), [`confidence_ellipse()`](https://tobiste.github.io/structr/reference/confidence_ellipse.md) |
+| Confidence region | [`fisher_statistics()`](https://tobiste.github.io/structr/reference/fisher_statistics.md), [`confidence_ellipse()`](https://tobiste.github.io/structr/reference/confidence_ellipse.md) | [`watson_inference()`](https://tobiste.github.io/structr/reference/watson_inference.md), [`bingham_ellipse()`](https://tobiste.github.io/structr/reference/bingham_ellipse.md), [`confidence_ellipse()`](https://tobiste.github.io/structr/reference/confidence_ellipse.md) |
 | Two samples | [`fisher_ftest()`](https://tobiste.github.io/structr/reference/fisher_ftest.md), [`wellner()`](https://tobiste.github.io/structr/reference/wellner.md) | [`wellner()`](https://tobiste.github.io/structr/reference/wellner.md) |
 
 ### Look at the Data First
@@ -545,7 +545,7 @@ r4 <- bingham_MLE(x4)
 # estimated concentration, the true values are 5, 5, and 10
 c(Fisher = r1$kappaHat, Watson = r2$kappaHat, r3$param["kappa"])
 #>   Fisher   Watson    kappa 
-#> 4.571671 5.128361 9.747578
+#> 4.570226 5.127714 9.874223
 ```
 
 ``` r
@@ -711,7 +711,7 @@ For axes,
 checks whether a Bingham distribution is rotationally symmetric. It
 needs the eigenvalues of the orientation tensor and the concentrations
 relative to the first axis. We get the latter from
-[`bingham_MLE()`](https://tobiste.github.io/structr/reference/bingham-mle.md):
+[`bingham_MLE()`](https://tobiste.github.io/structr/reference/bingham_MLE.md):
 
 ``` r
 
@@ -722,12 +722,12 @@ watson_test <- function(x) {
 
 sapply(watson_test(lines), function(i) c(statistic = i$statistic, p_value = i$p_value))
 #>              bipolar       girdle
-#> statistic 4.65901316 2.747531e+02
-#> p_value   0.09734377 2.178336e-60
+#> statistic 4.62043537 2.812762e+02
+#> p_value   0.09923965 8.349226e-62
 sapply(watson_test(planes), function(i) c(statistic = i$statistic, p_value = i$p_value))
 #>                bipolar       girdle
-#> statistic 1.015443e+02 5.756337e+01
-#> p_value   8.911121e-23 3.164271e-13
+#> statistic 1.012693e+02 5.896408e+01
+#> p_value   1.022496e-22 1.570769e-13
 ```
 
 For the lines, the symmetric cluster (bipolar) is not rejected, and
@@ -756,14 +756,14 @@ line_NULL2 <- Line(66, 15)
 Parametric testing means that we assume a specific distribution of the
 data. As we have seen, the Watson distribution is a reasonable model for
 the lines.
-[`watson_inference()`](https://tobiste.github.io/structr/reference/watson-inference.md)
+[`watson_inference()`](https://tobiste.github.io/structr/reference/watson_inference.md)
 returns a function that gives the $`p`$-value for any hypothetical mean:
 
 ``` r
 
 lines_watson <- watson_inference(lines, alpha = 0.05)
 lines_watson$pvalue(line_NULL)
-#> [1] 0
+#> [1] 4.992017e-72
 lines_watson$pvalue(line_NULL2)
 #> [1] 0.1841205
 ```

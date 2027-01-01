@@ -1,0 +1,97 @@
+# One-sample inference about the mean of the Watson distribution.
+
+Assumes large concentration — either kappa \>\> 0 or kappa \<\< 0. From
+Mardia and Jupp (2000, Section 10.7.3).
+
+## Usage
+
+``` r
+watson_inference(x, alpha = 0.05, shape = NULL)
+```
+
+## Arguments
+
+- x:
+
+  object of class `"Vec3"`, `"Line"`, `"Ray"`, or `"Plane"`, where the
+  rows are the observations and the columns are the coordinates. All are
+  treated as axes.
+
+- alpha:
+
+  A real number, between 0 and 1. The significance level for the
+  confidence region.
+
+- shape:
+
+  `NULL` or character, either 'bipolar' or 'girdle'. If `NULL`, then the
+  shape with the larger likelihood is chosen.
+
+## Value
+
+A list with members `$shape`, `$tBar`, `$rhs`, `$pvalue`.
+
+- `shape`:
+
+  is either 'bipolar' or 'girdle'. If 'bipolar', then the confidence
+  region consists of all lines u such that `u^T %*% $tBar %*% u > $rhs`.
+  If 'girdle', then the confidence region consists of all lines u such
+  that `u^T %*% $tBar %*% u < $rhs`.
+
+- `tBar`:
+
+  orientation tensor
+
+- `rhs`:
+
+  the limit for the confidence region, see `shape`
+
+- `pvalue`:
+
+  is an R function that takes as input one or more lines u0 and produces
+  as output real numbers in `[0, 1]` — the p-values for the null
+  hypothesis that the Watson mean is u0.
+
+## See also
+
+[`rwatson()`](https://tobiste.github.io/structr/reference/watson.md) for
+simulating a Watson distribution, and
+[`watson_MLE()`](https://tobiste.github.io/structr/reference/watson_MLE.md)
+to estimate distribution parameters.
+
+Other distribution-inference:
+[`bingham_inference()`](https://tobiste.github.io/structr/reference/bingham_inference.md),
+[`fisher_inference()`](https://tobiste.github.io/structr/reference/fisher_inference.md)
+
+## Examples
+
+``` r
+r <- watson_inference(example_lines)
+print(r)
+#> $shape
+#> [1] "bipolar"
+#> 
+#> $tBar
+#> Orientation tensor
+#>            [,1]      [,2]       [,3]
+#> [1,] 0.16204564 0.2552464 0.08096582
+#> [2,] 0.25524643 0.7382838 0.19306540
+#> [3,] 0.08096582 0.1930654 0.09967054
+#> 
+#> $rhs
+#> [1] 0.8864225
+#> 
+#> $pvalue
+#> function (u0) 
+#> {
+#>     u <- .unit_vectors(u0)
+#>     f <- side * (rowSums((u %*% tBar) * u) - t) * scale
+#>     stats::pf(f, 2, df2, lower.tail = FALSE)
+#> }
+#> <bytecode: 0x558a9418a6f0>
+#> <environment: 0x558a94185688>
+#> 
+
+r$pvalue(Line(60, 10))
+#> [1] 2.499618e-08
+```
