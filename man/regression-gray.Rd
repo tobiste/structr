@@ -10,26 +10,29 @@
 regression_gray(
   x,
   out = c("great", "small", "both"),
-  sigma2 = 10,
+  sigma = 10,
   tol = NULL,
   max_iter = 100,
-  verbose = FALSE
+  verbose = FALSE,
+  axial = NULL
 )
 
 regression_smallcircle_gray(
   x,
-  sigma2 = 10,
+  sigma = 10,
   tol = NULL,
   max_iter = 100,
-  verbose = FALSE
+  verbose = FALSE,
+  axial = NULL
 )
 
 regression_greatcircle_gray(
   x,
-  sigma2 = 10,
+  sigma = 10,
   tol = NULL,
   max_iter = 100,
-  verbose = FALSE
+  verbose = FALSE,
+  axial = NULL
 )
 }
 \arguments{
@@ -38,58 +41,77 @@ rows are the observations and the columns are the coordinates.}
 
 \item{out}{character. Type of regression. \code{"small"} for a small-circle fit, \code{"great"} for the great-circle fit, and \code{"both"} for small- and great-circle estimates.}
 
-\item{sigma2}{numeric. Known error in degrees for a goodness-of-fit test. Default is \code{10}}
+\item{sigma}{numeric. Known standard deviation of the angular errors (in degrees) for the goodness-of-fit test. Default is \code{10}}
 
-\item{tol}{numeric. Machine precision. Defaults to \code{getOption("structr.tol")}.}
+\item{tol}{numeric. Convergence tolerance (radians). Defaults to \code{getOption("structr.tol")}.}
 
-\item{max_iter}{integer. Number of Newton-Lagrange optimizations. Default is \code{100}}
+\item{max_iter}{integer. Maximum number of iterations. Default is \code{100}}
 
 \item{verbose}{logical. Whether results of the iteration should be printed during the calculation. Default is \code{FALSE}}
+
+\item{axial}{logical. Whether the data are axes, i.e. \eqn{x} and \eqn{-x} are the same. By default, \code{TRUE} for
+lines and planes, and \code{FALSE} for rays and vectors.}
 }
 \value{
 list. \describe{
-\item{\code{vec}}{\code{Line} of \code{Vec3} object, the axis of the circle solution}
-\item{\code{cone}}{Half-apical angle of the small-circle in degrees. Alway 90° for a great-circle solution.}
-\item{\code{r_squared}}{Residual sum of squares}
-\item{\code{residuals}}{Per-point residuals}
-\item{\code{iterations}, \code{converged}, \code{p}}{Newton-iteration diagnostics}
+\item{\code{vec}}{the axis of the circle solution. \code{"Vec3"} or \code{"Ray"} if \code{x} has this class, \code{"Line"} otherwise}
+\item{\code{cone}}{Half-apical angle of the small-circle (never more than 90°). Always 90° for a great-circle solution.}
+\item{\code{rss}}{Residual sum of squares}
+\item{\code{r_squared}}{\eqn{R^2}, the proportion of the Fréchet variance explained by the circle}
+\item{\code{residuals}}{Angle of each observation from the circle}
+\item{\code{iterations}, \code{converged}, \code{p}}{Diagnostics of the iteration, and the number of observations}
 \item{\code{type}}{character. Type of the solution}
 \item{\code{statistic}, \code{df}, \code{p_value}}{Statistic, degrees of freedom and p-value of the \eqn{\chi^2} goodness-of-fit test}
 }
+Angles are in radians if \code{x} is a \code{"Vec3"} object, and in degrees otherwise.
 
-If \verb{out = 'both}, the a comparison of both solutions is added to the output:
+If \code{out = "both"}, a list of both solutions (\code{great} and \code{small}) and their \code{comparison}:
 \describe{
-\item{\code{V_r}}{Test statistic \eqn{V_r}}
-\item{\verb{df1, df2}}{Degrees of freedom of the small and the great circle data, respectively}
+\item{\code{Vr}}{Test statistic \eqn{V_r}}
+\item{\code{df1}, \code{df2}}{Degrees of freedom of the F distribution}
 \item{\code{p_value}}{P-value of the comparison test}
+\item{\code{interpretation}}{character. Result of the test at the 5\% level}
 }
 }
 \description{
-Finds the best small and great circles using the algorithm by Gray et al. (1980)
+Finds the small and great circles that minimize the sum of the squared angular distances between
+the data and the circle (Gray et al., 1980).
 }
 \details{
+\strong{Axes:} a small circle that crosses the edge of the
+stereonet continues on the opposite side. Hence, the signs of lines and poles are chosen so that they lie on one continuous
+arc, and the result does not change if the data are rotated. Gray et al. (1980) fit the
+direction cosines as they are. To do so, use \code{axial = FALSE}. Then, lines and poles are
+vectors that point to the lower hemisphere.
+The great circle is the same in both cases.
+
+The order of the data does not matter. To fit the change of a direction along a profile or through time, see \code{\link[=regression_greatcircle]{regression_greatcircle()}}.
 \subsection{Goodness-of-fit test}{
 
 \eqn{\chi^2} goodness-of-fit check against an independently known error
-variance \eqn{\sigma^2}
-\deqn{E(\sum R_i^2) = (p-q) \sigma^2}, \eqn{q=3} (great
-circle) or \eqn{q=4} (small circle).
+variance \eqn{\sigma^2}:
+\deqn{\sum R_i^2 / \sigma^2 \sim \chi^2_{p-q}}
+where \eqn{p} is the number of data, and \eqn{q} the number of estimated parameters: \eqn{q=2} for a great
+circle (the axis is a unit vector, i.e. it has two free parameters) and \eqn{q=3} for a small circle.
+A small p-value indicates that the circle does not explain the data.
 }
 
 \subsection{Test whether a small-circle fit is a significant improvement over the}{
 
 corresponding great-circle fit
 
-\deqn{V_r = (p-3)  [(r_g - r_c) / r_c] ~ F(1, p-3)} under the paper's
-normal-residual assumptions.
+\deqn{V_r = (p-3)  [(r_g - r_c) / r_c] \sim F(1, p-3)} under the paper's
+normal-residual assumptions, where \eqn{r_g} and \eqn{r_c} are the residual sum of squares of the great and the small circle.
 }
 }
 \examples{
 data("gray_example")
+cleavage <- gray_example[1:8, ]
+bedding <- gray_example[9:16, ]
 
 # regression:
-best_clea <- regression_gray(gray_example[1:8, ], out = "both")
-best_bedd <- regression_gray(gray_example[9:16, ], out = "both")
+best_clea <- regression_gray(cleavage, out = "both")
+best_bedd <- regression_gray(bedding, out = "both")
 best_all <- regression_gray(gray_example, out = "both")
 
 # R-squared values:
@@ -98,8 +120,8 @@ best_bedd$great$r_squared
 best_all$great$r_squared
 
 stereoplot()
-points(gray_example[1:8, ], col = "blue")
-points(gray_example[9:16, ], col = "red", pch = "x")
+points(cleavage, col = "blue")
+points(bedding, col = "red", pch = "x")
 
 # best for cleavage
 lines(best_clea$small$vec, best_clea$small$cone, col = "lightblue")
@@ -110,18 +132,18 @@ lines(best_bedd$small$vec, best_bedd$small$cone, col = "sienna")
 lines(best_bedd$great$vec, 90, lty = 2, col = "red")
 
 # best for all
-lines(best_all$small$vec, best_bedd$small$cone, col = "gray70")
+lines(best_all$small$vec, best_all$small$cone, col = "gray70")
 lines(best_all$great$vec, 90, lty = 2, col = "gray60")
 
 # Compare small and great-circle solution:
-regression_gray(gray_example[1:8, ], out = "both")$comparison
-regression_gray(gray_example[9:16, ], out = "both")$comparison
-regression_gray(gray_example, out = "both")$comparison
+best_clea$comparison
+best_bedd$comparison
+best_all$comparison
 }
 \references{
 Gray, N.H., Geiser, P.A., Geiser, J.R. (1980). On the
-least-square fit of small and great circles to spherically projected data.
-Mathematical Geology, Vol. 12, No. 3, 1980.
+least-squares fit of small and great circles to spherically projected orientation data.
+Mathematical Geology, 12(3), 173–184.
 }
 \seealso{
 \code{\link[=regression_smallcircle]{regression_smallcircle()}}, \code{\link[=regression_greatcircle]{regression_greatcircle()}}

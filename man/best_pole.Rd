@@ -2,10 +2,13 @@
 % Please edit documentation in R/best_pole.R
 \name{best_pole}
 \alias{best_pole}
-\alias{regression_cone_ramsay2}
+\alias{regression_cone_ramsay}
+\alias{regression_plane_ramsay}
 \title{Cone or Plane Best Fit of Conically or Cylindrical Disposed Plane Poles}
 \usage{
-regression_cone_ramsay2(x)
+regression_cone_ramsay(x)
+
+regression_plane_ramsay(x)
 }
 \arguments{
 \item{x}{matrix, where the rows are the observations and the columns are the coordinates of points}
@@ -14,17 +17,23 @@ regression_cone_ramsay2(x)
 numeric vector with
 \describe{
 \item{\code{x},\code{y},\code{z}}{Cartesian coordinates of best fit pole of plane or cone axis,}
-\item{\code{e}}{residual of the sum of square of the deviations of the observed poles to the planes from the best fit pole, and}
-\item{\code{K}}{(only for cones) half apical angle of best fit cone (in radians).}
+\item{\code{e}}{sum of the squared deviations of the vectors from the best fit plane, measured normal to the plane, and}
+\item{\code{K}}{(only for cones) half apical angle of best fit cone (in radians), never more than \eqn{\pi/2}.}
 }
 }
 \description{
 Finding the best fit pole of rotation for a given set of points that are
-assumed to lie on a mutual small or great circle circle using Ramsay 1967 algorithm
+assumed to lie on a mutual small or great circle using the algorithm of Ramsay (1967).
+}
+\details{
+A plane \eqn{z = -(A x + B y + C)} is fitted to the end points of the unit vectors
+(\eqn{C = 0} for a great circle) by linear least squares. Only the
+deviations along \eqn{z} are minimized. Thus, the result depends on the coordinate system, and there is no solution
+for a horizontal axis. \code{\link[=regression_gray]{regression_gray()}} does not have these limitations.
 }
 \examples{
 \dontrun{
-# example from Ramsay, 1967, p. 20
+# example from Ramsay, 1967, p. 20. Direction angles, a minus sign means a negative cosine
 x <- rbind(
   c(-67, -31, -71),
   c(-62, -53, -50),
@@ -33,13 +42,15 @@ x <- rbind(
   c(-79, 40, -52),
   c(90, 14, -75),
   c(80, 10, 90)
-) |> acoscartesian_to_cartesian()
-regression_cone_ramsay(x) # expect: c(0.856, -0.157, -0.492, NA, 1.56207)
-# regression_plane_ramsay(x) # expect: c(0.852, -0.154, -0.502, 1-1.002)
+)
+x <- ifelse(x < 0, -1, 1) * cos(x * pi / 180)
+
+# the same axes as in the book, pointing to the other side
+regression_cone_ramsay(x) # expect: -c(0.856, -0.157, -0.492), K = 1.56207
+regression_plane_ramsay(x) # expect: c(0.852, -0.154, -0.502)
 }
 }
 \references{
-Ramsay, 1967, p. 18-21
-
-Ramsay, J. G. (1967). Folding and Fracturing of Rocks. McGraw-Hill.
+Ramsay, J. G. (1967). Folding and Fracturing of Rocks. McGraw-Hill. p. 18-21
 }
+\keyword{internal}

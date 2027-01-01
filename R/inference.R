@@ -1,66 +1,72 @@
-# MLE --------------------------------------------------------------------------
+## Needs vector_math.R (.is_axis, .same_class), vector_stats.R (.vec_stats, fisher_statistics),
+## ortensor.R (.complete_units), confidence.R (.sphere_ellipse, .tangent_axes),
+## sph_distributions.R (.log_fb_const), and tests.R (.fisher_kappa_mle).
 
+# Helpers ----------------------------------------------------------------------
+
+# Eigenvalues (descending) and eigenvectors (columns) of the orientation tensor
+#' @keywords internal
+.axis_stats <- function(x, w = NULL) {
+  stopifnot(.is_vector(x))
+  obs <- .complete_units(x, w)
+  tBar <- unname(base::crossprod(obs$x, obs$w * obs$x)) / sum(obs$w)
+  eig <- eigen(tBar, symmetric = TRUE)
+  list(
+    n = nrow(obs$x), tBar = tBar, vectors = unname(eig$vectors),
+    values = ifelse(eig$values < 1e-14, 0, eig$values) # rounding errors
+  )
+}
+
+# Axes (rows of `v`) as lines, or as vectors if the data are vectors
+#' @keywords internal
+.axis_class <- function(v, x) {
+  v <- as.Vec3(v)
+  if (is.Vec3(x)) v else Line(v)
+}
+
+# MLE -------------------------------------------------------------------------
 
 #' Maximum likelihood estimation of the Fisher parameters.
 #'
 #' MLE parameters describing a von Mises-Fisher distribution for isotropic directional vectors.
-#' Based on Mardia and Jupp (2000, p. 198).
 #'
-#' @param x object of class `"Vec3"`, `"Ray"`, or `"Plane"`, where the rows are the observations and the columns are the coordinates.
+#' @inheritParams sph_mean
+#'
+#' @details The MLE of the mean direction is the sample mean direction, and \eqn{\hat{\kappa}} is the
+#' solution of
+#' \deqn{\coth \hat{\kappa} - 1 / \hat{\kappa} = \bar{R}}
+#' (Jupp and Mardia, 1989, Section 3.2; Mardia and Jupp, 2000, p. 198).
+#' \eqn{\hat{\kappa}} is biased. The estimate of [fisher_inference()] is less biased, especially for small samples.
+#'
+#' Lines and planes are axes. Their signs are chosen as explained in [sph_mean()]. This is a good
+#' approximation for concentrated data only. Otherwise, use [watson_MLE()] or [bingham_MLE()].
 #'
 #' @return A list with members
 #' \describe{
-#' \item{`muHat`}{the mean ray, identical to [sph_mean()]}
+#' \item{`muHat`}{the mean, identical to [sph_mean()]. Same class as `x`.}
 #' \item{`rBar`}{non-negative real number. Mean resultant length.}
-#' \item{`kappaHat`}{a positive real number. Concentration parameter \eqn{\kappa} of the Fisher distribution}
+#' \item{`kappaHat`}{a non-negative real number. Concentration parameter \eqn{\kappa} of the Fisher distribution. `Inf` if all vectors are identical.}
 #' }
 #'
-#' @name fisher-mle
+#' @references
+#' Jupp, P. E., & Mardia, K. V. (1989). A unified view of the theory of directional statistics, 1975-1988.
+#' International Statistical Review, 57(3), 261–294.
 #'
+#' Mardia, K. V., & Jupp, P. E. (2000). Directional Statistics. John Wiley & Sons Ltd.
+#'
+#' @export
 #' @family distribution-MLE
 #' @seealso [fisher_inference()] for confidence regions, and [rvmf()] to
-#' simulate a distribution. [vmf_MLE()] is an alternative MLE function.
+#' simulate a distribution. [vmf_MLE()] gives the same estimates and the log-likelihood.
 #'
 #' @examples
 #' set.seed(20250411)
 #' x <- rvmf(100, mu = Ray(120, 50), k = 5)
 #'
 #' fisher_MLE(x)
-NULL
-
-#' @rdname fisher-mle
-#' @export
-fisher_MLE <- function(x) UseMethod("fisher_MLE")
-
-#' @rdname fisher-mle
-#' @export
-fisher_MLE.Vec3 <- function(x) {
-  rBar <- mrl(x)
-  x0 <- sph_mean(x)
-
-  if (rBar > 0.9) {
-    kappaHat <- 1 / (1 - rBar)
-  } else {
-    kappaHat <- rayFisherMLEInterpolation()(rBar)
-  }
-
-  list(muHat = x0, rBar = rBar, kappaHat = kappaHat)
-}
-
-#' @rdname fisher-mle
-#' @export
-fisher_MLE.Ray <- function(x) {
-  res <- fisher_MLE.Vec3(Vec3(x))
-  res$muHat <- Ray(res$muHat)
-  return(res)
-}
-
-#' @rdname fisher-mle
-#' @export
-fisher_MLE.Plane <- function(x) {
-  res <- fisher_MLE.Vec3(Vec3(x))
-  res$muHat <- Plane(res$muHat)
-  return(res)
+fisher_MLE <- function(x, w = NULL, na.rm = TRUE) {
+  rBar <- mrl(x, w, na.rm)
+  list(muHat = sph_mean(x, w, na.rm), rBar = rBar, kappaHat = .fisher_kappa_mle(rBar))
 }
 
 
@@ -68,92 +74,150 @@ fisher_MLE.Plane <- function(x) {
 #'
 #' MLE parameters of a von Mises-Fisher or Kent distribution.
 #'
-#' @inheritParams ortensor
+#' @param x object of class `"Vec3"`, `"Line"`, `"Ray"`, or `"Plane"`, where the
+#'  rows are the observations and the columns are the coordinates.
 #'
-#' @source Adapted from [Directional::kent.mle()] and [Directional::vmf.mle()]
+#' @details Both are distributions of directed vectors. The signs of lines and planes are chosen as explained in
+#' [sph_mean()], which is a good approximation for concentrated data only.
+#'
+#' For the Kent distribution, the axes are the moment estimates (Kent, 1982, Section 4). They are close to
+#' the MLE if the distribution is concentrated or not too elliptical (Kent, 1982, p. 75).
+#' Given the axes, \eqn{\kappa} and \eqn{\beta} maximize the likelihood, using the exact
+#' normalizing constant.
+#'
+#' @return `vmf_MLE()` returns a list with
+#' \describe{
+#' \item{`loglik`}{the maximum of the log-likelihood,}
+#' \item{`mu`}{the mean direction, same class as `x`, and}
+#' \item{`kappa`}{the concentration.}
+#' }
+#' `kent_MLE()` returns a list with
+#' \describe{
+#' \item{`G`}{the mean, major, and minor axis (one per row), same class as `x`,}
+#' \item{`param`}{the concentration \eqn{\kappa}, the ellipticity \eqn{\beta}, and the angle
+#' \eqn{\psi} (radians) of the major axis (Kent, 1982, eq. 4.6),}
+#' \item{`logcon`}{the logarithm of the normalizing constant, and}
+#' \item{`loglik`}{the maximum of the log-likelihood.}
+#' }
+#'
+#' @references Kent, J. T. (1982). The Fisher-Bingham distribution on the sphere.
+#' Journal of the Royal Statistical Society B, 44(1), 71–80.
 #'
 #' @name dist.mle
 #'
-#'
 #' @family distribution-MLE
-#' @seealso [fisher_inference()] for confidence regions, and [rvmf()] to
-#' simulate a distribution. [fisher_MLE()] is an alternative MLE function for
-#' the Fisher distribution.
+#' @seealso [fisher_inference()] for confidence regions, and [rvmf()] and [rkent()] to
+#' simulate a distribution. [fisher_MLE()] gives the same estimates for the Fisher distribution.
 #'
 #' @examples
 #' set.seed(20250411)
 #' x <- rvmf(100, mu = Ray(120, 50), k = 5)
 #' vmf_MLE(x)
 #'
-#' x2 <- rkent(100, mu = Line(120, 50), k = 5, b = 1)
+#' x2 <- rkent(100, mu = Ray(120, 50), k = 5, b = 1)
 #' kent_MLE(x2)
 NULL
 
 #' @rdname dist.mle
 #' @export
-kent_MLE <- function(x) {
-  xv <- Vec3(x) |> unclass()
-  res <- .kent.mle(xv)
-  nm <- colnames(res$G)
-  res$G <- t(res$G) |> Vec3()
-  rownames(res$G) <- nm
-  if (is.Line(x) | is.Ray(x)) {
-    res$G <- Ray(res$G)
-  } else if (is.Plane(x)) {
-    res$G <- Plane(res$G)
-  }
-
-  return(res)
+vmf_MLE <- function(x) {
+  s <- .vec_stats(x)
+  k <- .fisher_kappa_mle(s$Rbar)
+  list(
+    loglik = s$n * (k * s$Rbar - .log_fb_const(c(0, 0, k), c(0, 0, 0))),
+    mu = .same_class(s$mu, x),
+    kappa = k
+  )
 }
 
 #' @rdname dist.mle
 #' @export
-vmf_MLE <- function(x) {
-  xv <- Vec3(x) |> unclass()
-
-  res <- .vmf.mle(xv)
-  res$mu <- t(res$mu)
-  colnames(res$mu) <- c("x", "y", "z")
-  res$mu <- Vec3(res$mu)
-
-  if (is.Line(x) | is.Ray(x)) {
-    res$mu <- Ray(res$mu)
-  } else if (is.Plane(x)) {
-    res$mu <- Plane(res$mu)
+kent_MLE <- function(x) {
+  s <- .vec_stats(x)
+  mu <- s$mu
+  
+  # Kent (1982, p. 74-75): the axes diagonalize the tensor in the plane normal to the mean
+  E <- .tangent_axes(mu)
+  w <- s$v %*% t(E)
+  eig <- eigen(base::crossprod(w) / nrow(w), symmetric = TRUE)
+  major <- drop(eig$vectors[, 1] %*% E)
+  r1 <- s$Rbar
+  r2 <- eig$values[1] - eig$values[2]
+  
+  fit <- .kent_kappa_beta(r1, r2)
+  if (2 * fit$b >= fit$k) {
+    warning("2 * beta >= kappa: the fitted Kent distribution has two modes", call. = FALSE)
   }
+  
+  # angle of the major axis, relative to the columns 2 and 3 of H (Kent, 1982, eq. 4.5)
+  colat <- acos(max(min(mu[1], 1), -1))
+  lon <- atan2(mu[3], mu[2])
+  h2 <- c(-sin(colat), cos(colat) * cos(lon), cos(colat) * sin(lon))
+  h3 <- c(0, -sin(lon), cos(lon))
+  psi <- atan(sum(major * h3) / sum(major * h2))
+  
+  G <- rbind(mean = mu, major = major, minor = cross(mu, major))
+  nm <- rownames(G)
+  G <- .same_class(G, x)
+  rownames(G) <- nm
+  
+  list(
+    G = G,
+    param = c(kappa = fit$k, beta = fit$b, psi = psi),
+    logcon = fit$logcon,
+    loglik = s$n * (fit$k * r1 + fit$b * r2 - fit$logcon)
+  )
+}
 
-  return(res)
+# MLE of kappa and beta from the two shape quantities of Kent (1982, eq. 4.7)
+#' @keywords internal
+.kent_kappa_beta <- function(r1, r2) {
+  if (1 - r1 < 1e-12 || 2 - 2 * r1 - r2 < 1e-12) {
+    stop("The data are identical or on a great circle. The MLE does not exist", call. = FALSE)
+  }
+  logcon <- function(p) .log_fb_const(c(p[1], 0, 0), c(0, -p[2], p[2]))
+  nll <- function(p) logcon(p) - p[1] * r1 - p[2] * r2
+  
+  # asymptotic moment estimates (Kent, 1982, p. 75)
+  a <- 1 / (2 - 2 * r1 - r2)
+  b <- 1 / (2 - 2 * r1 + r2)
+  start <- c(a + b, (a - b) / 2)
+  fit <- stats::optim(start, nll,
+                      method = "L-BFGS-B", lower = 0,
+                      control = list(parscale = rep(start[1], 2), factr = 10, maxit = 1000)
+  )
+  list(k = fit$par[1], b = fit$par[2], logcon = logcon(fit$par))
 }
 
 
 #' Maximum likelihood estimation of the Bingham distribution parameters.
 #'
 #' MLE parameters of a Bingham distribution for anisotropic axial vectors.
-#' Uses a numerical integration (to compute the normalization constant) inside
-#' an numerical optimization (to maximize the likelihood). The Bingham
-#' probability density is proportional to \eqn{\exp{(-x^T A x)}}, not \eqn{\exp{(x^T A x)}}.
+#' The Bingham probability density is proportional to \eqn{\exp{(-x^T A x)}}, not \eqn{\exp{(x^T A x)}}.
 #'
-#' @param x object of class `"Vec3"`, `"Line"`, or `"Plane"`, where the rows are
-#' the observations and the columns are the coordinates.
+#' @param x object of class `"Vec3"`, `"Line"`, `"Ray"`, or `"Plane"`, where the rows are
+#' the observations and the columns are the coordinates. All are treated as axes.
 #' @param w optional weights for each observation in `x`. A vector of real
 #' numbers (non-negative), of length equal to `x`. They need not sum to 1;
 #' the function automatically normalizes them to do so.
-#' @param n_nonadapt A real number (non-negative integer). The number of
-#' refinements to use in the numerical integration. Note that each increment of
-#' `n_nonadapt` increases time and memory requirements by a factor of 4!
-#' @param n_steps A real number (positive integer). The number of steps to
+#' @param n_steps A real number (positive integer). The maximum number of steps to
 #' use in the numerical optimization.
+#'
+#' @details `A` has the same eigenvectors as the orientation tensor. Its eigenvalues maximize the likelihood, using
+#' the exact normalizing constant. The
+#' density does not change if a constant is added to all eigenvalues. Here, they sum to zero.
 #'
 #' @return A list with members
 #' \describe{
+#' \item{`error`}{integer; increase `n_steps` if `error` != 0,}
+#' \item{`minEigenvalue`}{the minimum eigenvalue of the Hessian at the putative optimum; worry if this is not positive,}
 #' \item{`A`}{symmetric 3x3 real matrix A,}
-#' \item{`values`}{a real 3D vector; the eigenvalues of A; sum to zero,}
-#' \item{`vectors`}{a rotation matrix; the eigenvectors of A are the columns,}
-#' \item{`error`}{integer; increase `n_steps` if `error` != 0, and}
-#' \item{`minEigenvalue`}{the minimum eigenvalue of the Hessian at the putative optimum; worry if this is not positive.}
+#' \item{`values`}{the eigenvalues of A in ascending order; sum to zero, and}
+#' \item{`vectors`}{the eigenvectors of A, one in each row. The first one is the mode of the
+#' distribution. Object of class `"Vec3"` if `x` is a `"Vec3"` object, and `"Line"` otherwise.}
 #' }
 #'
-#' @name bingham-mle
+#' @export
 #' @family distribution-MLE
 #' @seealso [bingham_inference()] for confidence regions, and [rbingham()] to
 #' simulate a distribution.
@@ -169,44 +233,46 @@ vmf_MLE <- function(x) {
 #'
 #' rnd <- rbingham(100, r$A, "Plane")
 #' points(rnd, col = "grey", cex = 0.7, pch = 16)
-NULL
-
-#' @rdname bingham-mle
-#' @export
-bingham_MLE <- function(x, w, n_nonadapt, n_steps) UseMethod("bingham_MLE")
-
-#' @rdname bingham-mle
-#' @export
-bingham_MLE.Vec3 <- function(x, w = NULL, n_nonadapt = 5L, n_steps = 1000L) {
-  xv <- vec_list(x)
-
-  if (is.null(w)) w <- rep(1, length(xv))
-
-  res <- lineBinghamMLE(xv, weights = w, n_nonadapt, n_steps)
-
-  res$vectors <- as.Vec3(t(res$vectors))
-
-
-  if (res$error != 0) warning("Error is not zero! Consider increasing n_steps")
-  if (res$minEigenvalue < 0) warning("Minimum eigenvalue is negative!")
-
-  names(res)[which(names(res) == "a")] <- "A"
-
-  return(res)
+bingham_MLE <- function(x, w = NULL, n_steps = 1000L) {
+  s <- .axis_stats(x, w)
+  fit <- .bingham_values(s$values, n_steps)
+  
+  if (fit$error != 0) warning("Error is not zero! Consider increasing n_steps", call. = FALSE)
+  if (fit$minEigenvalue < 0) warning("Minimum eigenvalue is negative!", call. = FALSE)
+  
+  A <- s$vectors %*% (fit$values * t(s$vectors))
+  list(
+    error = fit$error, minEigenvalue = fit$minEigenvalue, A = (A + t(A)) / 2,
+    values = fit$values, vectors = .axis_class(t(s$vectors), x)
+  )
 }
 
-#' @rdname bingham-mle
-#' @export
-bingham_MLE.Line <- function(x, w = NULL, n_nonadapt = 5L, n_steps = 1000L) {
-  res <- bingham_MLE.Vec3(Vec3(x), w, n_nonadapt, n_steps)
-  res$vectors <- Line(res$vectors)
-  return(res)
-}
-
-#' @rdname bingham-mle
-#' @export
-bingham_MLE.Plane <- function(x, w = NULL, n_nonadapt = 5L, n_steps = 1000L) {
-  bingham_MLE.Line(Line(x), w, n_nonadapt, n_steps)
+# Eigenvalues of A (ascending, sum 0) from the eigenvalues of the orientation tensor (descending)
+#' @keywords internal
+.bingham_values <- function(lambda, n_steps = 1000L) {
+  if (lambda[3] < 1e-12) {
+    stop("The data are identical or on a great circle. The MLE does not exist", call. = FALSE)
+  }
+  nll <- function(a) .log_fb_const(c(0, 0, 0), a) + sum(a * lambda)
+  
+  # concentrations relative to the first axis, starting with the values for concentrated data
+  start <- pmax(1 / (2 * lambda[2:3]) - 1.5, 0)
+  scale <- pmax(start, 1)
+  fit <- stats::optim(start, function(k) nll(c(0, k)),
+                      method = "L-BFGS-B", lower = 0,
+                      control = list(parscale = scale, factr = 10, maxit = n_steps)
+  )
+  values <- c(0, sort(fit$par))
+  values <- values - mean(values)
+  
+  H <- stats::optimHess(values[1:2], function(a) nll(c(a, -sum(a))),
+                        control = list(ndeps = rep(1e-3 * scale[1], 2))
+  )
+  list(
+    values = values, minEigenvalue = min(eigen(H, symmetric = TRUE, only.values = TRUE)$values),
+    # 52 only says that the line search can not improve the result any more
+    error = if (fit$convergence == 52) 0L else fit$convergence
+  )
 }
 
 
@@ -217,23 +283,28 @@ bingham_MLE.Plane <- function(x, w = NULL, n_nonadapt = 5L, n_steps = 1000L) {
 #'
 #' @inheritParams watson_inference
 #'
+#' @details The density is proportional to \eqn{\exp(\kappa (\mu^T x)^2)}. \eqn{\hat{\kappa}} is the exact solution of
+#' \eqn{E[(\hat{\mu}^T x)^2] = d_3}, where \eqn{d_3} is the largest (bipolar) or the smallest (girdle)
+#' eigenvalue of the orientation tensor. If `shape = NULL`, the shape with the larger likelihood is chosen.
+#'
 #' @return A list with members
 #'  \describe{
 #'  \item{`muHat`}{a line, the MLE of the mean (identical to [projected_mean()]
-#'  if x has a bipolar shape),}
-#'  \item{`kappaHat`}{a real number, the MLE of the concentration,}
+#'  if x has a bipolar shape), or the pole of the girdle. Same class as `x`.}
+#'  \item{`kappaHat`}{a real number, the MLE of the concentration. Negative for a girdle.}
 #'  \item{`shape`}{character, either `'bipolar'` or `'girdle'`,}
 #'  \item{`d3`}{a positive real number, the D3 from which `kappaHat` was
 #'  computed, and}
-#'  \item{`eigenvalues`}{(the eigenvalues of the \eqn{\bar{T}} matrix
+#'  \item{`eigenvalues`}{the eigenvalues of the \eqn{\bar{T}} matrix
 #'  (orientation tensor), in descending order (see [ot_eigen()]).}
 #'  }
 #'
+#' @references Mardia, K. V., & Jupp, P. E. (2000). Directional Statistics. John Wiley & Sons Ltd.
+#'
+#' @export
 #' @family distribution-MLE
 #' @seealso [watson_inference()] for confidence regions, and [rwatson()] to
 #' simulate a distribution.
-#'
-#' @name watson-mle
 #'
 #' @examples
 #' r <- watson_MLE(example_lines)
@@ -241,70 +312,53 @@ bingham_MLE.Plane <- function(x, w = NULL, n_nonadapt = 5L, n_steps = 1000L) {
 #'
 #' plot(example_lines)
 #' points(r$muHat, col = "red", pch = 16, cex = 1.5)
-NULL
-
-#' @rdname watson-mle
-#' @export
-watson_MLE <- function(x, shape) UseMethod("watson_MLE")
-
-
-#' @rdname watson-mle
-#' @export
-watson_MLE.Vec3 <- function(x, shape = NULL) {
-  # In eigen, the eigenvectors are descending and the eigenvectors are unit.
-  tBar <- ortensor(x)
-  eig <- ot_eigen(x)
-  eig$vectors <- t(eig$vectors)
-
-  # Pick a shape if necessary.
-  if (is.null(shape)) {
-    if (eig$values[[1]] - eig$values[[2]] >= eig$values[[2]] - eig$values[[3]]) {
-      shape <- "bipolar"
-    } else {
-      shape <- "girdle"
-    }
-  }
-
-  # Shape determines which eigenvector is picked for muHat.
-  if (shape == "bipolar") {
-    muHat <- eig$vectors[, 1]
-  } else {
-    muHat <- eig$vectors[, 3]
-  }
-
-  # Get kappaHat from the lookup table.
-  d3 <- as.numeric(muHat %*% tBar %*% muHat)
-  if (d3 > 0.9) {
-    kappaHat <- 1 / (1 - d3)
-  } else if (d3 < 0.05) {
-    kappaHat <- -1 / (2 * d3)
-  } else {
-    kappaHat <- lineWatsonMLEInterpolation()(d3)
-  }
-
+watson_MLE <- function(x, shape = NULL) {
+  s <- .axis_stats(x)
+  shape <- .watson_shape(s$values, shape)
+  i <- if (shape == "bipolar") 1 else 3
+  
   list(
-    muHat = Vec3(t(muHat)), kappaHat = kappaHat, shape = shape, d3 = d3, eigenvalues = eig$values
+    muHat = .same_class(s$vectors[, i], x), kappaHat = .watson_kappa_mle(s$values[i]),
+    shape = shape, d3 = s$values[i], eigenvalues = s$values
   )
 }
 
-#' @rdname watson-mle
-#' @export
-watson_MLE.Line <- function(x, shape = NULL) {
-  res <- watson_MLE.Vec3(Vec3(x), shape)
-
-  res$muHat <- Line(res$muHat)
-
-  return(res)
+# The shape with the larger likelihood, unless `shape` is given
+#' @keywords internal
+.watson_shape <- function(lambda, shape = NULL) {
+  if (!is.null(shape)) return(match.arg(shape, c("bipolar", "girdle")))
+  if (lambda[3] < 1e-12) { # one of the likelihoods is infinite
+    return(if (lambda[2] < 1e-12) "bipolar" else "girdle")
+  }
+  loglik <- function(d) {
+    k <- .watson_kappa_mle(d)
+    k * d - .log_fb_const(c(0, 0, 0), c(0, 0, -k))
+  }
+  if (loglik(lambda[1]) >= loglik(lambda[3])) "bipolar" else "girdle"
 }
 
-#' @rdname watson-mle
-#' @export
-watson_MLE.Plane <- function(x, shape = NULL) {
-  res <- watson_MLE.Vec3(Vec3(x), shape)
-
-  res$muHat <- Plane(res$muHat)
-
-  return(res)
+# Solves E[(mu'x)^2] = d for the Watson distribution
+#' @keywords internal
+.watson_kappa_mle <- function(d) {
+  if (d <= 0) return(-Inf)
+  if (d >= 1 - 1e-14) return(Inf)
+  
+  # E[t^2] of the density exp(k t^2) on [0, 1]
+  moment <- function(k) {
+    if (abs(k) < 1e-3) return(1 / 3 + 4 * k / 45 + 8 * k^2 / 945)
+    if (k < 0) {
+      z <- sqrt(-k)
+      integral <- sqrt(pi) * (stats::pnorm(z * sqrt(2)) - 0.5) / z
+      return((1 - exp(k) / integral) / (-2 * k))
+    }
+    # substitution u = k (1 - t), so that the peak is never missed
+    integral <- stats::integrate(function(u) exp(-u * (2 - u / k)), 0, min(k, 40), rel.tol = 1e-11)$value / k
+    (1 / integral - 1) / (2 * k)
+  }
+  
+  if (abs(d - 1 / 3) < 1e-10) return(0)
+  range <- if (d > 1 / 3) c(0, 2 / (1 - d)) else c(-1 / d, 0)
+  stats::uniroot(function(k) moment(k) - d, range, tol = 1e-10 * max(abs(range)))$root
 }
 
 
@@ -312,19 +366,24 @@ watson_MLE.Plane <- function(x, shape = NULL) {
 
 #' Confidence Region for the Fisher Distribution Mean.
 #'
-#' @param x object of class `"Vec3"`, `"Ray"`, or `"Plane"`, where the rows are the observations and the columns are the coordinates.
+#' @param x object of class `"Vec3"`, `"Line"`, `"Ray"`, or `"Plane"`, where the rows are the observations and the columns are the coordinates.
 #' @inheritParams watson_inference
 #' @return A list with members
 #'  \describe{
-#'  \item{`muHat`}{a ray, identical to [sph_mean()]). The mean vector of the distribution.}
-#'  \item{`kappaHat`}{a non-negative real number). The concentration parameter.}
-#'  \item{`angle`}{a real number in `[0, pi]`). `angle` is the radius of the
+#'  \item{`muHat`}{the mean vector of the distribution (identical to [sph_mean()]).
+#'  A line if `x` are lines or planes (the mean pole), and the same class as `x` otherwise.}
+#'  \item{`kappaHat`}{a non-negative real number. The concentration parameter.}
+#'  \item{`angle`}{a real number in `[0, pi]`. `angle` is the radius of the
 #'  confidence region, measured along the surface of the sphere. In radians if
 #'  `x` is a `Vec3` class, in degrees otherwise.}
-#'  }#'
+#'  }
 #'
-#' @details Experiments with Fisher-distributed data sets suggest that the sample size n doesn't affect the accuracy much. kappa == 1 is too dispersed, but kappa == 3 is fine.
+#' @details These are the values of [fisher_statistics()] under other names.
+#' Lines and planes are axes, see [sph_mean()]. To treat lines as directed, convert them using [Ray()].
 #'
+#' Experiments with Fisher-distributed data sets suggest that the sample size n doesn't affect the accuracy much. kappa == 1 is too dispersed, but kappa == 3 is fine.
+#'
+#' @export
 #' @family distribution-inference
 #' @seealso [rvmf()] for simulating a von Mises-Fisher distribution, and [fisher_MLE()] to
 #' estimate distribution parameters.
@@ -333,8 +392,6 @@ watson_MLE.Plane <- function(x, shape = NULL) {
 #'
 #' @references Tauxe (2010, p. 214).
 #' L. Tauxe 2010. Essentials of Paleomagnetism. xvi + 489 pp. Berkeley: University of California Press.
-#'
-#' @name fisher-inference
 #'
 #' @examples
 #' set.seed(20250411)
@@ -345,75 +402,40 @@ watson_MLE.Plane <- function(x, shape = NULL) {
 #' plot(x)
 #' points(r$muHat, col = "red")
 #' lines(r$muHat, ang = r$angle, col = "red")
-NULL
-
-#' @rdname fisher-inference
-#' @export
-fisher_inference <- function(x, alpha) UseMethod("fisher_inference")
-
-#' @rdname fisher-inference
-#' @export
-fisher_inference.Vec3 <- function(x, alpha = 0.05) {
-  xs <- vec_list(x)
-  resultant <- Reduce("+", xs)
-  r <- sqrt(dot(resultant, resultant))
-  xBar <- resultant / r
-  n <- length(xs)
-
-  kappa <- (n - 1) / (n - r)
-  angle <- arcCos(1 - (alpha^(1 / (1 - n)) - 1) * (n - r) / r)
-
-  mu <- t(xBar) |> Vec3()
-  list(muHat = mu, kappaHat = kappa, angle = angle)
-}
-
-#' @rdname fisher-inference
-#' @export
-fisher_inference.Ray <- function(x, alpha = 0.05) {
-  res <- fisher_inference.Vec3(Vec3(x), alpha)
-  res$muHat <- Ray(res$muHat)
-  res$angle <- rad2deg(res$angle)
-  return(res)
-}
-
-#' @rdname fisher-inference
-#' @export
-fisher_inference.Line <- fisher_inference.Ray
-
-#' @rdname fisher-inference
-#' @export
-fisher_inference.Plane <- function(x, alpha = 0.05) {
-  res <- fisher_inference.Vec3(Plane(x), alpha)
-  res$muHat <- Ray(res$muHat)
-  res$angle <- rad2deg(res$angle)
-  return(res)
+fisher_inference <- function(x, alpha = 0.05) {
+  s <- fisher_statistics(x, conf.level = 1 - alpha)
+  list(muHat = if (is.Plane(x)) Line(s$mu) else s$mu, kappaHat = s$k, angle = s$alpha)
 }
 
 
 #' Confidence region for the mean of the Bingham distribution.
 #'
-#' Confidence region for the mean of a Bingham distribution for anisotropic axial vectors.
-#' This function sometimes fails, if the data set is too concentrated,
-#' dispersed, or small? This is not a particularly high-quality implementation
-#' of the technique.
+#' Large-sample confidence region for the mean of a Bingham distribution for anisotropic axial vectors.
 #'
 #' @inheritParams bingham_MLE
 #' @param n_points A real number (non-negative integer). If `n_points` > 0, then
-#' this function constructs a curve for the boundary of the 95% confidence region.
+#' this function constructs a curve for the boundary of the confidence region.
+#' @param alpha A real number, between 0 and 1. The significance level for the confidence region (`0.05` by default).
 #'
-#' @name bingham-inference
+#' @details The semi-axis of the region from the mean (axis 1) toward axis \eqn{j} is
+#' \deqn{\epsilon_{j} = \sqrt{\frac{\chi^2_{2; \alpha}}{2 n (a_j - a_1) (\lambda_1 - \lambda_j)}}}
+#' where \eqn{\lambda} are the eigenvalues of the orientation tensor (trace 1) and \eqn{a} the eigenvalues of \eqn{A} from
+#' [bingham_MLE()]. It follows from the second derivative of the log-likelihood
+#' with respect to a rotation of the axes. If a semi-axis is larger than 90&deg;, the data do
+#' not constrain the mean.
 #'
 #' @return A list with members `directions`, `scatter`, and `angles`. The first two
 #' members are identical to `vectors` and `values` in [ot_eigen()]. `angles`
-#' is a pair of real numbers. They describe the 95% confidence region, as two
-#' distances from the mean toward the two other principal dispersions, measured
-#' in radians along the unit sphere's surface. If the inference fails, then the
-#' angles are `NA`. If `n_points` > 0, then there is also a member `points`,
-#' which is a list of `n_points` + 1 lines delineating the confidence region.
+#' is a pair of real numbers. They describe the confidence region, as two
+#' distances from the mean toward the two other principal directions (intermediate, minimum), measured
+#' along the unit sphere's surface. In radians if `x` is a `"Vec3"` object, in degrees otherwise. If the inference fails, then the
+#' angles are `NA`. If `n_points` > 0, then there is also a member `points`, with
+#' `n_points` + 1 lines delineating the confidence region.
 #'
+#' @export
 #' @family distribution-inference
 #' @seealso [rbingham()] for simulating a Bingham distribution, and [bingham_MLE()] to
-#' estimate distribution parameters.
+#' estimate distribution parameters. [bingham_ellipse()] does not need a Bingham distribution.
 #'
 #' @examples
 #' r <- bingham_inference(example_planes, n_points = 1e3)
@@ -423,89 +445,54 @@ fisher_inference.Plane <- function(x, alpha = 0.05) {
 #' points(example_planes, cex = 0.7)
 #' points(r$directions, col = 1:3, pch = 16, cex = 1.5)
 #' stereo_lines(r$points, col = "red")
-NULL
-
-#' @rdname bingham-inference
-#' @export
-bingham_inference <- function(x, n_points) UseMethod("bingham_inference")
-
-#' @rdname bingham-inference
-#' @export
-bingham_inference.Vec3 <- function(x, n_points = 0L) {
-  # Compute eigensystem of (1 / n) SUM u_i u_i^T. Tauxe leaves out the n.
-  eig <- ot_eigen(x)
-  directions <- eig$vectors
-  eig.vectors <- t(directions)
-
-  # Find MLE concentration parameters k1, k2, based on eigvals
-  # omega1 <= omega2 <= omega3.
-  omega <- rev(eig$values)
-  k1k2 <- lineBinghamK1K2MLE(omega[1], omega[2])
-
-  # Use simple 95% confidence expressions from Tauxe Appendix C. She has
-  # another n here.
-  k1 <- k1k2[[1]]
-  k2 <- k1k2[[2]]
-  epsilon32 <- 1.22 / (k2 * (omega[2] - omega[3]))
-  epsilon31 <- 1.22 / (k1 * (omega[1] - omega[3]))
-  result <- list(
-    directions = as.Vec3(t(eig.vectors)),
-    scatter = eig$values,
-    angles = c(epsilon32, epsilon31)
-  )
-
-  if (n_points > 0) {
-    f <- function(i) {
-      theta <- 2 * pi * i / n_points
-      xyz <- c(1, epsilon32 * cos(theta), epsilon31 * sin(theta))
-      p <- rayNormalized(as.numeric(eig.vectors %*% xyz))
-      p <- as.Vec3(p)
-    }
-    result$points <- lapply(0:n_points, f) |>
-      do.call(rbind, args = _)
+bingham_inference <- function(x, n_points = 0L, alpha = 0.05) {
+  stopifnot(alpha > 0, alpha < 1)
+  s <- .axis_stats(x)
+  a <- .bingham_values(s$values)$values
+  
+  information <- 2 * s$n * (a[2:3] - a[1]) * (s$values[1] - s$values[2:3])
+  radii <- sqrt(stats::qchisq(alpha, 2, lower.tail = FALSE) / information)
+  if (any(radii > pi / 2)) {
+    warning("The data are too few or too dispersed for a confidence region", call. = FALSE)
+    radii[] <- NA_real_
   }
-
-  return(result)
+  
+  axes <- t(s$vectors)
+  res <- list(
+    directions = .axis_class(axes, x), scatter = s$values,
+    angles = if (is.Vec3(x)) radii else rad2deg(radii)
+  )
+  if (n_points > 0 && !anyNA(radii)) {
+    points <- .sphere_ellipse(axes[1, ], axes[2:3, ], radii, n_points + 1)
+    res$points <- .axis_class(points, x)
+  }
+  res
 }
-
-#' @rdname bingham-inference
-#' @export
-bingham_inference.Line <- function(x, n_points = 0) {
-  res <- Vec3(x) |>
-    bingham_inference.Vec3(n_points)
-
-  res$directions <- Line(res$directions)
-  res$angles <- rad2deg(res$angles)
-  if (n_points > 0) res$points <- Line(res$points)
-  return(res)
-}
-
-#' @rdname bingham-inference
-#' @export
-bingham_inference.Plane <- function(x, n_points = 0) bingham_inference.Line(Line(x), n_points)
 
 
 #' One-sample inference about the mean of the Watson distribution.
 #'
 #' Assumes large concentration --- either kappa >> 0 or kappa << 0. From Mardia and Jupp (2000, Section 10.7.3).
 #'
-#' @param x object of class `"Vec3"`, `"Line"`, or `"Plane"`, where the rows are the observations and the columns are the coordinates.
+#' @param x object of class `"Vec3"`, `"Line"`, `"Ray"`, or `"Plane"`, where the rows are the observations and the columns are the coordinates.
+#' All are treated as axes.
 #' @param alpha A real number, between 0 and 1. The significance level for the confidence region.
 #' @param shape `NULL` or character, either 'bipolar' or 'girdle'. If `NULL`, then
-#' this function chooses automatically.
+#' the shape with the larger likelihood is chosen.
 #' @return A list with members `$shape`, `$tBar`, `$rhs`, `$pvalue`.
 #'  \describe{
 #'  \item{`shape`}{is either 'bipolar' or 'girdle'. If 'bipolar', then the confidence region consists of
 #' all lines u such that `u^T %*% $tBar %*% u > $rhs`. If 'girdle', then the
 #' confidence region consists of all lines u such that `u^T %*% $tBar %*% u < $rhs`.}
 #' \item{`tBar`}{orientation tensor}
-#' \item{`rhs`}{}
-#' \item{`pvalue`}{is an R function that takes as input a line u0 and produces as output
-#' a real number in `[0, 1]` --- the p-value for the null hypothesis that the
+#' \item{`rhs`}{the limit for the confidence region, see `shape`}
+#' \item{`pvalue`}{is an R function that takes as input one or more lines u0 and produces as output
+#' real numbers in `[0, 1]` --- the p-values for the null hypothesis that the
 #' Watson mean is u0.}
 #' }
 #'
-#' @name watson-inference
+#' @export
+#' @importFrom stats pf qf
 #' @family distribution-inference
 #' @seealso [rwatson()] for simulating a Watson distribution, and [watson_MLE()] to
 #' estimate distribution parameters.
@@ -515,56 +502,34 @@ bingham_inference.Plane <- function(x, n_points = 0) bingham_inference.Line(Line
 #' print(r)
 #'
 #' r$pvalue(Line(60, 10))
-NULL
-
-#' @rdname watson-inference
-#' @export
-watson_inference <- function(x, alpha, shape) UseMethod("watson_inference")
-
-#' @rdname watson-inference
-#' @importFrom stats pf qf
-#' @export
-watson_inference.Vec3 <- function(x, alpha = 0.05, shape = NULL) {
-  tBar <- ortensor(x)
-  eig <- ot_eigen(x)
-  eig$vectors <- t(eig$vectors)
-
-  # Pick a shape if necessary.
-  if (is.null(shape)) {
-    if (eig$values[[1]] - eig$values[[2]] >= eig$values[[2]] - eig$values[[3]]) {
-      shape <- "bipolar"
-    } else {
-      shape <- "girdle"
-    }
-  }
-  n <- nrow(x)
+watson_inference <- function(x, alpha = 0.05, shape = NULL) {
+  stopifnot(alpha > 0, alpha < 1)
+  s <- .axis_stats(x)
+  tBar <- s$tBar
+  n <- s$n
+  if (n < 3) stop("At least 3 observations are needed", call. = FALSE)
+  shape <- .watson_shape(s$values, shape)
+  
+  # f = scale * |u'Tu - t| has an F distribution with 2 and df2 degrees of freedom
   if (shape == "bipolar") {
-    t1 <- eig$values[[1]]
-    rhs <- t1 + (t1 - 1) * stats::qf(alpha, 2, 2 * n - 2, lower.tail = FALSE) / (n - 1)
-    func <- function(u0) {
-      u0 <- Vec3(u0) |> as.vector()
-      f <- as.numeric((t1 - u0 %*% tBar %*% u0) * (n - 1) / (1 - t1))
-      1 - stats::pf(f, 2, 2 * n - 2)
-    }
+    t <- s$values[1]
+    df2 <- 2 * (n - 1)
+    scale <- (n - 1) / (1 - t)
+    side <- -1
   } else {
-    t3 <- eig$values[[3]]
-    rhs <- t3 * (1 + stats::qf(alpha, 2, n - 2, lower.tail = FALSE) * 2 / (n - 2))
-    func <- function(u0) {
-      u0 <- Vec3(u0) |> as.vector()
-      f <- as.numeric((u0 %*% tBar %*% u0 - t3) * (n - 2) / (2 * t3))
-      1 - stats::pf(f, 2, n - 2)
-    }
+    t <- s$values[3]
+    df2 <- n - 2
+    scale <- (n - 2) / (2 * t)
+    side <- 1
   }
-
-  list(shape = shape, tBar = tBar, rhs = rhs, pvalue = func)
+  
+  list(
+    shape = shape, tBar = as.ortensor(tBar),
+    rhs = t + side * stats::qf(alpha, 2, df2, lower.tail = FALSE) / scale,
+    pvalue = function(u0) {
+      u <- .unit_vectors(u0)
+      f <- side * (rowSums((u %*% tBar) * u) - t) * scale
+      stats::pf(f, 2, df2, lower.tail = FALSE)
+    }
+  )
 }
-
-#' @rdname watson-inference
-#' @export
-watson_inference.Line <- function(x, alpha = 0.05, shape = NULL) {
-  watson_inference.Vec3(Vec3(x), alpha, shape)
-}
-
-#' @rdname watson-inference
-#' @export
-watson_inference.Plane <- watson_inference.Line

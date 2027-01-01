@@ -30,24 +30,11 @@ S3method(base::rbind,spherical)
 S3method(base::sort_by,strabo)
 S3method(base::subset,strabo)
 S3method(base::summary,spherical)
-S3method(bingham_MLE,Line)
-S3method(bingham_MLE,Plane)
-S3method(bingham_MLE,Vec3)
-S3method(bingham_inference,Line)
-S3method(bingham_inference,Plane)
-S3method(bingham_inference,Vec3)
 S3method(defgrad,Pair)
 S3method(defgrad,default)
 S3method(defgrad,velgrad)
 S3method(ellipsoid,default)
 S3method(ellipsoid,defgrad)
-S3method(fisher_MLE,Plane)
-S3method(fisher_MLE,Ray)
-S3method(fisher_MLE,Vec3)
-S3method(fisher_inference,Line)
-S3method(fisher_inference,Plane)
-S3method(fisher_inference,Ray)
-S3method(fisher_inference,Vec3)
 S3method(flinn_plot,default)
 S3method(flinn_plot,ellipsoid)
 S3method(flinn_plot,list)
@@ -126,12 +113,6 @@ S3method(velgrad,defgrad)
 S3method(vollmer_plot,default)
 S3method(vollmer_plot,list)
 S3method(vollmer_plot,spherical)
-S3method(watson_MLE,Line)
-S3method(watson_MLE,Plane)
-S3method(watson_MLE,Vec3)
-S3method(watson_inference,Line)
-S3method(watson_inference,Plane)
-S3method(watson_inference,Vec3)
 S3method(wellner,Line)
 S3method(wellner,Plane)
 S3method(wellner,Ray)
@@ -475,8 +456,7 @@ importFrom(dplyr,
   bind_cols,
   bind_rows,
   mutate,
-  select,
-  summarise
+  select
 )
 importFrom(expm,
   expm,

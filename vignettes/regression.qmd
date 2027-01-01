@@ -128,9 +128,8 @@ legend("bottomright", col = c("#000004FF", "#B63679"), lty = c(1, 1), legend = c
 
 ### Summary
 
-The regression was successful. However, the R<sup>2</sup> values
-indicate a good fit for the bedding, but a rather poor fit for the
-cleavage.
+The regression was successful. The R<sup>2</sup> values indicate that
+great circles fit both the bedding and the cleavage well.
 
 ## Best-fit small circles
 
@@ -180,10 +179,12 @@ legend("bottomright", col = c("#000004FF", "#B63679"), lty = c(1, 1), legend = c
 
 ### Summary
 
-The regression was successful. The R<sup>2</sup> values indicate a
-better fit for the cleavage, but a slightly poorer fit for the bedding.
-Hence, the poles to bedding seem to be aligned along a great circle,
-while the poles to cleavage better fit a small-circle arrangement.
+The regression was successful. A small circle has one more parameter than
+a great circle, and its R<sup>2</sup> is therefore never lower. For the
+bedding, the cone angle is almost 90° and the R<sup>2</sup> hardly
+changes, so the poles are aligned along a great circle. For the cleavage,
+the cone angle is clearly smaller. Whether this improvement is significant
+can be tested, as shown in the next section.
 
 ## Alternative
 
@@ -214,6 +215,52 @@ bedding_sc3 <- regression_gray(bedding, out = "both")
 
 cleavage_sc3$comparison
 bedding_sc3$comparison
+```
+
+The small circle is a significant improvement for the cleavage only. With
+only eight poles, this is weak evidence, though.
+
+::: {.callout-note}
+Poles are axes: a pole that plunges gently to the west is close to one
+that plunges gently to the east. The cleavage poles are on both
+sides of the stereonet's edge, and form one continuous arc across it. Gray
+et al. (1980) used the direction cosines as they are. Use `axial = FALSE`
+to do the same:
+
+```{r}
+#| label: gray3
+regression_gray(cleavage, out = "both", axial = FALSE)$comparison$p_value
+```
+:::
+
+## Regression with an independent variable
+
+If the orientation depends on another variable, such as the distance along
+a profile, use the argument `val`. The regression then finds the steady
+rotation that predicts the orientation for each value (Davis and Titus,
+2017), and the R<sup>2</sup> measures how well the data are predicted:
+
+```{r}
+#| label: geodesic
+set.seed(20250411)
+distance <- sort(runif(30, 0, 50)) # km
+lineation <- Line(20 + 1.5 * distance, rnorm(30, 10, 8))
+
+lineation_gc <- regression_greatcircle(lineation, val = distance)
+lineation_gc$range # rotation in degrees per km
+lineation_gc$r_squared
+
+# Prediction for 25 km
+Line(lineation_gc$prediction(25))
+```
+
+Is the dependence significant? The permutation test shuffles the distances
+and counts how often the R<sup>2</sup> is higher than for the real data:
+
+```{r}
+#| label: permutation
+r_perm <- perm_rsq(100, regression_greatcircle, x = lineation, val = distance)
+perm_rsq_pvalue(r_perm, lineation_gc)
 ```
 
 ## References

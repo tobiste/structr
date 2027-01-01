@@ -8,58 +8,83 @@
 \usage{
 regression_greatcircle(
   x,
-  val = seq_len(nrow(x)),
+  val = NULL,
   iterations = 1000L,
-  n_points = 100L
+  n_points = 100L,
+  num_seeds = 5L,
+  max_rotation = 360
 )
 
 regression_smallcircle(
   x,
-  val = seq_len(nrow(x)),
+  val = NULL,
   num_seeds = 5L,
   iterations = 1000L,
-  n_points = 100L
+  n_points = 100L,
+  max_rotation = 360
 )
 }
 \arguments{
 \item{x}{object of class \code{"Vec3"}, \code{"Line"}, \code{"Ray"}, or \code{"Plane"}, where the
 rows are the observations and the columns are the coordinates.}
 
-\item{val}{A vector of real numbers. Values of independent scalar variables. Same length as \code{x}.}
+\item{val}{A vector of real numbers. Values of the independent scalar variable, e.g. distance or time. Same length as \code{x}.
+If \code{NULL} (the default), the circle is fitted to the directions alone.}
 
 \item{iterations}{A real number (positive integer). A bound on the number of numerical optimization iterations allowed.}
 
 \item{n_points}{A real number (positive integer). The number of points along the regression curve requested.}
 
-\item{num_seeds}{A real number (positive integer)}
+\item{num_seeds}{A real number (positive integer). The number of starting solutions that are optimized if there is a \code{val}.
+They are the best ones of a regular grid, i.e. the result is not random.}
+
+\item{max_rotation}{numeric. Bound on the total rotation between the smallest and the largest \code{val}, in degrees. Default is 360,
+i.e. one full turn in both directions.}
 }
 \value{
 list. \describe{
-\item{\code{vec}}{axis of best-fit great- or small-circle. Class as \code{x}}
-\item{\code{cone}}{half-apical angle of the best-fit small-circle (in radians if \code{x} is of class \code{"Vec3"}, degrees otherwise)}
+\item{\code{vec}}{axis of best-fit great- or small-circle. \code{"Vec3"} or \code{"Ray"} if \code{x} has this class, \code{"Line"} otherwise}
+\item{\code{cone}}{half-apical angle of the best-fit circle, never more than 90°, which is a great circle}
 \item{\code{convergence}}{An integer code. \code{0} indicates successful completion.}
 \item{\code{min_eigenvalue}}{Positive if successful completion}
-\item{\code{r_squared}}{\eqn{R^2} value of the regression}
-\item{\code{points}}{A set of Vec3 points for the regression line}
-\item{\code{range}}{Range of the regression line (in radians if \code{x} is of class \code{"Vec3"}, degrees otherwise)}
+\item{\code{r_squared}}{\eqn{R^2 = 1 - E / J} of the regression, where \eqn{E} is half of the mean squared residual and \eqn{J} is the Fréchet variance}
+\item{\code{points}}{A set of Vec3 points for the regression line, or for the entire circle if there is no \code{val}}
+\item{\code{range}}{Rotation about \code{vec} (right-hand rule) per unit of \code{val}. \code{NA} if there is no \code{val}.}
+\item{\code{prediction}}{Function that returns the predicted vectors for given values of \code{val}. \code{NULL} if there is no \code{val}.}
 }
+Angles are in radians if \code{x} is of class \code{"Vec3"}, and in degrees otherwise.
 }
 \description{
-Fits a great circle arc to a set of lines, based on an independent scalar variable.
+Fits a great or small circle to a set of vectors, either to the directions alone, or as
+a steady rotation that depends on an independent scalar variable.
+}
+\details{
+\strong{Without \code{val}}, the squared angular distances of the vectors from the circle are minimized, as in \code{\link[=regression_gray]{regression_gray()}}.
+The order of the vectors does not matter. This is what is needed for fold axes, i.e. for poles to bedding or cleavage.
+
+\strong{With \code{val}}, the vector \eqn{x_i} is predicted at the position \eqn{\exp(M s_i) b} on the circle, where \eqn{s_i} is the value of \code{val}.
+The squared angular distances of the vectors from their \emph{predicted positions} are
+minimized (Davis and Titus, 2017, Section 6.2). Use this only if \code{val} has a meaning. Row
+numbers (\code{val = seq_len(nrow(x))}) assume that the data are equally spaced along the circle and sorted.
+A fast enough rotation fits any data. Hence \code{max_rotation}, and the significance should be
+tested using \code{\link[=perm_rsq]{perm_rsq()}}.
+
+Lines and planes are axes, rays and vectors are directed.
 }
 \examples{
-set.seed(20250411)
 data("gray_example")
-bestgc_clea <- regression_greatcircle(gray_example[1:8, ])
-bestgc_bedd <- regression_greatcircle(gray_example[9:16, ])
+cleavage <- gray_example[1:8, ]
+bedding <- gray_example[9:16, ]
 
-bestsc_clea <- regression_smallcircle(gray_example[1:8, ])
-bestsc_bedd <- regression_smallcircle(gray_example[9:16, ])
-bestsc_all <- regression_smallcircle(gray_example)
+bestgc_clea <- regression_greatcircle(cleavage)
+bestgc_bedd <- regression_greatcircle(bedding)
+
+bestsc_clea <- regression_smallcircle(cleavage)
+bestsc_bedd <- regression_smallcircle(bedding)
 
 stereoplot()
-points(gray_example[1:8, ], col = "blue")
-points(gray_example[9:16, ], col = "red", pch = "x")
+points(cleavage, col = "blue")
+points(bedding, col = "red", pch = "x")
 
 # best for cleavage
 lines(bestsc_clea$vec, bestsc_clea$cone, col = "lightblue")
@@ -72,6 +97,15 @@ lines(bestsc_bedd$vec, bestsc_bedd$cone, col = "sienna")
 points(bestsc_bedd$vec, col = "sienna", pch = 16)
 lines(bestgc_bedd$vec, lty = 2, col = "red")
 points(bestgc_bedd$vec, col = "red", pch = 17)
+
+# Lines that rotate by 2 degrees per km along a profile
+set.seed(20250411)
+km <- sort(runif(30, 0, 50))
+l <- Line(20 + 2 * km, rnorm(30, 10, 5))
+r <- regression_greatcircle(l, val = km)
+r$range
+r$r_squared
+Line(r$prediction(c(0, 25, 50)))
 }
 \references{
 Davis, J.R. and Titus, S.J. (2017). Modern methods of analysis

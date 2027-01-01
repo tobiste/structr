@@ -1,260 +1,280 @@
-# Gray regression --------------------------------------------------------------
+## Needs vector_math.R (.is_axis, .is_vector, .same_class), vector_stats.R (.angle_unit, .align_signs),
+## confidence.R (.unit_vectors, .tangent_axes), and inference.R (.axis_class).
 
-#
-# Implementation of:
-#   Gray, N.H., Geiser, P.A., Geiser, J.R. (1980). "On the least-squares
-#   fit of small and great circles to spherically projected orientation
-#   data." Mathematical Geology 12(3):173-184.
-#
-# Data model: a set of p unit vectors (direction cosines) a^i = (a1,a2,a3),
-# i = 1..p -- poles to planes, lineation directions, etc. A small circle is
-# parameterised by its unit-vector center x = (x1,x2,x3) and angular radius
-# x4, via
-#     a1 x1 + a2 x2 + a3 x3 = cos(x4)                              (eq. 2)
-# The angular residual of point i to this circle is
-#     R_i = x4 - acos(a1^i x1 + a2^i x2 + a3^i x3)                 (eq. 4)
-# and the least-squares fit minimises r = sum(R_i^2) over (x1,x2,x3,x4)
-# subject to x1^2+x2^2+x3^2 = 1 (eq. 3). A great circle is the special case
-# x4 = pi/2 fixed, leaving only (x1,x2,x3) free.
-#
-# The paper solves this by a constrained Newton method: at each iterate,
-# it builds the gradient q (eq. 6) and full Hessian H (eq. 7) of r, forms
-# the Lagrangian for the unit-length constraint, and solves the resulting
-# linear system (eq. 11-14) for the Newton step. This file implements that
-# iteration directly, plus the initial-value eigenvector estimator
-# (eq. 16-17) and the great-vs-small-circle variance-ratio test (eq. 18 and
-# the unnumbered V_r equation in the "Statistical significance" section).
-#
-# Implementation notes / deviations from the paper text (documented so a
-# reader checking against the source can see exactly where this departs):
-#
-#  - H[4,4] (bottom-right entry of the Hessian, eq. 7) is printed in the
-#    paper as the bare scalar "2", unlike every other entry of H and q,
-#    which are explicit sums over the p points. Differentiating r =
-#    sum(R_i^2) twice with respect to x4 (with R_i = x4 - K_i and K_i not
-#    depending on x4) gives d^2(R_i^2)/dx4^2 = 2 for every i, so the sum
-#    over p points is 2p, not 2. This is almost certainly a dropped
-#    summation sign in the original typesetting (every neighbouring cell
-#    in the same matrix is a sum), and 2p is what is used here -- verified
-#    against a from-scratch re-derivation of the full q and H matrices
-#    (all other entries reproduce the paper's eq. 6-7 exactly), and
-#    against numerical recovery of known synthetic circles (see the demo
-#    at the bottom of this file).
-#
-#  - The initial-value formula (eq. 16-17) is implemented as a single
-#    (possibly non-centered) scatter matrix M = A'A - p*abar*abar', with
-#    abar = colMeans(A) for a small-circle fit and abar = 0 for a great-
-#    circle fit (exactly as the paper specifies), rather than assembled
-#    term-by-term; this is algebraically identical to eq. (16) but avoids
-#    looping over p points in R.
-#
-#  - The paper's worked "concentric" example (Table 2, last row: a small
-#    circle fit to one data set and a great circle fit to another,
-#    constrained to share a common center) is implemented generically as
-#    fit_concentric_circles(), which accepts any mix of fixed-radius and
-#    free-radius point sets sharing one center -- rather than being
-#    special-cased to exactly one small + one great circle -- since the
-#    paper's own description of the method ("residuals R_i are calculated
-#    differently, and the summations in q4 and the fourth row of H apply
-#    only to the cleavage [free-radius] data") generalises directly.
-#
-# Style: base R only (no tidyverse dependency), vectorised over
-# observations wherever practical.
+# Least squares ----------------------------------------------------------------
 
-## Initial-value estimator (eq. 16-17): least-squares plane through the
-## poles, used as the starting point for the Newton iteration below.
-
-# abar: 0-vector for a great-circle fit, colMeans(A) for a small-circle fit
-.gray_initial_circle_estimate <- function(A, abar) {
-  p <- nrow(A)
-  M <- crossprod(A) - p * outer(abar, abar) # eq. (16), vectorised
-  ev <- eigen(M, symmetric = TRUE)
-  x123 <- ev$vectors[, which.min(ev$values)]
-  D <- sum(x123 * abar) # eq. (17)
-  list(x123 = x123, D = D)
-}
-
-## Core Newton-Lagrange iteration (eq. 4-14), shared by the small- and
-## great-circle fits.
-##
-##   A       : p x 3 matrix of unit direction cosines
-##   x4_free : TRUE for a small-circle fit (x4 estimated), FALSE for a
-##             great circle (x4 fixed at pi/2)
-.gray_fit_circle_core <- function(A, x4_free, x_init, tol, max_iter, verbose) {
-  p <- nrow(A)
-  x123 <- x_init$x123
-  x4 <- if (x4_free) x_init$x4 else pi / 2
-
-  r_prev <- Inf
+# Levenberg-Marquardt: minimizes the sum of squares of the vector f(par).
+#' @keywords internal
+.least_squares <- function(par, f, tol = 1e-8, max_iter = 100L, verbose = FALSE) {
+  r <- f(par)
+  value <- sum(r^2)
+  damping <- 1e-3
   converged <- FALSE
-  iter_used <- 0L
-
+  h <- 1e-5
+  
   for (iter in seq_len(max_iter)) {
-    iter_used <- iter
-
-    dots <- pmin(pmax(as.numeric(A %*% x123), -1), 1)
-    K <- acos(dots) # angular dist. to center
-    R <- x4 - K # eq. (4), angular residuals
-    r <- sum(R^2)
-
-    sinK <- sin(K)
-    # guard points essentially at the center or its antipode (sin K -> 0);
-    # these are degenerate for this parameterisation and contribute ~0
-    # weight rather than a division blow-up
-    tiny <- abs(sinK) < 1e-9
-    sinK[tiny] <- sign(sinK[tiny]) * 1e-9
-    sinK[sinK == 0] <- 1e-9
-    cosK <- cos(K)
-
-    w_q <- R / sinK # eq. (6) weight
-    q123 <- 2 * colSums(A * w_q)
-
-    w_H <- (2 / sinK^2) * (1 + R * (cosK / sinK)) # {ak al} weight, eq. (7)
-    H33 <- crossprod(A, A * w_H)
-
-    w_H4 <- 2 / sinK
-    H34 <- colSums(A * w_H4) # eq. (7), off-diagonal x4 row/col
-
-    if (x4_free) {
-      q4 <- 2 * sum(R)
-      q <- c(q123, q4)
-      H <- rbind(cbind(H33, H34), c(H34, 2 * p)) # 2p, not 2 -- see file header
-      Bj <- c(2 * x123, 0) # dg/dx, g = x1^2+x2^2+x3^2-1
-    } else {
-      q <- q123
-      H <- H33
-      Bj <- 2 * x123
+    J <- vapply(seq_along(par), function(j) {
+      dx <- replace(numeric(length(par)), j, h)
+      (f(par + dx) - f(par - dx)) / (2 * h)
+    }, numeric(length(r)))
+    JJ <- base::crossprod(J)
+    g <- base::crossprod(J, r)
+    D <- diag(pmax(diag(JJ), 1e-8 * max(diag(JJ)), 1e-300), length(par))
+    
+    repeat {
+      step <- -drop(solve(JJ + damping * D, g, tol = 0))
+      r_new <- f(par + step)
+      value_new <- sum(r_new^2)
+      if (value_new <= value * (1 + 1e-14) || damping > 1e12) break
+      damping <- damping * 10
     }
-
-    Hinv_q <- solve(H, q)
-    Hinv_Bt <- solve(H, Bj)
-    g <- sum(x123^2) - 1 # should be ~0 if x123 unit
-    lambda <- as.numeric((g - sum(Bj * Hinv_q)) / sum(Bj * Hinv_Bt)) # eq. (14)
-    dx <- as.numeric(-(Hinv_q + lambda * Hinv_Bt)) # eq. (13)
-
-    if (x4_free) {
-      x123 <- x123 + dx[1:3]
-      x4 <- x4 + dx[4]
-    } else {
-      x123 <- x123 + dx
+    
+    size <- sqrt(sum(step^2))
+    gain <- value - value_new
+    if (gain >= 0) {
+      par <- par + step
+      r <- r_new
+      value <- value_new
+      damping <- damping / 10
     }
-    x123 <- x123 / sqrt(sum(x123^2)) # re-enforce the unit constraint
-
-    if (verbose) cat(sprintf("iter %2d: r = %.8f, |dx| = %.2e\n", iter, r, sqrt(sum(dx^2))))
-
-    if (abs(r - r_prev) < tol * (abs(r_prev) + tol)) {
+    if (verbose) cat(sprintf("iter %2d: r = %.8f, |dx| = %.2e\n", iter, value, size))
+    if (size < tol || gain <= 1e-14 * value) {
       converged <- TRUE
       break
     }
-    r_prev <- r
   }
+  list(par = par, value = value, iterations = iter, converged = converged)
+}
 
-  # final residuals at the converged parameters
-  dots <- pmin(pmax(as.numeric(A %*% x123), -1), 1)
-  K <- acos(dots)
-  R <- x4 - K
-  r_final <- sum(R^2)
+# Smallest eigenvalue of the Hessian of sum(f(par)^2) / (2 n)
+#' @keywords internal
+.min_eigenvalue <- function(par, f, n) {
+  H <- stats::optimHess(par, function(p) sum(f(p)^2) / (2 * n))
+  min(eigen(H, symmetric = TRUE, only.values = TRUE)$values)
+}
 
+# About n directions on the upper hemisphere (Fibonacci lattice)
+#' @keywords internal
+.hemisphere_grid <- function(n) {
+  z <- (seq_len(n) - 0.5) / n
+  lon <- pi * (1 + sqrt(5)) * seq_len(n)
+  r <- sqrt(1 - z^2)
+  cbind(r * cos(lon), r * sin(lon), z, deparse.level = 0)
+}
+
+# Circle fit -------------------------------------------------------------------
+#
+# Least-squares fit of small and great circles (Gray et al., 1980): the sum of the
+# squared angles between the vectors and the circle is minimized. The criterion is the
+# one of the paper. It is minimized by the Levenberg-Marquardt method in the plane
+# tangent to the circle's axis, starting from several axes, instead of Newton's
+# method with a Lagrange multiplier that starts from one axis.
+
+# One circle, or several circles with the same axis.
+#   v       unit vectors (n x 3)
+#   radius  radius for each row of `v` in radians, NA if it has to be estimated
+#   axial   whether v and -v are the same
+#
+# The circles around u with the radii theta and 180 - theta are the two sides of the
+# same double cone for axes. If each axis may choose the closer side, axes that
+# scatter about a great circle always seem to fit a small circle of less than 90 degrees better,
+# because the sign of their deviations is lost. Hence, the signs are chosen so
+# that the axes are on one continuous arc of the best great circle. The closer side is only
+# used if the two sides are clearly separated.
+#' @keywords internal
+.fit_circle <- function(v, radius, axial, tol = 1e-8, max_iter = 100L, verbose = FALSE) {
+  free <- is.na(radius)
+  if (!any(free)) return(.minimize_circle(v, radius, axial, tol, max_iter, verbose))
+  
+  # a great circle is also a small circle, i.e. the small circle can not be worse
+  great <- .minimize_circle(v, replace(radius, free, pi / 2), axial, tol, max_iter)
+  if (!axial) return(.minimize_circle(v, radius, FALSE, tol, max_iter, verbose, great$u))
+  
+  s <- .arc_signs(v, great$u)
+  arc <- .minimize_circle(s * v, radius, FALSE, tol, max_iter, verbose, great$u)
+  cone <- .minimize_circle(v, radius, TRUE, tol, max_iter, FALSE, great$u)
+  # in simulations of great circles, this limit is exceeded in less than 1 to 2% of the cases
+  df <- max(nrow(v) - 3, 1)
+  limit <- stats::qt(0.999, df) * sqrt(cone$value / df)
+  if (cone$value < arc$value && pi / 2 - cone$theta > limit) cone else arc
+}
+
+# Signs of the axes `v` that put them on one arc around `u`, which ends at the largest gap
+#' @keywords internal
+.arc_signs <- function(v, u) {
+  w <- v %*% t(.tangent_axes(u))
+  phi <- atan2(w[, 2], w[, 1])
+  sorted <- sort(phi %% pi)
+  gap <- diff(c(sorted, sorted[1] + pi))
+  end <- sorted[which.max(gap)] + max(gap) / 2
+  ifelse((phi - end) %% (2 * pi) < pi, 1, -1)
+}
+
+#' @keywords internal
+.minimize_circle <- function(v, radius, axial, tol, max_iter, verbose = FALSE, u_great = NULL, starts = 8L) {
+  n <- nrow(v)
+  free <- is.na(radius)
+  any_free <- any(free)
+  
+  # signed angles from the circle with the axis `u` (the closer side for axes)
+  residuals <- function(u, theta) {
+    r <- replace(radius, free, theta)
+    k <- acos(pmax(pmin(drop(v %*% u), 1), -1))
+    if (!axial) return(r - k)
+    other <- k - (pi - r)
+    ifelse(abs(r - k) <= abs(other), r - k, other)
+  }
+  
+  # Starting axes: a grid, the eigenvectors of Gray et al. (1980, eq. 16), and the principal axes
+  axes <- rbind(
+    u_great, .hemisphere_grid(400),
+    t(eigen(stats::cov(v), symmetric = TRUE)$vectors),
+    t(eigen(base::crossprod(v), symmetric = TRUE)$vectors)
+  )
+  if (!axial) axes <- rbind(axes, -axes)
+  thetas <- if (any_free) seq(5, 90, 5) * pi / 180 else NA
+  k <- acos(pmax(pmin(v %*% t(axes), 1), -1))
+  cost <- vapply(thetas, function(theta) {
+    r <- replace(radius, free, theta)
+    a <- abs(r - k)
+    if (axial) a <- pmin(a, abs(pi - r - k))
+    colSums(a^2)
+  }, numeric(nrow(axes)))
+  cost <- matrix(cost, nrow(axes))
+  best_theta <- thetas[max.col(-cost, "first")]
+  
+  run <- function(u0, theta0, verbose = FALSE) {
+    E <- .tangent_axes(u0)
+    f <- function(p) residuals(.sphere_exp(p[1:2], u0, E), p[3])
+    fit <- .least_squares(c(0, 0, if (any_free) theta0), f, tol, max_iter, verbose)
+    fit$f <- f
+    fit$u <- .sphere_exp(fit$par[1:2], u0, E)
+    fit$theta <- if (any_free) fit$par[3] else NA_real_
+    fit
+  }
+  fits <- lapply(order(apply(cost, 1, min))[seq_len(starts)], function(i) run(axes[i, ], best_theta[i]))
+  if (!is.null(u_great)) fits <- c(fits, list(run(u_great, pi / 2)))
+  best <- fits[[which.min(vapply(fits, `[[`, numeric(1), "value"))]]
+  if (verbose) run(best$u, best$theta, verbose = TRUE)
+  
+  # the same circle with a radius of 90 degrees or less
+  u <- best$u
+  theta <- best$theta
+  if (any_free) {
+    theta <- abs(theta) %% (2 * pi)
+    if (theta > pi) theta <- 2 * pi - theta
+    if (theta > pi / 2) {
+      theta <- pi - theta
+      if (!axial) u <- -u # for axes, the circles around u and -u are the same
+    }
+  }
+  
   list(
-    x = x123, x4 = x4, r = r_final, residuals = R, iterations = iter_used,
-    converged = converged, p = p
+    u = u, theta = theta, residuals = residuals(u, theta), value = best$value, n = n,
+    iterations = best$iterations, converged = best$converged,
+    min_eigenvalue = .min_eigenvalue(best$par, best$f, n)
   )
 }
 
-## Public fitting functions
-
-#' Least-squares small circle through a set of unit vectors (poles)
-#'
-#' @param A p x 3 matrix (or data.frame) of unit direction cosines
-#' @return an object of class `"circle_fit"`: `center` x (unit vector),
-#'   angular radius `x4` (radians), residual sum of squares `r`, per-point
-#'   angular `residuals`, and Newton-iteration diagnostics
-#' @noRd
-.gray_fit_small_circle <- function(A, tol = 1e-10, max_iter = 100, verbose = FALSE) {
-  A <- as.matrix(A)
-  stopifnot(ncol(A) == 3, nrow(A) >= 4) # q = 3 free params + x4 -> need p > 4
-  abar <- colMeans(A)
-  init <- .gray_initial_circle_estimate(A, abar)
-  init$x4 <- acos(pmin(pmax(init$D, -1), 1))
-  fit <- .gray_fit_circle_core(A,
-    x4_free = TRUE, x_init = init, tol = tol,
-    max_iter = max_iter, verbose = verbose
-  )
-  structure(c(fit, list(type = "small")), class = "gray_circle_fit")
+# Unit vector at the tangent vector `w` from the unit vector `u`
+#' @keywords internal
+.sphere_exp <- function(w, u, E) {
+  angle <- sqrt(sum(w^2))
+  if (angle == 0) return(u)
+  cos(angle) * u + sin(angle) / angle * drop(w %*% E)
 }
 
-#' Least-squares great circle through a set of unit vectors (poles)
-#'
-#' Equivalent to fit_small_circle() with the angular radius fixed at
-#' pi/2 (90 degrees).
-#'
-#' @inheritParams .gray_fit_small_circle
-#' @noRd
-.gray_fit_great_circle <- function(A, tol = 1e-10, max_iter = 100, verbose = FALSE) {
-  A <- as.matrix(A)
-  stopifnot(ncol(A) == 3, nrow(A) >= 3)
-  init <- .gray_initial_circle_estimate(A, abar = c(0, 0, 0))
-  fit <- .gray_fit_circle_core(A,
-    x4_free = FALSE, x_init = init, tol = tol,
-    max_iter = max_iter, verbose = verbose
-  )
-  structure(c(fit, list(type = "great")), class = "gray_circle_fit")
+# Sum of the squared distances from the Frechet mean, which is a circle with the radius 0
+#' @keywords internal
+.total_squares <- function(v, axial) {
+  .fit_circle(v, rep(0, nrow(v)), axial)$value
 }
+
+# Unit vectors of the complete observations
+#' @keywords internal
+.regression_data <- function(x, min_n) {
+  stopifnot(.is_vector(x))
+  v <- .unit_vectors(x)
+  ok <- stats::complete.cases(v)
+  if (sum(ok) < min_n) stop("At least ", min_n, " observations are needed", call. = FALSE)
+  list(v = v[ok, , drop = FALSE], ok = ok, axial = .is_axis(x))
+}
+
+# Gray regression --------------------------------------------------------------
 
 #' Least-Squares Small and Great Circle Fit for Spherical Data
 #'
-#' Finds the best small and great circles using the algorithm by Gray et al. (1980)
+#' Finds the small and great circles that minimize the sum of the squared angular distances between
+#' the data and the circle (Gray et al., 1980).
 #'
 #' @inheritParams sph_mean
 #' @param out character. Type of regression. `"small"` for a small-circle fit, `"great"` for the great-circle fit, and `"both"` for small- and great-circle estimates.
-#' @param tol numeric. Machine precision. Defaults to `getOption("structr.tol")`.
-#' @param max_iter integer. Number of Newton-Lagrange optimizations. Default is `100`
+#' @param tol numeric. Convergence tolerance (radians). Defaults to `getOption("structr.tol")`.
+#' @param max_iter integer. Maximum number of iterations. Default is `100`
 #' @param verbose logical. Whether results of the iteration should be printed during the calculation. Default is `FALSE`
-#' @param sigma2 numeric. Known error in degrees for a goodness-of-fit test. Default is `10`
+#' @param sigma numeric. Known standard deviation of the angular errors (in degrees) for the goodness-of-fit test. Default is `10`
+#' @param axial logical. Whether the data are axes, i.e. \eqn{x} and \eqn{-x} are the same. By default, `TRUE` for
+#' lines and planes, and `FALSE` for rays and vectors.
 #'
 #' @details
+#' **Axes:** a small circle that crosses the edge of the
+#' stereonet continues on the opposite side. Hence, the signs of lines and poles are chosen so that they lie on one continuous
+#' arc, and the result does not change if the data are rotated. Gray et al. (1980) fit the
+#' direction cosines as they are. To do so, use `axial = FALSE`. Then, lines and poles are
+#' vectors that point to the lower hemisphere.
+#' The great circle is the same in both cases.
+#'
+#' The order of the data does not matter. To fit the change of a direction along a profile or through time, see [regression_greatcircle()].
+#'
 #' ## Goodness-of-fit test
 #' \eqn{\chi^2} goodness-of-fit check against an independently known error
-#' variance \eqn{\sigma^2}
-#' \deqn{E(\sum R_i^2) = (p-q) \sigma^2}, \eqn{q=3} (great
-#' circle) or \eqn{q=4} (small circle).
+#' variance \eqn{\sigma^2}:
+#' \deqn{\sum R_i^2 / \sigma^2 \sim \chi^2_{p-q}}
+#' where \eqn{p} is the number of data, and \eqn{q} the number of estimated parameters: \eqn{q=2} for a great
+#' circle (the axis is a unit vector, i.e. it has two free parameters) and \eqn{q=3} for a small circle.
+#' A small p-value indicates that the circle does not explain the data.
 #'
 #' ## Test whether a small-circle fit is a significant improvement over the
 #' corresponding great-circle fit
 #'
-#' \deqn{V_r = (p-3)  [(r_g - r_c) / r_c] ~ F(1, p-3)} under the paper's
-#' normal-residual assumptions.
+#' \deqn{V_r = (p-3)  [(r_g - r_c) / r_c] \sim F(1, p-3)} under the paper's
+#' normal-residual assumptions, where \eqn{r_g} and \eqn{r_c} are the residual sum of squares of the great and the small circle.
 #'
 #' @references Gray, N.H., Geiser, P.A., Geiser, J.R. (1980). On the
-#' least-square fit of small and great circles to spherically projected data.
-#' Mathematical Geology, Vol. 12, No. 3, 1980.
+#' least-squares fit of small and great circles to spherically projected orientation data.
+#' Mathematical Geology, 12(3), 173–184.
 #'
 #' @seealso [regression_smallcircle()], [regression_greatcircle()]
 #'
 #' @returns list. \describe{
-#' \item{`vec`}{`Line` of `Vec3` object, the axis of the circle solution}
-#' \item{`cone`}{Half-apical angle of the small-circle in degrees. Alway 90&deg; for a great-circle solution.}
-#' \item{`r_squared`}{Residual sum of squares}
-#' \item{`residuals`}{Per-point residuals}
-#' \item{`iterations`, `converged`, `p`}{Newton-iteration diagnostics}
+#' \item{`vec`}{the axis of the circle solution. `"Vec3"` or `"Ray"` if `x` has this class, `"Line"` otherwise}
+#' \item{`cone`}{Half-apical angle of the small-circle (never more than 90&deg;). Always 90&deg; for a great-circle solution.}
+#' \item{`rss`}{Residual sum of squares}
+#' \item{`r_squared`}{\eqn{R^2}, the proportion of the Fr&#233;chet variance explained by the circle}
+#' \item{`residuals`}{Angle of each observation from the circle}
+#' \item{`iterations`, `converged`, `p`}{Diagnostics of the iteration, and the number of observations}
 #' \item{`type`}{character. Type of the solution}
 #' \item{`statistic`, `df`, `p_value`}{Statistic, degrees of freedom and p-value of the \eqn{\chi^2} goodness-of-fit test}
 #' }
+#' Angles are in radians if `x` is a `"Vec3"` object, and in degrees otherwise.
 #'
-#' If `out = 'both`, the a comparison of both solutions is added to the output:
+#' If `out = "both"`, a list of both solutions (`great` and `small`) and their `comparison`:
 #' \describe{
-#' \item{`V_r`}{Test statistic \eqn{V_r}}
-#' \item{`df1, df2`}{Degrees of freedom of the small and the great circle data, respectively}
+#' \item{`Vr`}{Test statistic \eqn{V_r}}
+#' \item{`df1`, `df2`}{Degrees of freedom of the F distribution}
 #' \item{`p_value`}{P-value of the comparison test}
+#' \item{`interpretation`}{character. Result of the test at the 5% level}
 #' }
 #' @name regression-gray
 #'
 #' @examples
 #' data("gray_example")
+#' cleavage <- gray_example[1:8, ]
+#' bedding <- gray_example[9:16, ]
 #'
 #' # regression:
-#' best_clea <- regression_gray(gray_example[1:8, ], out = "both")
-#' best_bedd <- regression_gray(gray_example[9:16, ], out = "both")
+#' best_clea <- regression_gray(cleavage, out = "both")
+#' best_bedd <- regression_gray(bedding, out = "both")
 #' best_all <- regression_gray(gray_example, out = "both")
 #'
 #' # R-squared values:
@@ -263,8 +283,8 @@
 #' best_all$great$r_squared
 #'
 #' stereoplot()
-#' points(gray_example[1:8, ], col = "blue")
-#' points(gray_example[9:16, ], col = "red", pch = "x")
+#' points(cleavage, col = "blue")
+#' points(bedding, col = "red", pch = "x")
 #'
 #' # best for cleavage
 #' lines(best_clea$small$vec, best_clea$small$cone, col = "lightblue")
@@ -275,279 +295,134 @@
 #' lines(best_bedd$great$vec, 90, lty = 2, col = "red")
 #'
 #' # best for all
-#' lines(best_all$small$vec, best_bedd$small$cone, col = "gray70")
+#' lines(best_all$small$vec, best_all$small$cone, col = "gray70")
 #' lines(best_all$great$vec, 90, lty = 2, col = "gray60")
 #'
 #' # Compare small and great-circle solution:
-#' regression_gray(gray_example[1:8, ], out = "both")$comparison
-#' regression_gray(gray_example[9:16, ], out = "both")$comparison
-#' regression_gray(gray_example, out = "both")$comparison
+#' best_clea$comparison
+#' best_bedd$comparison
+#' best_all$comparison
 NULL
 
 #' @rdname regression-gray
 #' @export
-regression_gray <- function(x, out = c("great", "small", "both"), sigma2 = 10, tol = NULL, max_iter = 100, verbose = FALSE) {
+regression_gray <- function(x, out = c("great", "small", "both"), sigma = 10, tol = NULL, max_iter = 100, verbose = FALSE, axial = NULL) {
   out <- match.arg(out)
-
-  tol <- tol %||% getOption("structr.tol")
-
-  A <- Vec3(x) |> unclass()
-  sigma2_rad <- rad2deg(sigma2)
-
-  if (out %in% c("small", "both")) {
-    s <- .gray_fit_small_circle(A, tol, max_iter, verbose)
-    sgof <- gray_goodness_of_fit(s, sigma2_rad)
-    s1 <- s
-
-    s1$x <- as.Vec3(s1$x)
-    if (!is.Vec3(x)) {
-      s1$x4 <- rad2deg(s$x4)
-      s1$x <- Line(s1$x)
-    }
-    names(s1) <- c("vec", "cone", "r_squared", "residuals", "iterations", "converged", "p", "type")
-    s1 <- append(unclass(s1), sgof)
-  }
-
-  if (out %in% c("great", "both")) {
-    g <- .gray_fit_great_circle(A, tol, max_iter, verbose)
-    ggof <- gray_goodness_of_fit(g, sigma2_rad)
-    g1 <- g
-
-    g1$x <- as.Vec3(g$x)
-    if (!is.Vec3(x)) {
-      g1$x4 <- rad2deg(g$x4)
-      g1$x <- Line(g1$x)
-    }
-
-    names(g1) <- c("vec", "cone", "r_squared", "residuals", "iterations", "converged", "p", "type")
-    g1 <- append(unclass(g1), ggof)
-  }
-
-  if (out == "small") {
-    return(s1)
-  } else if (out == "great") {
-    return(g1)
-  } else {
-    list(
-      great = g1, small = s1, comparison = gray_compare_small_vs_great(s, g)
-    )
-  }
+  if (out != "both") return(.gray_circle(x, out, sigma, tol, max_iter, verbose, axial))
+  
+  great <- .gray_circle(x, "great", sigma, tol, max_iter, verbose, axial)
+  small <- .gray_circle(x, "small", sigma, tol, max_iter, verbose, axial)
+  list(great = great, small = small, comparison = .gray_compare(small, great))
 }
 
 #' @rdname regression-gray
 #' @export
-regression_smallcircle_gray <- function(x, sigma2 = 10, tol = NULL, max_iter = 100, verbose = FALSE) {
-  tol <- tol %||% getOption("structr.tol")
-
-  A <- Vec3(x) |> unclass()
-  sigma2_rad <- rad2deg(sigma2)
-
-  s <- .gray_fit_small_circle(A, tol, max_iter, verbose)
-  sgof <- gray_goodness_of_fit(s, sigma2_rad)
-
-  s$x <- as.Vec3(s$x)
-  if (!is.Vec3(x)) {
-    s$x4 <- rad2deg(s$x4)
-    s$x <- Line(s$x)
-  }
-  names(s) <- c("vec", "cone", "r_squared", "residuals", "iterations", "converged", "p", "type")
-  append(unclass(s), sgof)
+regression_smallcircle_gray <- function(x, sigma = 10, tol = NULL, max_iter = 100, verbose = FALSE, axial = NULL) {
+  .gray_circle(x, "small", sigma, tol, max_iter, verbose, axial)
 }
 
 #' @rdname regression-gray
 #' @export
-regression_greatcircle_gray <- function(x, sigma2 = 10, tol = NULL, max_iter = 100, verbose = FALSE) {
-  tol <- tol %||% getOption("structr.tol")
-
-  A <- Vec3(x) |> unclass()
-  sigma2_rad <- rad2deg(sigma2)
-
-  g <- .gray_fit_great_circle(A, tol, max_iter, verbose)
-  ggof <- gray_goodness_of_fit(g, sigma2_rad)
-
-  g$x <- as.Vec3(g$x)
-  if (!is.Vec3(x)) {
-    g$x4 <- rad2deg(g$x4)
-    g$x <- Line(g$x)
-  }
-
-  names(g) <- c("vec", "cone", "r_squared", "residuals", "iterations", "converged", "p", "type")
-  append(unclass(g), ggof)
+regression_greatcircle_gray <- function(x, sigma = 10, tol = NULL, max_iter = 100, verbose = FALSE, axial = NULL) {
+  .gray_circle(x, "great", sigma, tol, max_iter, verbose, axial)
 }
 
-
-## Statistical tests (Sec. "Statistical significance of the fits obtained")
-
-#' Test whether a small-circle fit is a significant improvement over the
-#' corresponding great-circle fit (unnumbered V_r equation, p. 178)
-#'
-#' \deqn{V_r = (p-3) * [(r_g - r_c) / r_c] ~ F(1, p-3)} under the paper's
-#' normal-residual assumptions.
-#'
-#' @param fit_small a fit from .gray_fit_small_circle()
-#' @param fit_great a fit from .gray_fit_great_circle(), on the *same* data
-#' @param alpha numeric. \eqn{\alpha} value for confidence. `0.05` by default
-#' @return a list with the statistic \eqn{V_r}, degrees of freedom, and p-value
-#' @importFrom stats pf
-#' @noRd
-gray_compare_small_vs_great <- function(fit_small, fit_great, alpha = 0.05) {
-  stopifnot(
-    fit_small$type == "small", fit_great$type == "great",
-    fit_small$p == fit_great$p
-  )
-  p <- fit_small$p
-  Vr <- (p - 3) * ((fit_great$r - fit_small$r) / fit_small$r)
-  pval <- stats::pf(Vr, df1 = 1, df2 = p - 3, lower.tail = FALSE)
-  list(
-    Vr = Vr, df1 = 1, df2 = p - 3, p_value = pval,
-    interpretation = if (pval < alpha) {
-      "small circle is a significant improvement over the great circle (p<0.05)"
-    } else {
-      "no significant improvement over the great circle (p>=0.05)"
-    }
-  )
-}
-
-#' Chi-squared goodness-of-fit check against an independently known error
-#' variance sigma^2 (eq. 18): E(sum R_i^2) = (p-q)*sigma^2, q=3 (great
-#' circle) or q=4 (small circle).
-#' @noRd
 #' @importFrom stats pchisq
-gray_goodness_of_fit <- function(fit, sigma2) {
-  q <- if (fit$type == "small") 4 else 3
-  df <- fit$p - q
-  stat <- fit$r / sigma2
-  list(statistic = stat, df = df, p_value = stats::pchisq(stat, df, lower.tail = FALSE))
+#' @keywords internal
+.gray_circle <- function(x, type, sigma, tol, max_iter, verbose, axial) {
+  tol <- tol %||% getOption("structr.tol")
+  small <- type == "small"
+  q <- if (small) 3 else 2
+  
+  d <- .regression_data(x, q + 1)
+  axial <- axial %||% d$axial
+  fit <- .fit_circle(d$v, rep(if (small) NA else pi / 2, nrow(d$v)), axial, tol, max_iter, verbose)
+  if (!fit$converged) warning("No convergence. Consider increasing `max_iter`", call. = FALSE)
+  
+  statistic <- fit$value / deg2rad(sigma)^2
+  residuals <- rep(NA_real_, length(d$ok))
+  residuals[d$ok] <- .angle_unit(fit$residuals, x)
+  
+  list(
+    vec = .circle_axis(fit$u, x),
+    cone = .angle_unit(if (small) fit$theta else pi / 2, x),
+    rss = sum(residuals^2, na.rm = TRUE),
+    r_squared = 1 - fit$value / .total_squares(d$v, axial),
+    residuals = residuals, iterations = fit$iterations, converged = fit$converged,
+    p = fit$n, type = type,
+    statistic = statistic, df = fit$n - q,
+    p_value = stats::pchisq(statistic, fit$n - q, lower.tail = FALSE)
+  )
 }
 
-## Concentric fit: one shared center, some point sets fit with a fixed
-## radius (e.g. a great circle, radius pi/2) and (typically) one point
-## set fit with a free radius (a small circle) -- generalises the
-## paper's worked bedding+cleavage example (Table 2, last row).
+# The axis of a circle: a ray for rays, and a line for lines and planes
+#' @keywords internal
+.circle_axis <- function(u, x) if (is.Ray(x)) .same_class(u, x) else .axis_class(u, x)
 
-#' Fit several point sets to concentric circles about one shared center
-#'
-#' @param groups a list of groups, each list(A = matrix, radius = "free")
-#'   for a free-radius (small) circle or list(A = matrix, radius = <angle
-#'   in radians>) for a fixed-radius circle (e.g. radius = pi/2 for a
-#'   great circle). At most one group should have radius = "free" (this
-#'   matches the paper's use case and keeps the parameterisation to a
-#'   single shared x4).
-#' @inheritParams regression_gray2
-#' @return a list with the shared center x, the free radius x4 (NA if no
-#'   free-radius group was given), total residual sum of squares r
-#'   (summed over all groups), and per-group residuals
-#' @noRd
-fit_concentric_circles <- function(groups, tol = 1e-10, max_iter = 100, verbose = FALSE) {
-  free_idx <- which(vapply(groups, function(g) identical(g$radius, "free"), logical(1)))
-  stopifnot(length(free_idx) <= 1)
-  x4_free <- length(free_idx) == 1
-
-  A_all <- do.call(rbind, lapply(groups, `[[`, "A"))
-  abar <- if (x4_free) colMeans(groups[[free_idx]]$A) else c(0, 0, 0)
-  init <- .gray_initial_circle_estimate(A_all, abar)
-  x123 <- init$x123
-  x4 <- if (x4_free) acos(pmin(pmax(sum(x123 * abar), -1), 1)) else NA_real_
-
-  r_prev <- Inf
-  iter_used <- 0L
-  for (iter in seq_len(max_iter)) {
-    iter_used <- iter
-    q123 <- c(0, 0, 0)
-    q4 <- 0
-    H33 <- matrix(0, 3, 3)
-    H34 <- c(0, 0, 0)
-    H44 <- 0
-    r_total <- 0
-    group_R <- vector("list", length(groups))
-
-    for (gi in seq_along(groups)) {
-      A <- groups[[gi]]$A
-      target <- if (identical(groups[[gi]]$radius, "free")) x4 else groups[[gi]]$radius
-      dots <- pmin(pmax(as.numeric(A %*% x123), -1), 1)
-      K <- acos(dots)
-      R <- target - K
-      group_R[[gi]] <- R
-      r_total <- r_total + sum(R^2)
-
-      sinK <- sin(K)
-      tiny <- abs(sinK) < 1e-9
-      sinK[tiny] <- sign(sinK[tiny]) * 1e-9
-      sinK[sinK == 0] <- 1e-9
-      cosK <- cos(K)
-
-      w_q <- R / sinK
-      q123 <- q123 + 2 * colSums(A * w_q)
-      w_H <- (2 / sinK^2) * (1 + R * (cosK / sinK))
-      H33 <- H33 + crossprod(A, A * w_H)
-
-      if (identical(groups[[gi]]$radius, "free")) {
-        q4 <- q4 + 2 * sum(R)
-        w_H4 <- 2 / sinK
-        H34 <- H34 + colSums(A * w_H4)
-        H44 <- H44 + 2 * nrow(A) # 2p_group -- see file header re. eq. (7)
-      }
-    }
-
-    if (x4_free) {
-      q <- c(q123, q4)
-      H <- rbind(cbind(H33, H34), c(H34, H44))
-      Bj <- c(2 * x123, 0)
-    } else {
-      q <- q123
-      H <- H33
-      Bj <- 2 * x123
-    }
-
-    Hinv_q <- solve(H, q)
-    Hinv_Bt <- solve(H, Bj)
-    g <- sum(x123^2) - 1
-    lambda <- as.numeric((g - sum(Bj * Hinv_q)) / sum(Bj * Hinv_Bt))
-    dx <- as.numeric(-(Hinv_q + lambda * Hinv_Bt))
-
-    if (x4_free) {
-      x123 <- x123 + dx[1:3]
-      x4 <- x4 + dx[4]
-    } else {
-      x123 <- x123 + dx
-    }
-    x123 <- x123 / sqrt(sum(x123^2))
-
-    if (verbose) cat(sprintf("iter %2d: r_total = %.8f\n", iter, r_total))
-    if (abs(r_total - r_prev) < tol * (abs(r_prev) + tol)) break
-    r_prev <- r_total
-  }
-
+# Test whether a small circle is a significant improvement over the great circle
+# for the same data (Gray et al., 1980, p. 178)
+#' @importFrom stats pf
+#' @keywords internal
+.gray_compare <- function(small, great, alpha = 0.05) {
+  df2 <- small$p - 3
+  Vr <- df2 * max(great$rss - small$rss, 0) / small$rss
+  p_value <- stats::pf(Vr, 1, df2, lower.tail = FALSE)
   list(
-    x = x123, x4 = x4, r = r_total, group_residuals = group_R,
-    iterations = iter_used, groups = groups
+    Vr = Vr, df1 = 1, df2 = df2, p_value = p_value,
+    interpretation = if (isTRUE(p_value < alpha)) {
+      paste0("small circle is a significant improvement over the great circle (p<", alpha, ")")
+    } else {
+      paste0("no significant improvement over the great circle (p>=", alpha, ")")
+    }
+  )
+}
+
+# Fit several point sets to circles about one shared center (Gray et al., 1980, Table 2, last row)
+#   groups  list of groups, each list(A = matrix of unit vectors, radius = "free") for a small circle
+#           with an unknown radius, or list(A = matrix, radius = <angle in radians>) for
+#           a fixed radius, e.g. pi / 2 for a great circle. All free groups share one radius.
+#   axial   whether the vectors are axes, e.g. poles
+#' @keywords internal
+fit_concentric_circles <- function(groups, axial = TRUE, tol = 1e-8, max_iter = 100, verbose = FALSE) {
+  A <- do.call(rbind, lapply(groups, function(g) unname(as.matrix(g$A))))
+  radius <- lapply(groups, function(g) rep(if (identical(g$radius, "free")) NA_real_ else g$radius, nrow(g$A)))
+  id <- factor(rep(seq_along(groups), lengths(radius)))
+  
+  fit <- .fit_circle(A, unlist(radius), axial, tol, max_iter, verbose)
+  list(
+    x = fit$u, x4 = fit$theta, r = fit$value,
+    group_residuals = unname(split(fit$residuals, id)),
+    iterations = fit$iterations, converged = fit$converged, groups = groups
   )
 }
 
 # Ramsay regression ------------------------------------------------------------
 
-
 #' Cone or Plane Best Fit of Conically or Cylindrical Disposed Plane Poles
 #'
 #' Finding the best fit pole of rotation for a given set of points that are
-#' assumed to lie on a mutual small or great circle circle using Ramsay 1967 algorithm
+#' assumed to lie on a mutual small or great circle using the algorithm of Ramsay (1967).
 #'
 #' @param x matrix, where the rows are the observations and the columns are the coordinates of points
-#' @importFrom dplyr mutate summarise
-#' @references Ramsay, 1967, p. 18-21
+#'
+#' @details A plane \eqn{z = -(A x + B y + C)} is fitted to the end points of the unit vectors
+#' (\eqn{C = 0} for a great circle) by linear least squares. Only the
+#' deviations along \eqn{z} are minimized. Thus, the result depends on the coordinate system, and there is no solution
+#' for a horizontal axis. [regression_gray()] does not have these limitations.
+#'
+#' @references Ramsay, J. G. (1967). Folding and Fracturing of Rocks. McGraw-Hill. p. 18-21
 #' @returns numeric vector with
 #' \describe{
 #' \item{`x`,`y`,`z`}{Cartesian coordinates of best fit pole of plane or cone axis,}
-#' \item{`e`}{residual of the sum of square of the deviations of the observed poles to the planes from the best fit pole, and}
-#' \item{`K`}{(only for cones) half apical angle of best fit cone (in radians).}
+#' \item{`e`}{sum of the squared deviations of the vectors from the best fit plane, measured normal to the plane, and}
+#' \item{`K`}{(only for cones) half apical angle of best fit cone (in radians), never more than \eqn{\pi/2}.}
 #' }
 #' @name best_pole
-#'
-#' @references Ramsay, J. G. (1967). Folding and Fracturing of Rocks. McGraw-Hill.
+#' @keywords internal
 #'
 #' @examples
 #' \dontrun{
-#' # example from Ramsay, 1967, p. 20
+#' # example from Ramsay, 1967, p. 20. Direction angles, a minus sign means a negative cosine
 #' x <- rbind(
 #'   c(-67, -31, -71),
 #'   c(-62, -53, -50),
@@ -556,131 +431,83 @@ fit_concentric_circles <- function(groups, tol = 1e-10, max_iter = 100, verbose 
 #'   c(-79, 40, -52),
 #'   c(90, 14, -75),
 #'   c(80, 10, 90)
-#' ) |> acoscartesian_to_cartesian()
-#' regression_cone_ramsay(x) # expect: c(0.856, -0.157, -0.492, NA, 1.56207)
-#' # regression_plane_ramsay(x) # expect: c(0.852, -0.154, -0.502, 1-1.002)
+#' )
+#' x <- ifelse(x < 0, -1, 1) * cos(x * pi / 180)
+#'
+#' # the same axes as in the book, pointing to the other side
+#' regression_cone_ramsay(x) # expect: -c(0.856, -0.157, -0.492), K = 1.56207
+#' regression_plane_ramsay(x) # expect: c(0.852, -0.154, -0.502)
 #' }
 NULL
 
-regression_cone_ramsay <- function(x) {
-  # ensure x is a matrix
-  x <- as.matrix(x)
-  l <- x[, 1]
-  m <- x[, 2]
-  n <- x[, 3]
-
-  # precompute sums directly (avoids mutate/summarise)
-  l2 <- sum(l^2)
-  m2 <- sum(m^2)
-  lm <- sum(l * m)
-  ln <- sum(l * n)
-  mn <- sum(m * n)
-  l_sum <- sum(l)
-  m_sum <- sum(m)
-  n_sum <- sum(n)
-  N <- nrow(x)
-
-  # construct matrices directly
-  D <- matrix(c(
-    l2, lm, l_sum,
-    lm, m2, m_sum,
-    l_sum, m_sum, N
-  ), nrow = 3, byrow = TRUE)
-
-  Da <- matrix(c(
-    -ln, lm, l_sum,
-    -mn, m2, m_sum,
-    -n_sum, m_sum, N
-  ), nrow = 3, byrow = TRUE)
-
-  Db <- matrix(c(
-    l2, -ln, l_sum,
-    lm, -mn, m_sum,
-    l_sum, -n_sum, N
-  ), nrow = 3, byrow = TRUE)
-
-  Dc <- matrix(c(
-    l2, lm, -ln,
-    lm, m2, -mn,
-    l_sum, m_sum, -n_sum
-  ), nrow = 3, byrow = TRUE)
-
-  # determinants
-  detD <- det(D)
-  A <- det(Da) / detD
-  B <- det(Db) / detD
-  C <- det(Dc) / detD
-
-  # direction cosines
-  cos_gamma <- 1 / sqrt(1 + A^2 + B^2)
-  cos_alpha <- A * cos_gamma
-  cos_beta <- B * cos_gamma
-  cos_K <- -C * cos_gamma
-
-  # half apical angle
-  K <- acos(cos_K)
-
-  cart <- c(x = -cos_alpha, y = -cos_beta, z = -cos_gamma)
-  e <- cos_alpha^2 + cos_beta^2 + cos_gamma^2
-
-  c(cart, e = 1 - e, K = K)
-}
-
+#' @rdname best_pole
+regression_cone_ramsay <- function(x) .ramsay(x, cone = TRUE)
 
 #' @rdname best_pole
-regression_cone_ramsay2 <- function(x) {
-  # ensure matrix
-  x <- as.matrix(x)
-  l <- x[, 1]
-  m <- x[, 2]
-  n <- x[, 3]
+regression_plane_ramsay <- function(x) .ramsay(x, cone = FALSE)
 
-  # compute sums directly
-  l2 <- sum(l^2)
-  m2 <- sum(m^2)
-  lm <- sum(l * m)
-  ln <- sum(l * n)
-  mn <- sum(m * n)
-
-  # precompute
-  t <- 1 / (l2 * m2 - lm^2)
-  A <- (lm * mn - ln * m2) * t
-  B <- (lm * ln - mn * l2) * t
-
-  # direction cosines
-  cos_gamma <- 1 / sqrt(1 + A^2 + B^2)
-  cos_alpha <- A * cos_gamma
-  cos_beta <- B * cos_gamma
-
-  # Cartesian coordinates
-  cart <- c(x = -cos_alpha, y = -cos_beta, z = -cos_gamma)
-  e <- cos_alpha^2 + cos_beta^2 + cos_gamma^2
-
-  c(cart, e = 1 - e)
+#' @keywords internal
+.ramsay <- function(x, cone) {
+  x <- unname(unclass(as.matrix(x)))
+  X <- cbind(x[, 1:2], if (cone) 1)
+  fit <- qr(X)
+  if (fit$rank < ncol(X)) stop("No solution: there are too few different vectors, or the axis is horizontal", call. = FALSE)
+  
+  # A x + B y + z = -C, divided by the length of (A, B, 1)
+  p <- qr.coef(fit, -x[, 3])
+  axis <- c(p[1:2], 1) / sqrt(sum(p[1:2]^2) + 1)
+  cos_K <- if (cone) -p[3] * axis[3] else 0
+  e <- sum((drop(x %*% axis) - cos_K)^2)
+  
+  if (!cone) return(c(x = -axis[1], y = -axis[2], z = -axis[3], e = e))
+  if (cos_K < 0) {
+    axis <- -axis
+    cos_K <- -cos_K
+  }
+  c(x = axis[1], y = axis[2], z = axis[3], e = e, K = acos(min(cos_K, 1)))
 }
 
 # Geodesic regression ----------------------------------------------------------
 
-
 #' Least-Squares Geodesic Regression of Small and Great Circles for Spherical Data
 #'
-#' Fits a great circle arc to a set of lines, based on an independent scalar variable.
+#' Fits a great or small circle to a set of vectors, either to the directions alone, or as
+#' a steady rotation that depends on an independent scalar variable.
 #'
 #' @inheritParams sph_mean
-#' @param val A vector of real numbers. Values of independent scalar variables. Same length as `x`.
+#' @param val A vector of real numbers. Values of the independent scalar variable, e.g. distance or time. Same length as `x`.
+#' If `NULL` (the default), the circle is fitted to the directions alone.
 #' @param iterations A real number (positive integer). A bound on the number of numerical optimization iterations allowed.
 #' @param n_points A real number (positive integer). The number of points along the regression curve requested.
-#' @param num_seeds A real number (positive integer)
+#' @param num_seeds A real number (positive integer). The number of starting solutions that are optimized if there is a `val`.
+#' They are the best ones of a regular grid, i.e. the result is not random.
+#' @param max_rotation numeric. Bound on the total rotation between the smallest and the largest `val`, in degrees. Default is 360,
+#' i.e. one full turn in both directions.
+#'
+#' @details
+#' **Without `val`**, the squared angular distances of the vectors from the circle are minimized, as in [regression_gray()].
+#' The order of the vectors does not matter. This is what is needed for fold axes, i.e. for poles to bedding or cleavage.
+#'
+#' **With `val`**, the vector \eqn{x_i} is predicted at the position \eqn{\exp(M s_i) b} on the circle, where \eqn{s_i} is the value of `val`.
+#' The squared angular distances of the vectors from their *predicted positions* are
+#' minimized (Davis and Titus, 2017, Section 6.2). Use this only if `val` has a meaning. Row
+#' numbers (`val = seq_len(nrow(x))`) assume that the data are equally spaced along the circle and sorted.
+#' A fast enough rotation fits any data. Hence `max_rotation`, and the significance should be
+#' tested using [perm_rsq()].
+#'
+#' Lines and planes are axes, rays and vectors are directed.
 #'
 #' @returns list. \describe{
-#' \item{`vec`}{axis of best-fit great- or small-circle. Class as `x`}
-#' \item{`cone`}{half-apical angle of the best-fit small-circle (in radians if `x` is of class `"Vec3"`, degrees otherwise)}
+#' \item{`vec`}{axis of best-fit great- or small-circle. `"Vec3"` or `"Ray"` if `x` has this class, `"Line"` otherwise}
+#' \item{`cone`}{half-apical angle of the best-fit circle, never more than 90&deg;, which is a great circle}
 #' \item{`convergence`}{An integer code. `0` indicates successful completion.}
 #' \item{`min_eigenvalue`}{Positive if successful completion}
-#' \item{`r_squared`}{\eqn{R^2} value of the regression}
-#' \item{`points`}{A set of Vec3 points for the regression line}
-#' \item{`range`}{Range of the regression line (in radians if `x` is of class `"Vec3"`, degrees otherwise)}
+#' \item{`r_squared`}{\eqn{R^2 = 1 - E / J} of the regression, where \eqn{E} is half of the mean squared residual and \eqn{J} is the Fr&#233;chet variance}
+#' \item{`points`}{A set of Vec3 points for the regression line, or for the entire circle if there is no `val`}
+#' \item{`range`}{Rotation about `vec` (right-hand rule) per unit of `val`. `NA` if there is no `val`.}
+#' \item{`prediction`}{Function that returns the predicted vectors for given values of `val`. `NULL` if there is no `val`.}
 #' }
+#' Angles are in radians if `x` is of class `"Vec3"`, and in degrees otherwise.
 #' @name best_fit
 #' @family geodesic-regression
 #'
@@ -689,18 +516,19 @@ regression_cone_ramsay2 <- function(x) {
 #' 65–89. \doi{10.1016/j.jsg.2017.01.002}
 #'
 #' @examples
-#' set.seed(20250411)
 #' data("gray_example")
-#' bestgc_clea <- regression_greatcircle(gray_example[1:8, ])
-#' bestgc_bedd <- regression_greatcircle(gray_example[9:16, ])
+#' cleavage <- gray_example[1:8, ]
+#' bedding <- gray_example[9:16, ]
 #'
-#' bestsc_clea <- regression_smallcircle(gray_example[1:8, ])
-#' bestsc_bedd <- regression_smallcircle(gray_example[9:16, ])
-#' bestsc_all <- regression_smallcircle(gray_example)
+#' bestgc_clea <- regression_greatcircle(cleavage)
+#' bestgc_bedd <- regression_greatcircle(bedding)
+#'
+#' bestsc_clea <- regression_smallcircle(cleavage)
+#' bestsc_bedd <- regression_smallcircle(bedding)
 #'
 #' stereoplot()
-#' points(gray_example[1:8, ], col = "blue")
-#' points(gray_example[9:16, ], col = "red", pch = "x")
+#' points(cleavage, col = "blue")
+#' points(bedding, col = "red", pch = "x")
 #'
 #' # best for cleavage
 #' lines(bestsc_clea$vec, bestsc_clea$cone, col = "lightblue")
@@ -713,114 +541,187 @@ regression_cone_ramsay2 <- function(x) {
 #' points(bestsc_bedd$vec, col = "sienna", pch = 16)
 #' lines(bestgc_bedd$vec, lty = 2, col = "red")
 #' points(bestgc_bedd$vec, col = "red", pch = 17)
+#'
+#' # Lines that rotate by 2 degrees per km along a profile
+#' set.seed(20250411)
+#' km <- sort(runif(30, 0, 50))
+#' l <- Line(20 + 2 * km, rnorm(30, 10, 5))
+#' r <- regression_greatcircle(l, val = km)
+#' r$range
+#' r$r_squared
+#' Line(r$prediction(c(0, 25, 50)))
 NULL
 
 #' @rdname best_fit
 #' @export
-regression_greatcircle <- function(x, val = seq_len(nrow(x)), iterations = 1000L, n_points = 100L) {
-  ls <- vec_list(x)
-  n <- length(ls)
-  val_num <- as.numeric(val)
-
-  # Let l0 be the l whose x is closest to zero.
-  l0 <- ls[[which.min(val_num^2)]]
-
-  # Define the function to be minimized.
-  e <- function(wb) {
-    a <- rotExp(rotAntisymmetricFromVector(wb[1:3]))
-    w <- wb[[4L]]
-
-    # Vectorised trig: compute all unit vectors at once as a 3×n matrix
-    cos_w <- cos(w * val_num)
-    sin_w <- sin(w * val_num)
-    u_mat <- rbind(cos_w, sin_w, 0)
-    au_mat <- a %*% u_mat
-    # f <- function(i) {
-    #   u <- c(cos(wb[[4]] * val[[i]]), sin(wb[[4]] * val[[i]]), 0)
-    #   lineDistance(ls[[i]], as.numeric(a %*% u))^2
-    # }
-    # d <- vapply(1:n, f, numeric(1))
-    d <- vapply(
-      seq_len(n), function(i) lineDistance(ls[[i]], au_mat[, i]),
-      numeric(1L)
-    )
-
-    sum(d^2) / (2 * n)
-  }
-
-  # Find the minimum, using the constant geodesic l0 as the seed.
-  seed <- c(0, 0, 0, 0)
-  solution <- stats::optim(seed, e, hessian = TRUE, control = list(maxit = iterations))
-
-  # Report diagnostic information.
-  eigvals <- eigen(solution$hessian, symmetric = TRUE, only.values = TRUE)$values
-  rot <- rotExp(rotAntisymmetricFromVector(solution$par[1:3]))
-  a <- solution$par[[4]]
-
-  rSq <- if (is.Line(x) | is.Plane(x)) {
-    1 - solution$value / lineVariance(ls, lineProjectedMean(ls))
-  } else if (is.Ray(x) | is.Vec3(x)) {
-    1 - solution$value / rayVariance(ls, rayProjectedMean(ls))
-  }
-
-  rot_vec <- as.Vec3(rot[, 3])
-
-  result <- list(
-    vec = Spherical(rot_vec, class(x)[1L]),
-    range = a,
-    # rotation = rot,
-    convergence = solution$convergence,
-    min_eigenvalue = min(eigvals),
-    r_squared = rSq
-  )
-
-  if (!is.Vec3(x)) result$range <- rad2deg(result$range)
-
-  result$prediction <- function(x) {
-    pts <- as.numeric(rot %*% c(cos(a * x), sin(a * x), 0))
-    as.Vec3(pts)
-  }
-
-  if (n_points >= 1) {
-    result$points <- lapply(
-      seq(from = min(val), to = max(val), length.out = (n_points + 1)),
-      result$prediction
-    ) |>
-      list_vec()
-  }
-
-  return(result)
+regression_greatcircle <- function(x, val = NULL, iterations = 1000L, n_points = 100L, num_seeds = 5L, max_rotation = 360) {
+  .circle_regression(x, val, FALSE, num_seeds, iterations, n_points, max_rotation)
 }
 
 #' @rdname best_fit
 #' @export
-regression_smallcircle <- function(x, val = seq_len(nrow(x)), num_seeds = 5L, iterations = 1000L, n_points = 100L) {
-  xv <- vec_list(x)
-
-  if (is.Ray(x) | is.Vec3(x)) {
-    res <- rayRegressionSmallCircleRescaled(val, xv, numSeeds = num_seeds, numSteps = iterations, numPoints = n_points)
-  } else {
-    res <- lineRegressionSmallCircleRescaled(val, xv, numSeeds = num_seeds, numSteps = iterations, numPoints = n_points)
-  }
-
-  vec <- as.Vec3(res$pole)
-  points <- list_vec(res$points)
-  cone <- angle(points, vec)[1L]
-
-  if (!is.Vec3(x)) cone <- rad2deg(cone)
-  if (!is.Vec3(x)) res$angle <- rad2deg(res$angle)
-
-  list(
-    vec = Spherical(vec, class(x)[1L]),
-    cone = cone,
-    convergence = res$error,
-    min_eigenvalue = res$minEigenvalue,
-    r_squared = res$rSquared,
-    points = points,
-    range = res$angle
-  )
+regression_smallcircle <- function(x, val = NULL, num_seeds = 5L, iterations = 1000L, n_points = 100L, max_rotation = 360) {
+  .circle_regression(x, val, TRUE, num_seeds, iterations, n_points, max_rotation)
 }
 
+#' @keywords internal
+.circle_regression <- function(x, val, small, num_seeds, iterations, n_points, max_rotation) {
+  if (!is.null(val)) {
+    val <- as.numeric(val)
+    if (length(val) != nrow(x)) stop("`val` must have one element for each observation", call. = FALSE)
+    x <- x[!is.na(val), ]
+    val <- val[!is.na(val)]
+  }
+  d <- .regression_data(x, if (small) 4 else 3)
+  val <- val[d$ok]
+  
+  fit <- if (is.null(val)) {
+    .fit_circle(d$v, rep(if (small) NA else pi / 2, nrow(d$v)), d$axial, max_iter = iterations)
+  } else {
+    if (diff(range(val)) == 0) stop("All elements of `val` are the same", call. = FALSE)
+    .fit_rotation(d$v, val, small, d$axial, num_seeds, iterations, deg2rad(max_rotation))
+  }
+  theta <- if (small) fit$theta else pi / 2
+  
+  # as positions on the circle: vector b at the angle `phi`
+  frame <- if (is.null(val)) .tangent_axes(fit$u) else fit$frame
+  position <- function(phi) {
+    as.Vec3(outer(rep(cos(theta), length(phi)), fit$u) +
+              sin(theta) * cbind(cos(phi), sin(phi)) %*% frame)
+  }
+  
+  res <- list(
+    vec = .circle_axis(fit$u, x),
+    cone = .angle_unit(theta, x),
+    convergence = as.integer(!fit$converged),
+    min_eigenvalue = fit$min_eigenvalue,
+    r_squared = 1 - fit$value / .total_squares(d$v, d$axial),
+    range = NA_real_
+  )
+  if (is.null(val)) {
+    phi <- seq(0, 2 * pi, length.out = n_points)
+  } else {
+    res$range <- .angle_unit(fit$rate, x)
+    res$prediction <- function(val) position(fit$rate * (val - fit$center))
+    phi <- fit$rate * (seq(min(val), max(val), length.out = n_points) - fit$center)
+  }
+  if (n_points >= 1) res$points <- position(phi)
+  res
+}
+
+# Least-squares fit of a steady rotation about a fixed axis.
+# In its own coordinates, the circle is q = (sin(theta) cos(w s), sin(theta) sin(w s), cos(theta)),
+# where s is `val`, scaled to [-0.5, 0.5]. The prediction is R q.
+#' @keywords internal
+.fit_rotation <- function(v, val, small, axial, num_seeds, max_iter, max_rotation) {
+  n <- nrow(v)
+  width <- diff(range(val))
+  center <- mean(range(val))
+  s <- (val - center) / width
+  circle <- function(theta, w) cbind(sin(theta) * cos(w * s), sin(theta) * sin(w * s), cos(theta))
+  
+  distance <- function(p) {
+    a <- rowSums(v * p)
+    b <- sqrt(pmax(1 - a^2, 0))
+    atan2(b, if (axial) abs(a) else a)
+  }
+  # rotation that moves the rows of q as close as possible to the rows of v
+  best_rotation <- function(v, q) {
+    d <- svd(base::crossprod(v, q))
+    d$u %*% (c(1, 1, sign(det(d$u) * det(d$v))) * t(d$v))
+  }
+  
+  # Starting solutions: for a given theta and w, the best rotation is known. For axes, the signs are not
+  # known. Start with signs that change as little as possible along `val`, and with the ones closest to the mean
+  signed <- list(v)
+  if (axial) {
+    i <- order(s)
+    signed <- list(replace(v, cbind(rep(i, 3), rep(1:3, each = n)), .align_axes(v[i, , drop = FALSE])), .align_signs(v, rep(1 / n, n)))
+  }
+  grid <- expand.grid(
+    w = seq(-max_rotation, max_rotation, length.out = 2 * ceiling(max_rotation / (pi / 12)) + 1),
+    theta = if (small) c(15, 35, 55, 75, 90) * pi / 180 else pi / 2,
+    sign = seq_along(signed)
+  )
+  starts <- lapply(seq_len(nrow(grid)), function(i) {
+    q <- circle(grid$theta[i], grid$w[i])
+    y <- signed[[grid$sign[i]]]
+    R <- best_rotation(y, q)
+    if (axial) {
+      for (k in 1:3) {
+        flip <- rowSums(y * (q %*% t(R))) < 0
+        if (!any(flip)) break
+        y[flip, ] <- -y[flip, ]
+        R <- best_rotation(y, q)
+      }
+    }
+    list(R = R, theta = grid$theta[i], w = grid$w[i], value = sum(distance(q %*% t(R))^2))
+  })
+  starts <- starts[order(vapply(starts, `[[`, numeric(1), "value"))]
+  # not the same solution twice
+  w <- vapply(starts, `[[`, numeric(1), "w")
+  theta <- vapply(starts, `[[`, numeric(1), "theta")
+  starts <- starts[!duplicated(cbind(round(abs(w), 6), round(theta, 6)))]
+  starts <- starts[seq_len(min(num_seeds, length(starts)))]
+  
+  run <- function(start) {
+    # parameters: rotation vector, w, and theta. |w| <= max_rotation
+    f <- function(p) {
+      R <- rotExp(rotAntisymmetricFromVector(p[1:3])) %*% start$R
+      theta <- if (small) p[5] else pi / 2
+      pred <- circle(theta, p[4]) %*% t(R)
+      a <- rowSums(v * pred)
+      if (axial) pred <- pred * ifelse(a < 0, -1, 1)
+      # vector along the rotation axis from the prediction to the data, its length is the distance
+      axis <- cbind(
+        pred[, 2] * v[, 3] - pred[, 3] * v[, 2],
+        pred[, 3] * v[, 1] - pred[, 1] * v[, 3],
+        pred[, 1] * v[, 2] - pred[, 2] * v[, 1]
+      )
+      b <- sqrt(rowSums(axis^2))
+      dist <- atan2(b, if (axial) abs(a) else a)
+      c(axis * ifelse(b < 1e-12, 1, dist / b), 100 * max(abs(p[4]) - max_rotation, 0))
+    }
+    fit <- .least_squares(c(0, 0, 0, start$w, if (small) start$theta), f, max_iter = max_iter)
+    fit$f <- f
+    fit$R0 <- start$R
+    fit
+  }
+  fits <- lapply(starts, run)
+  best <- fits[[which.min(vapply(fits, `[[`, numeric(1), "value"))]]
+  
+  R <- rotExp(rotAntisymmetricFromVector(best$par[1:3])) %*% best$R0
+  u <- R[, 3]
+  frame <- t(R[, 1:2])
+  w <- best$par[4]
+  theta <- if (small) best$par[5] else pi / 2
+  
+  # the same circle with a radius of 90 degrees or less, and axes that point down
+  theta <- theta %% (2 * pi)
+  if (theta > pi) {
+    theta <- 2 * pi - theta
+    frame <- -frame
+  }
+  turn <- FALSE
+  if (theta > pi / 2) {
+    theta <- pi - theta
+    if (axial) frame <- -frame else turn <- TRUE # axes: the opposite side of the cone
+  }
+  if (axial && u[3] < 0) {
+    frame <- -frame
+    turn <- TRUE
+  }
+  if (turn) { # the same rotation, described about -u
+    u <- -u
+    frame[2, ] <- -frame[2, ]
+    w <- -w
+  }
+  
+  list(
+    u = u, theta = theta, frame = frame, rate = w / width, center = center, value = best$value,
+    converged = best$converged, min_eigenvalue = .min_eigenvalue(best$par, best$f, n)
+  )
+}
 
 ## Permutation
 
@@ -830,23 +731,27 @@ regression_smallcircle <- function(x, val = seq_len(nrow(x)), num_seeds = 5L, it
 #' of a regression function.
 #' `perm_rsq_pvalue` post-processes this vector to count how many of its entries
 #' exceed the original \eqn{R^2} value. That fraction is a p-value for the null
-#' hypothesis that the regression result is meaningless.
+#' hypothesis that the regression result is meaningless, i.e. that `x` does not depend on `val`
+#' (Davis and Titus, 2017, Section 6.2).
 #'
 #' @param n_perm A real number (positive integer). The number of permutations to try.
-#' @param FUN An R function. Must return a result list with fields `convergence`,
-#' `min_eigenvalue`, `r_squared` Typically [regression_greatcircle()] or a
-#' similar regression function.
-#' @param x A real vector. The values of the independent variable. Assumed to be
-#' the first argument passed to `FUN`.
-#' @param ... Other arguments passed to `FUN`, after `x`.
+#' @param FUN An R function with the arguments `x` and `val`. Must return a result list with fields `convergence`,
+#' `min_eigenvalue`, `r_squared`. Typically [regression_greatcircle()] or [regression_smallcircle()].
+#' @param x object of class `"Vec3"`, `"Line"`, `"Ray"`, or `"Plane"`, the vectors of the regression.
+#' @param val A real vector. The values of the independent variable, which are permuted. Same length as `x`.
+#' @param ... Other arguments passed to `FUN`.
 #' @param r_perm vector of permutated \eqn{R^2} values
-#' @param r original \eqn{R^2} value
+#' @param r original \eqn{R^2} value, or the result of `FUN` for the original data (with the same `val`)
 #'
-#' @return `perm_rsq` returns a a real vector. The maximum length is `n_perms`.
-#' Often the length is less than `n_perms`, because the regression failed (as
-#' signaled by error != 0 or `min_eigenvalue` <= 0).
+#' @return `perm_rsq` returns a a real vector. The maximum length is `n_perm`.
+#' Often the length is less than `n_perm`, because the regression failed (as
+#' signaled by `convergence != 0` or `min_eigenvalue <= 0`).
 #'
 #' `perm_rsq_pvalue` returns the p-value.
+#'
+#' @references Davis, J.R. and Titus, S.J. (2017). Modern methods of analysis
+#' for three-dimensional orientational data. Journal of Structural Geology, 96,
+#' 65–89. \doi{10.1016/j.jsg.2017.01.002}
 #'
 #' @name perm-rsq
 #' @family geodesic-regression
@@ -854,43 +759,43 @@ regression_smallcircle <- function(x, val = seq_len(nrow(x)), num_seeds = 5L, it
 #'
 #' @examples
 #' set.seed(20250411)
-#' data("gray_example")
+#' # Lines along a profile
+#' km <- sort(runif(20, 0, 50))
+#' l <- Line(20 + 0.5 * km, rnorm(20, 10, 10))
 #'
 #' # original regression
-#' bestgc_clea <- regression_greatcircle(gray_example[1:8, ])
+#' r <- regression_greatcircle(l, val = km)
 #'
 #' # permutation test
-#' pr <- perm_rsq(100, FUN = regression_greatcircle, x = gray_example[1:8, ])
+#' pr <- perm_rsq(100, FUN = regression_greatcircle, x = l, val = km)
 #'
 #' # p-value
-#' perm_rsq_pvalue(pr, bestgc_clea)
+#' perm_rsq_pvalue(pr, r)
 NULL
 
-#' @name perm-rsq
+#' @rdname perm-rsq
 #' @export
-perm_rsq <- function(n_perm, FUN, x, ...) {
-  # print("Percentage of permutations complete:")
-  g <- function(i) {
-    # print(paste0(i / n_perm * 100, "%"))
-    newXs <- sample_spherical(x, size = nrow(x))
-    regr <- FUN(x = newXs)
-    c(regr$convergence, regr$min_eigenvalue, regr$r_squared)
-  }
-
-  # perms <- vapply(seq_len(n_perm), g, numeric(3))
+perm_rsq <- function(n_perm, FUN, x, val, ...) {
+  if (missing(val)) stop("`val` is missing. Without an independent variable, there is nothing to permute", call. = FALSE)
+  stopifnot(length(val) == nrow(x))
+  args <- list(...)
+  
   perms <- future.apply::future_vapply(
-    seq_len(n_perm), g,
+    seq_len(n_perm), function(i) {
+      regr <- do.call(FUN, c(list(x = x, val = val[sample.int(length(val))]), args))
+      c(regr$convergence, regr$min_eigenvalue, regr$r_squared)
+    },
     FUN.VALUE = numeric(3),
     future.seed = TRUE
   )
-
-  success <- perms[1L, ] == 0L & perms[2L, ] > 0
-  perms[3L, success]
+  
+  success <- perms[1, ] == 0 & perms[2, ] > 0
+  perms[3, success]
 }
 
-#' @name perm-rsq
+#' @rdname perm-rsq
 #' @export
 perm_rsq_pvalue <- function(r_perm, r) {
   if (is.list(r)) r <- r$r_squared
-  sum(r_perm > r) / length(r_perm)
+  mean(r_perm > r)
 }

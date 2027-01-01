@@ -6,30 +6,30 @@
 \alias{perm_rsq_pvalue}
 \title{Permutation Tests of Regressions}
 \usage{
-perm_rsq(n_perm, FUN, x, ...)
+perm_rsq(n_perm, FUN, x, val, ...)
 
 perm_rsq_pvalue(r_perm, r)
 }
 \arguments{
 \item{n_perm}{A real number (positive integer). The number of permutations to try.}
 
-\item{FUN}{An R function. Must return a result list with fields \code{convergence},
-\code{min_eigenvalue}, \code{r_squared} Typically \code{\link[=regression_greatcircle]{regression_greatcircle()}} or a
-similar regression function.}
+\item{FUN}{An R function with the arguments \code{x} and \code{val}. Must return a result list with fields \code{convergence},
+\code{min_eigenvalue}, \code{r_squared}. Typically \code{\link[=regression_greatcircle]{regression_greatcircle()}} or \code{\link[=regression_smallcircle]{regression_smallcircle()}}.}
 
-\item{x}{A real vector. The values of the independent variable. Assumed to be
-the first argument passed to \code{FUN}.}
+\item{x}{object of class \code{"Vec3"}, \code{"Line"}, \code{"Ray"}, or \code{"Plane"}, the vectors of the regression.}
 
-\item{...}{Other arguments passed to \code{FUN}, after \code{x}.}
+\item{val}{A real vector. The values of the independent variable, which are permuted. Same length as \code{x}.}
+
+\item{...}{Other arguments passed to \code{FUN}.}
 
 \item{r_perm}{vector of permutated \eqn{R^2} values}
 
-\item{r}{original \eqn{R^2} value}
+\item{r}{original \eqn{R^2} value, or the result of \code{FUN} for the original data (with the same \code{val})}
 }
 \value{
-\code{perm_rsq} returns a a real vector. The maximum length is \code{n_perms}.
-Often the length is less than \code{n_perms}, because the regression failed (as
-signaled by error != 0 or \code{min_eigenvalue} <= 0).
+\code{perm_rsq} returns a a real vector. The maximum length is \code{n_perm}.
+Often the length is less than \code{n_perm}, because the regression failed (as
+signaled by \code{convergence != 0} or \code{min_eigenvalue <= 0}).
 
 \code{perm_rsq_pvalue} returns the p-value.
 }
@@ -38,20 +38,28 @@ signaled by error != 0 or \code{min_eigenvalue} <= 0).
 of a regression function.
 \code{perm_rsq_pvalue} post-processes this vector to count how many of its entries
 exceed the original \eqn{R^2} value. That fraction is a p-value for the null
-hypothesis that the regression result is meaningless.
+hypothesis that the regression result is meaningless, i.e. that \code{x} does not depend on \code{val}
+(Davis and Titus, 2017, Section 6.2).
 }
 \examples{
 set.seed(20250411)
-data("gray_example")
+# Lines along a profile
+km <- sort(runif(20, 0, 50))
+l <- Line(20 + 0.5 * km, rnorm(20, 10, 10))
 
 # original regression
-bestgc_clea <- regression_greatcircle(gray_example[1:8, ])
+r <- regression_greatcircle(l, val = km)
 
 # permutation test
-pr <- perm_rsq(100, FUN = regression_greatcircle, x = gray_example[1:8, ])
+pr <- perm_rsq(100, FUN = regression_greatcircle, x = l, val = km)
 
 # p-value
-perm_rsq_pvalue(pr, bestgc_clea)
+perm_rsq_pvalue(pr, r)
+}
+\references{
+Davis, J.R. and Titus, S.J. (2017). Modern methods of analysis
+for three-dimensional orientational data. Journal of Structural Geology, 96,
+65–89. \doi{10.1016/j.jsg.2017.01.002}
 }
 \seealso{
 Other geodesic-regression:

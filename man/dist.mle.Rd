@@ -2,40 +2,65 @@
 % Please edit documentation in R/inference.R
 \name{dist.mle}
 \alias{dist.mle}
-\alias{kent_MLE}
 \alias{vmf_MLE}
+\alias{kent_MLE}
 \title{Maximum likelihood estimation of Spherical Rotational Symmetric Distributions}
-\source{
-Adapted from \code{\link[Directional:kent.mle]{Directional::kent.mle()}} and \code{\link[Directional:vmf.mle]{Directional::vmf.mle()}}
-}
 \usage{
-kent_MLE(x)
-
 vmf_MLE(x)
+
+kent_MLE(x)
 }
 \arguments{
-\item{x}{object of class \code{"Vec3"}, \code{"Line"}, \code{"Ray"}, \code{"Plane"}, \code{"Pair"}, or \code{"Fault"},
-where the rows are the observations and the columns are the coordinates.}
+\item{x}{object of class \code{"Vec3"}, \code{"Line"}, \code{"Ray"}, or \code{"Plane"}, where the
+rows are the observations and the columns are the coordinates.}
+}
+\value{
+\code{vmf_MLE()} returns a list with
+\describe{
+\item{\code{loglik}}{the maximum of the log-likelihood,}
+\item{\code{mu}}{the mean direction, same class as \code{x}, and}
+\item{\code{kappa}}{the concentration.}
+}
+\code{kent_MLE()} returns a list with
+\describe{
+\item{\code{G}}{the mean, major, and minor axis (one per row), same class as \code{x},}
+\item{\code{param}}{the concentration \eqn{\kappa}, the ellipticity \eqn{\beta}, and the angle
+\eqn{\psi} (radians) of the major axis (Kent, 1982, eq. 4.6),}
+\item{\code{logcon}}{the logarithm of the normalizing constant, and}
+\item{\code{loglik}}{the maximum of the log-likelihood.}
+}
 }
 \description{
 MLE parameters of a von Mises-Fisher or Kent distribution.
+}
+\details{
+Both are distributions of directed vectors. The signs of lines and planes are chosen as explained in
+\code{\link[=sph_mean]{sph_mean()}}, which is a good approximation for concentrated data only.
+
+For the Kent distribution, the axes are the moment estimates (Kent, 1982, Section 4). They are close to
+the MLE if the distribution is concentrated or not too elliptical (Kent, 1982, p. 75).
+Given the axes, \eqn{\kappa} and \eqn{\beta} maximize the likelihood, using the exact
+normalizing constant.
 }
 \examples{
 set.seed(20250411)
 x <- rvmf(100, mu = Ray(120, 50), k = 5)
 vmf_MLE(x)
 
-x2 <- rkent(100, mu = Line(120, 50), k = 5, b = 1)
+x2 <- rkent(100, mu = Ray(120, 50), k = 5, b = 1)
 kent_MLE(x2)
 }
+\references{
+Kent, J. T. (1982). The Fisher-Bingham distribution on the sphere.
+Journal of the Royal Statistical Society B, 44(1), 71–80.
+}
 \seealso{
-\code{\link[=fisher_inference]{fisher_inference()}} for confidence regions, and \code{\link[=rvmf]{rvmf()}} to
-simulate a distribution. \code{\link[=fisher_MLE]{fisher_MLE()}} is an alternative MLE function for
-the Fisher distribution.
+\code{\link[=fisher_inference]{fisher_inference()}} for confidence regions, and \code{\link[=rvmf]{rvmf()}} and \code{\link[=rkent]{rkent()}} to
+simulate a distribution. \code{\link[=fisher_MLE]{fisher_MLE()}} gives the same estimates for the Fisher distribution.
 
 Other distribution-MLE:
-\code{\link{bingham-mle}},
-\code{\link{fisher-mle}},
-\code{\link{watson-mle}}
+\code{\link[=bingham_MLE]{bingham_MLE()}},
+\code{\link[=fisher_MLE]{fisher_MLE()}},
+\code{\link[=watson_MLE]{watson_MLE()}}
 }
 \concept{distribution-MLE}
