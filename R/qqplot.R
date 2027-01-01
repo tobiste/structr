@@ -4,7 +4,9 @@
 #   longitude     phi' / (2 * pi), uniform on [0, 1)
 #   two_variable  (phi'' - pi) * sqrt(sin(theta'')), approx. N(0, 1 / kappa)
 .fisher_samples <- function(x) {
-  if (is.Line(x)) stop("`x` must be directed vectors, not axes.", call. = FALSE)
+  if (.is_axis(x) || is.Pair(x) || is.Fault(x)) {
+    stop("`x` must be directed vectors (Vec3 or Ray), not lines, planes, pairs, or faults.", call. = FALSE)
+  }
   
   X <- unname(as.matrix(Vec3(x)))
   X <- X / sqrt(rowSums(X^2))
@@ -37,8 +39,8 @@
 #' subject to whose omission or adjustment the model would appear reasonable.
 #' For all other objects, [stats::qqplot()] is called.
 #'
-#' @param x object of class `"Vec3"` or `"Ray"`, i.e. directed vectors. For the
-#' default method, the first sample for [stats::qqplot()].
+#' @param x object of class `"Vec3"` or `"Ray"`, i.e. directed vectors. Lines and
+#' planes (axes), pairs, and faults are rejected. For the default method, the first sample for [stats::qqplot()].
 #' @param y the second sample for [stats::qqplot()].
 #' @param xlab,ylab axis labels for [stats::qqplot()].
 #' @param ... arguments passed to [graphics::abline()] (spherical objects) or

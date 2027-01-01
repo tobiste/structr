@@ -84,11 +84,11 @@ split_trailing_letters <- function(x) {
     }
     list(num = num_part, alpha = alpha_part)
   }, simplify = FALSE)
-
+  
   # Extract numeric and alpha parts from the list
   number_vector <- sapply(result, function(x) x$num)
   alpha_vector <- sapply(result, function(x) x$alpha)
-
+  
   # Return as a list
   list(measurement = number_vector, direction = alpha_vector)
 }
@@ -150,8 +150,8 @@ quadrantletter_to_azimuth <- function(x) {
 azimuth_to_cardinal <- function(x, n_directions = 8L) {
   # Normalize to 0–360
   azimuth <- x %% 360
-
-
+  
+  
   if (n_directions == 4) {
     dirs <- c("N", "E", "S", "W")
   } else if (n_directions == 8) {
@@ -164,12 +164,12 @@ azimuth_to_cardinal <- function(x, n_directions = 8L) {
   } else {
     stop("n_directions must be 4, 8 or 16")
   }
-
+  
   step <- 360 / n_directions
   # Round to nearest sector center
   idx <- floor((azimuth + step / 2) / step) + 1
   idx[idx > n_directions] <- 1
-
+  
   dirs[idx]
 }
 
@@ -191,7 +191,7 @@ azimuth_to_cardinal <- function(x, n_directions = 8L) {
 quadrant2dd <- function(strike, dip_quadrant, n_directions = c(4L, 8L, 16L)) {
   # 1. try right-hand-rule
   dd <- strike - 90
-
+  
   # check if already correct
   res1 <- azimuth_to_cardinal(dd, n_directions = min(2 * n_directions, 16))
   match <- sapply(seq_along(res1), function(i) grepl(dip_quadrant[i], res1[i]))
@@ -215,21 +215,21 @@ quadrant2dd <- function(strike, dip_quadrant, n_directions = c(4L, 8L, 16L)) {
 parse_quadrant_measurement <- function(x) {
   sapply(x, function(x) {
     x <- trimws(x)
-
+    
     first_dir <- quadrantletter_to_azimuth(toupper(x[1]))
     sec_dir <- quadrantletter_to_azimuth(toupper(x[length(x)]))
-
+    
     x2 <- trimws(x) |>
       strsplit("") |>
       unlist()
-
+    
     angle <- x2[3:length(x2) - 1] |>
       paste(collapse = "") |>
       as.numeric()
-
+    
     direc <- rotation_direction(first_dir, sec_dir)
     azi <- first_dir + direc * angle
-
+    
     # Catch ambiguous measurements such as N10S and raise an error
     stopifnot(abs(direc) >= 0.9)
     azi %% 360
@@ -270,12 +270,12 @@ parse_quadrant_measurement <- function(x) {
 scale_weights <- function(e, error_type = c("rank", "angle", "rup"), scaling = c("lin", "inv_lin", "inv_square", "exp"), replace_na = TRUE, norm = FALSE) {
   error_type <- match.arg(error_type)
   scaling <- match.arg(scaling)
-
+  
   emean <- mean(e, na.rm = TRUE)
   if (replace_na) {
     e[is.na(e)] <- emean
   }
-
+  
   scale_fun <- if (scaling == "inv_square") {
     function(x) 1 / x^2
   } else if (scaling == "exp") {
@@ -285,8 +285,8 @@ scale_weights <- function(e, error_type = c("rank", "angle", "rup"), scaling = c
   } else {
     function(x) x
   }
-
-
+  
+  
   if (error_type == "rank") {
     weights <- scale_fun(e)
   } else if (error_type == "angle") {
@@ -297,9 +297,9 @@ scale_weights <- function(e, error_type = c("rank", "angle", "rup"), scaling = c
     #  from a previous inversion's RUP — downweight outliers
     weights <- 1 / (1 + (e / 50)^2)
   }
-
+  
   if (norm) weights <- weights / mean(weights, na.rm = TRUE)
-
+  
   return(weights)
 }
 
@@ -317,12 +317,12 @@ scale_weights <- function(e, error_type = c("rank", "angle", "rup"), scaling = c
 .scale <- function(x, from = range(x), to) {
   original_min <- from[1]
   original_max <- from[2]
-
+  
   to <- sort(to)
-
+  
   target_min <- to[1]
   target_max <- to[2]
-
+  
   target_min + (x - original_min) * (target_max - target_min) / (original_max - original_min)
 }
 
@@ -348,7 +348,9 @@ scales <- function(ys) {
 #' @param breaks integer giving the desired number of intervals. Non-integer values are rounded down.
 #' @param n integer. The number of colors (\eqn{\ge}1) to be in the palette.
 #' @param title character. Legend title
-#' @param pal color function; Default is [viridis::viridis()]
+#' @param pal color function; Default is [viridis::viridis()]. For `assign_col_d()`,
+#' the default (`NULL`) is [colorblind_pal()] for up to 8 groups, and
+#' [viridis::turbo()] for more groups.
 #' @param fill color vector
 #' @param cex character expansion factor relative to current par("cex").
 #' Used for text in legend.
@@ -392,21 +394,23 @@ NULL
 
 #' @rdname assign-color
 #' @export
-assign_col_d <- function(x, pal = colorblind_pal, na.translate = TRUE, na.values = "grey", ...) {
+assign_col_d <- function(x, pal = NULL, na.translate = TRUE, na.values = "grey", ...) {
   if (!na.translate) na.values <- NA
-
+  
   groups <- unique(na.omit(x))
   n <- length(groups)
+  # colorblind_pal() has only 8 colors
+  pal <- pal %||% if (n <= 8) colorblind_pal else viridis::turbo
   cols <- do.call(pal, args = list(n = n, ...))
   named_cols <- stats::setNames(cols, groups)
-
+  
   # Map values to colors
   mapped_colors <- named_cols[as.character(x)]
-
+  
   # Assign specified color to NA
   mapped_colors[is.na(x)] <- na.values
   names(mapped_colors)[is.na(x)] <- "NA"
-
+  
   return(mapped_colors)
 }
 
@@ -442,7 +446,7 @@ assign_col_binned <- function(x, breaks = 5L, pal = viridis::viridis, ...) {
 #' @importFrom grDevices colorRamp
 color_func <- function(x, pal = viridis::viridis, ...) {
   color_func0 <- colorRamp(do.call(pal, args = list(n = 10000, ...)))
-
+  
   grDevices::rgb(color_func0(x, ...) / 255)
 }
 
@@ -456,10 +460,10 @@ legend_col <- function(breaks, title = NULL, pal = viridis::viridis, cex = 1, ..
       ncol = 1
     )
   )
-
+  
   graphics::par(new = TRUE, xpd = NA)
   graphics::layout(matrix(1, 1))
-
+  
   plot(c(0, 1), c(0, 1), type = "n", axes = FALSE, xlab = NA, ylab = NA, main = NA)
   graphics::text(x = 0.9 + (0.1 * 1.1), y = label_pos, labels = round(breaks, 2), adj = 0, cex = .8 * cex * par("cex"))
   graphics::text(x = .925, y = .5, labels = title, adj = 0.5, srt = 90, font = 2, cex = cex * par("cex"))
@@ -476,11 +480,11 @@ legend_col_d <- function(fill, legend = names(fill), position = "topright", ...)
     xpos <- position[1]
     ypos <- position[2]
   }
-
+  
   graphics::legend(position,
-    legend = legend,
-    fill = fill,
-    ...
+                   legend = legend,
+                   fill = fill,
+                   ...
   )
 }
 
@@ -496,7 +500,7 @@ legend_col_d <- function(fill, legend = names(fill), position = "topright", ...)
 #' colorblind_pal(3)
 colorblind_pal <- function(n) {
   colblind <- c("#000000", "#E69F00", "#56B4E9", "#009E73", "#F0E442", "#0072B2", "#D55E00", "#CC79A7")
-
+  
   n_values <- length(colblind)
   if (n > n_values) {
     warning(paste("This manual palette can handle a maximum of", n_values, "values. You have supplied", n))
@@ -552,7 +556,7 @@ NULL
 assign_cex <- function(x, range = c(0.25, 2), area = FALSE) {
   stopifnot(is.numeric(x))
   stopifnot(min(range) > 0)
-
+  
   if (isTRUE(area)) x <- .scale(sqrt(abs(x)), c(0, max(x)), c(0, 1))
   .scale(x, to = range)
 }
@@ -573,9 +577,9 @@ assign_cex_binned <- function(x, range = c(0.25, 2), breaks = 5, area = FALSE) {
 assign_cex_d <- function(x, values = NULL, range = c(0.25, 2)) {
   xf <- as.factor(x)
   n <- nlevels(xf)
-
+  
   range <- sort(range)
-
+  
   # If user provides custom values:
   if (!is.null(values)) {
     if (length(values) < n) {
@@ -587,7 +591,7 @@ assign_cex_d <- function(x, values = NULL, range = c(0.25, 2)) {
     # Otherwise generate cex values across default_range
     cex_vals <- seq(range[1], range[2], length.out = n)
   }
-
+  
   # Assign to each element of x based on factor indexing
   assigned <- cex_vals[as.integer(xf)]
   names(assigned) <- values
@@ -606,7 +610,7 @@ legend_cex <- function(x, range = c(0.25, 2), breaks = 5, values = NULL, area = 
     names(cexs) <- cut(x, breaks = x_breaks, include.lowest = TRUE, ordered_result = TRUE) |>
       levels()
   }
-
+  
   if (length(position) == 1) {
     xpos <- position
     ypos <- NULL
@@ -614,7 +618,7 @@ legend_cex <- function(x, range = c(0.25, 2), breaks = 5, values = NULL, area = 
     xpos <- position[1]
     ypos <- position[2]
   }
-
+  
   graphics::legend(
     x = xpos, y = xpos,
     legend = unique(names(cexs)),
@@ -663,7 +667,7 @@ assign_pch <- function(x, solid = TRUE) {
   } else {
     shapes <- c(1, 2, 0, 3, 7, 8)
   }
-
+  
   if (length(x_unique) > length(shapes)) {
     warning(
       paste0(
@@ -671,11 +675,11 @@ assign_pch <- function(x, solid = TRUE) {
       )
     )
   }
-
+  
   xf <- as.factor(x)
   assigned <- shapes[(as.integer(xf) - 1) %% length(shapes) + 1]
   names(assigned) <- xf
-
+  
   return(assigned)
 }
 
@@ -684,9 +688,9 @@ assign_pch <- function(x, solid = TRUE) {
 assign_pch_binned <- function(x, solid = TRUE, breaks = 6) {
   breaks <- pretty(x, n = breaks)
   n2 <- length(breaks) - 1
-
+  
   pchs <- assign_pch(seq_len(n2), solid)
-
+  
   named_pchs <- cut(x, breaks = breaks, labels = pchs, include.lowest = TRUE) |>
     as.character()
   names(named_pchs) <- cut(x, breaks = breaks, include.lowest = TRUE)
@@ -697,7 +701,7 @@ assign_pch_binned <- function(x, solid = TRUE, breaks = 6) {
 #' @export
 legend_pch <- function(x, solid = TRUE, breaks = NULL, position = "topright", ...) {
   pchs <- if (is.null(breaks)) assign_pch(x, solid) else assign_pch_binned(x, solid, breaks)
-
+  
   if (length(position) == 1) {
     xpos <- position
     ypos <- NULL
@@ -705,11 +709,11 @@ legend_pch <- function(x, solid = TRUE, breaks = NULL, position = "topright", ..
     xpos <- position[1]
     ypos <- position[2]
   }
-
+  
   graphics::legend(position,
-    legend = unique(names(pchs)),
-    pch = unique(pchs),
-    ...
+                   legend = unique(names(pchs)),
+                   pch = unique(pchs),
+                   ...
   )
 }
 
@@ -733,12 +737,12 @@ legend_pch <- function(x, solid = TRUE, breaks = NULL, position = "topright", ..
 #' plot(c(0, 1), c(0, 1), type = "n")
 #' ellipse(.5, .5, radius.x = 0.5, radius.y = .25, col = "darkgreen", border = "red")
 ellipse <- function(
-  x = 0, y = x,
-  radius.x = 1, radius.y = radius.x,
-  rot = 0, nv = 512,
-  border = par("fg"), col = par("bg"),
-  lty = par("lty"), lwd = par("lwd"),
-  plot = TRUE
+    x = 0, y = x,
+    radius.x = 1, radius.y = radius.x,
+    rot = 0, nv = 512,
+    border = par("fg"), col = par("bg"),
+    lty = par("lty"), lwd = par("lwd"),
+    plot = TRUE
 ) {
   # normalize inputs to same length
   lgp <- list(
@@ -747,25 +751,25 @@ ellipse <- function(
   )
   maxdim <- max(vapply(lgp, length, 1L))
   lgp <- lapply(lgp, rep, length.out = maxdim)
-
+  
   border <- rep(border, length.out = maxdim)
   col <- rep(col, length.out = maxdim)
   lwd <- rep(lwd, length.out = maxdim)
   lty <- rep(lty, length.out = maxdim)
-
+  
   # preallocate result
   lst <- vector("list", maxdim)
-
+  
   for (i in seq_len(maxdim)) {
     # only recompute theta if nv changes
     theta <- seq(0, 2 * pi, length.out = lgp$nv[i] + 1L)[-1L]
     ct <- cos(theta)
     st <- sin(theta)
-
+    
     # unrotated ellipse
     dx <- lgp$radius.x[i] * ct
     dy <- lgp$radius.y[i] * st
-
+    
     # rotation
     if (lgp$rot[i] != 0) {
       cr <- cos(lgp$rot[i])
@@ -776,18 +780,18 @@ ellipse <- function(
       ptx <- lgp$x[i] + dx
       pty <- lgp$y[i] + dy
     }
-
+    
     # plot if requested
     if (plot) {
       polygon(ptx, pty,
-        border = border[i],
-        col = col[i], lty = lty[i], lwd = lwd[i]
+              border = border[i],
+              col = col[i], lty = lty[i], lwd = lwd[i]
       )
     }
-
+    
     lst[[i]] <- list(x = ptx, y = pty)
   }
-
+  
   # simplify result if only one ellipse
   if (maxdim == 1L) {
     lst <- grDevices::xy.coords(lst[[1]])
@@ -799,7 +803,7 @@ ellipse <- function(
 
 cyclic_viridis <- function(n = 256, option = "viridis") {
   if (n %% 2 != 0) n <- n + 1
-
+  
   cols1 <- viridis(n / 2, option = option)
   cols2 <- rev(viridis(n / 2, option = option))
   c(cols1, cols2)
@@ -819,16 +823,16 @@ modes <- function(kde) {
 #' @noRd
 .bind_cols <- function(x, ...) {
   dots <- list(...)
-
+  
   # keep only non-NULL and non-zero-length columns
   dots <- dots[vapply(dots, function(y) !is.null(y) && length(y) > 0, logical(1))]
-
+  
   # convert vectors to column matrices
   dots <- lapply(dots, function(y) {
     if (is.vector(y) && !is.matrix(y)) y <- matrix(y, ncol = 1)
     y
   })
-
+  
   # check row consistency
   n <- nrow(x)
   for (i in seq_along(dots)) {
@@ -836,7 +840,7 @@ modes <- function(kde) {
       stop("All inputs must have the same number of rows as x")
     }
   }
-
+  
   # combine
   as.data.frame(cbind(x, do.call(cbind, dots)), check.names = FALSE)
 }
@@ -911,17 +915,17 @@ list_vec <- function(ls) {
 transpose_list <- function(x) {
   # Check that input is a non-empty list
   stopifnot(is.list(x), length(x) > 0)
-
+  
   # Extract all dimensions
   dims <- lapply(x, dim)
-
+  
   # Check all dimensions are identical
   stopifnot(all(vapply(dims, function(d) all(d == dims[[1]]), logical(1))))
-
+  
   # Extract i (rows) and n (number of matrices)
   i <- dims[[1]][1]
   n <- length(x)
-
+  
   # Transpose list: create i matrices, each with n rows and 3 columns
   x_rearranged <- lapply(seq_len(i), function(r) {
     do.call(rbind, lapply(x, function(M) {
@@ -929,7 +933,7 @@ transpose_list <- function(x) {
       M[r, , drop = FALSE]
     }))
   })
-
+  
   return(x_rearranged)
 }
 
@@ -1030,7 +1034,7 @@ nnmat <- function(n) n %*% t(n)
       kd <- sum(0.5 / (lam - ta) + 0.25 * (gam^2 / (lam - ta)^2))
     } else if (j > 1) {
       kd <- sum(0.5 * factorial(j - 1) / (lam - ta)^j + 0.25 *
-        factorial(j) * gam^2 / (lam - ta)^(j + 1))
+                  factorial(j) * gam^2 / (lam - ta)^(j + 1))
     }
     kd
   }
@@ -1061,7 +1065,7 @@ nnmat <- function(n) n %*% t(n)
   S <- crossprod(x) / n
   xbar <- xbar / sqrt(sum(xbar^2))
   u <- c(acos(xbar[1]), (atan(xbar[3] / xbar[2]) + pi * I(xbar[2] <
-    0)) %% (2 * pi))
+                                                            0)) %% (2 * pi))
   theta <- u[1]
   phi <- u[2]
   costheta <- cos(theta)

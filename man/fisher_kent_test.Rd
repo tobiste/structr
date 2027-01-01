@@ -10,7 +10,7 @@ modified after the python package \code{apsg} (v.2.0.6) by O. Lexa
 fisher_kent_test(x, level = 0.95)
 }
 \arguments{
-\item{x}{object of class \code{"Spherical"}}
+\item{x}{object of class \code{"Vec3"} or \code{"Ray"}, i.e. directed vectors.}
 
 \item{level}{numeric. Confidence level (\eqn{1-\alpha}). Default is \code{0.95}}
 }

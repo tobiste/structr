@@ -9,13 +9,7 @@
 \alias{legend_col_d}
 \title{Helper functions to assign plotting colors to a vector}
 \usage{
-assign_col_d(
-  x,
-  pal = colorblind_pal,
-  na.translate = TRUE,
-  na.values = "grey",
-  ...
-)
+assign_col_d(x, pal = NULL, na.translate = TRUE, na.values = "grey", ...)
 
 assign_col(
   x,
@@ -35,7 +29,9 @@ legend_col_d(fill, legend = names(fill), position = "topright", ...)
 \arguments{
 \item{x}{vector to colorize}
 
-\item{pal}{color function; Default is \code{\link[viridis:viridis]{viridis::viridis()}}}
+\item{pal}{color function; Default is \code{\link[viridis:viridis]{viridis::viridis()}}. For \code{assign_col_d()},
+the default (\code{NULL}) is \code{\link[=colorblind_pal]{colorblind_pal()}} for up to 8 groups, and
+\code{\link[viridis:turbo]{viridis::turbo()}} for more groups.}
 
 \item{na.translate}{Unlike continuous scales, discrete scales can easily show
 missing values, and do so by default. If you want to remove missing values

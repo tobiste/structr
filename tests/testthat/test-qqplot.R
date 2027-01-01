@@ -20,8 +20,22 @@ test_that("qqplot() leaves par() unchanged", {
   expect_identical(graphics::par("mfrow", "xpd"), before)
 })
 
-test_that("qqplot() rejects axes and a second spherical sample", {
-  expect_error(draw(qqplot(Line(vec))), "directed vectors")
+test_that("qqplot() and fisher_goodness_of_fit() reject all but directed vectors", {
+  planes <- c(120, 125, 100)
+  not_directed <- list(
+    Line(vec),
+    Plane(vec),
+    Pair(planes, c(60, 60, 50), c(110, 25, 30), c(58, 9, 23)),
+    Fault(planes, c(60, 60, 50), c(110, 25, 30), c(58, 9, 23), c(1, -1, 1))
+  )
+  for (x in not_directed) {
+    expect_error(draw(qqplot(x)), "directed vectors")
+    expect_error(fisher_goodness_of_fit(x), "directed vectors")
+  }
+  expect_no_error(fisher_goodness_of_fit(Ray(vec)))
+})
+
+test_that("qqplot() rejects a second spherical sample", {
   expect_error(draw(qqplot(vec, vec)), "one spherical sample")
 })
 

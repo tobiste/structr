@@ -7,7 +7,7 @@
 fisher_goodness_of_fit(x, level = 0.95)
 }
 \arguments{
-\item{x}{object of class \code{"Spherical"}}
+\item{x}{object of class \code{"Vec3"} or \code{"Ray"}, i.e. directed vectors.}
 
 \item{level}{numeric. Confidence level (\eqn{1-\alpha}). Default is \code{0.95}}
 }
@@ -21,7 +21,7 @@ Goodness-of-fit tests of the Fisher distribution
 The data are rotated to their mean direction. Under the Fisher model the
 colatitudes \eqn{\theta'} give \eqn{1 - \cos\theta'} approximately exponential
 with rate \eqn{k = (n - 1) / \sum(1 - \cos\theta')} and the longitudes are
-uniform.
+uniform. Lines and planes (axes), pairs, and faults are rejected.
 
 The \emph{colatitude test} \deqn{M_E = (D_n - \frac{0.2}{n})(\sqrt{n} + 0.26 + 
  \frac{\sqrt{n}}{2})} uses the Kolmogorov statistic \eqn{D_n} against the

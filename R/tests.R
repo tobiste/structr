@@ -318,14 +318,14 @@ fisher_ftest <- function(x, y, level = 0.95, na.rm = TRUE) {
 
 #' Goodness-of-fit tests of the Fisher distribution
 #' 
-#' @param x object of class `"Spherical"`
+#' @param x object of class `"Vec3"` or `"Ray"`, i.e. directed vectors.
 #' @inheritParams rayleigh_test3
 #' 
 #' @details
 #'  The data are rotated to their mean direction. Under the Fisher model the
 #'  colatitudes \eqn{\theta'} give \eqn{1 - \cos\theta'} approximately exponential
 #'  with rate \eqn{k = (n - 1) / \sum(1 - \cos\theta')} and the longitudes are
-#'  uniform. 
+#'  uniform. Lines and planes (axes), pairs, and faults are rejected.
 #'  
 #'  The *colatitude test* \deqn{M_E = (D_n - \frac{0.2}{n})(\sqrt{n} + 0.26 + 
 #'  \frac{\sqrt{n}}{2})} uses the Kolmogorov statistic \eqn{D_n} against the

@@ -19,8 +19,8 @@ qqplot(x, ...)
 \method{qqplot}{spherical}(x, ...)
 }
 \arguments{
-\item{x}{object of class \code{"Vec3"} or \code{"Ray"}, i.e. directed vectors. For the
-default method, the first sample for \code{\link[stats:qqplot]{stats::qqplot()}}.}
+\item{x}{object of class \code{"Vec3"} or \code{"Ray"}, i.e. directed vectors. Lines and
+planes (axes), pairs, and faults are rejected. For the default method, the first sample for \code{\link[stats:qqplot]{stats::qqplot()}}.}
 
 \item{...}{arguments passed to \code{\link[graphics:abline]{graphics::abline()}} (spherical objects) or
 \code{\link[stats:qqplot]{stats::qqplot()}} (default method)}
