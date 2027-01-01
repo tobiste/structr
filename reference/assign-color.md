@@ -5,13 +5,7 @@ Helper functions to assign plotting colors to a vector
 ## Usage
 
 ``` r
-assign_col_d(
-  x,
-  pal = colorblind_pal,
-  na.translate = TRUE,
-  na.values = "grey",
-  ...
-)
+assign_col_d(x, pal = NULL, na.translate = TRUE, na.values = "grey", ...)
 
 assign_col(
   x,
@@ -38,7 +32,12 @@ legend_col_d(fill, legend = names(fill), position = "topright", ...)
 - pal:
 
   color function; Default is
-  [`viridis::viridis()`](https://sjmgarnier.github.io/viridisLite/reference/viridis.html)
+  [`viridis::viridis()`](https://sjmgarnier.github.io/viridisLite/reference/viridis.html).
+  For `assign_col_d()`, the default (`NULL`) is
+  [`colorblind_pal()`](https://tobiste.github.io/structr/reference/colorblind_pal.md)
+  for up to 8 groups, and
+  [`viridis::turbo()`](https://sjmgarnier.github.io/viridisLite/reference/viridis.html)
+  for more groups.
 
 - na.translate:
 

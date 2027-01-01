@@ -12,7 +12,7 @@ fisher_goodness_of_fit(x, level = 0.95)
 
 - x:
 
-  object of class `"Spherical"`
+  object of class `"Vec3"` or `"Ray"`, i.e. directed vectors.
 
 - level:
 
@@ -27,7 +27,8 @@ object of class `"Test"`
 The data are rotated to their mean direction. Under the Fisher model the
 colatitudes \\\theta'\\ give \\1 - \cos\theta'\\ approximately
 exponential with rate \\k = (n - 1) / \sum(1 - \cos\theta')\\ and the
-longitudes are uniform.
+longitudes are uniform. Lines and planes (axes), pairs, and faults are
+rejected.
 
 The *colatitude test* \$\$M_E = (D_n - \frac{0.2}{n})(\sqrt{n} + 0.26 +
 \frac{\sqrt{n}}{2})\$\$ uses the Kolmogorov statistic \\D_n\\ against

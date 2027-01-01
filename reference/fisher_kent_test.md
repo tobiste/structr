@@ -16,7 +16,7 @@ modified after the python package `apsg` (v.2.0.6) by O. Lexa
 
 - x:
 
-  object of class `"Spherical"`
+  object of class `"Vec3"` or `"Ray"`, i.e. directed vectors.
 
 - level:
 

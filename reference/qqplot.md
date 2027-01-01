@@ -29,8 +29,9 @@ qqplot(x, ...)
 
 - x:
 
-  object of class `"Vec3"` or `"Ray"`, i.e. directed vectors. For the
-  default method, the first sample for
+  object of class `"Vec3"` or `"Ray"`, i.e. directed vectors. Lines and
+  planes (axes), pairs, and faults are rejected. For the default method,
+  the first sample for
   [`stats::qqplot()`](https://rdrr.io/r/stats/qqnorm.html).
 
 - ...:

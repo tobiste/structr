@@ -204,8 +204,7 @@ planes etc.
 data(strabo_prj)
 my_pairs <- structr::Pair(strabo_prj$planar, strabo_prj$linear)
 
-# the default palette of assign_col_d() has only 8 colors, but there are more spots
-spot_cols <- assign_col_d(strabo_prj$data$spot_id, pal = viridis::turbo)
+spot_cols <- assign_col_d(strabo_prj$data$spot_id)
 
 plot(my_pairs, col = spot_cols)
 title("Pairs")
