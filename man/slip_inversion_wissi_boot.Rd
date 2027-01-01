@@ -2,44 +2,62 @@
 % Please edit documentation in R/stress_inversion_wissi.R
 \name{slip_inversion_wissi_boot}
 \alias{slip_inversion_wissi_boot}
-\title{Bootstrap Uncertainty for a WISSI Result.}
+\title{Bootstrap Uncertainty for a WISSI Result}
 \usage{
-slip_inversion_wissi_boot(x, n_iter = 500L, seed = NULL, weights = NULL, ...)
+slip_inversion_wissi_boot(
+  x,
+  n_iter = 500L,
+  conf.level = 0.95,
+  seed = NULL,
+  weights = NULL,
+  ...
+)
 }
 \arguments{
-\item{x}{object of class \code{"Pair"} or \code{"Fault"} with at least 4 rows.}
+\item{x}{\code{"Fault"} object where the rows are the observations, and the
+columns the coordinates. Object must be complete, i.e. no \code{NA} values.
+For Michael's, Angelier's, and Yamaji-Sato's methods, at least 4 rows
+of fault measurements are required, while Hansen's method requires at least 7.}
 
-\item{n_iter}{Number of bootstrap replicates. Default \code{500}.}
+\item{n_iter}{integer. Number of bootstrap replicates (\code{500} by default).}
 
-\item{seed}{Optional RNG seed.}
+\item{conf.level}{numeric. Confidence level of the intervals (\code{0.95} by default).}
 
-\item{weights}{numeric. Weights of the squared misfits of the faults. Must have the
-same length as \code{x}. Faults with weight 0 are ignored; missing weights are replaced
-by the mean weight.}
+\item{seed}{integer. Optional seed of the random number generator.}
 
-\item{...}{Additional arguments passed to \code{\link[=slip_inversion_wissi]{slip_inversion_wissi()}}.}
+\item{weights}{numeric. Optional quality weights of the faults, one for each row of
+\code{x}. Only the ratios between the weights matter. Missing weights are replaced by the mean.
+Use \code{\link[=scale_weights]{scale_weights()}} to construct weights from field quality ranks, measurement
+errors, or RUP values of a previous inversion.}
+
+\item{...}{arguments passed to \code{\link[=slip_inversion_wissi]{slip_inversion_wissi()}}, e.g. \code{robust_kernel}.}
 }
 \value{
 A named list with:
 \describe{
 \item{\code{optimal}}{\code{\link[=slip_inversion_wissi]{slip_inversion_wissi()}} result for the full dataset}
-\item{\code{thetas}}{length-\code{n_iter} vector of angular stress distances from optimal}
-\item{\code{dispersion}}{mean Theta (approximates noise level p of data)}
-\item{\code{sd}}{standard deviation of Theta values}
-\item{\code{D_bar}}{mean Orife-Lisle distance from optimal}
-\item{\code{DM_bar}}{mean Michael distance from optimal}
+\item{\code{thetas}}{angular stress distances (in degrees) of the replicates from \code{optimal}}
+\item{\code{dispersion}, \code{sd}}{mean and standard deviation of \code{thetas}}
+\item{\code{D_bar}}{mean Orife-Lisle distance from \code{optimal}}
+\item{\code{DM_bar}}{mean Michael distance from \code{optimal}}
+\item{\code{principal_axes_CI}, \code{principal_vals_CI}, \code{SHmax_CI}, \code{R_CI}, \code{phi_CI}, \code{bott_CI}, \code{alpha_CI}, \code{rup_CI}}{confidence
+regions and intervals, as in \code{\link[=slip_inversion_michael]{slip_inversion_michael()}}}
 }
 }
 \description{
-Yields \code{n_iter} stress tensors from resampled datasets. The dispersion
-Theta-bar on \eqn{S^5} approximates the data noise level (Eq. 37: Theta ~ d-bar).
+Repeats \code{\link[=slip_inversion_wissi]{slip_inversion_wissi()}} with resampled faults to derive confidence
+intervals and the dispersion of the stress tensors.
 }
 \examples{
-res <- slip_inversion_wissi_boot(angelier1990$AVB, n_iter = 4)
+set.seed(20250411)
+res <- slip_inversion_wissi_boot(angelier1990$AVB, n_iter = 100)
+res$phi_CI
 
 stereoplot()
 angelier(angelier1990$AVB, col = "grey")
-lines(res$optimal$principal_axes, res$sd, col = 2:4)
+stereo_confidence(res$principal_axes_CI$sigma1, col = 2)
+stereo_confidence(res$principal_axes_CI$sigma2, col = 3)
+stereo_confidence(res$principal_axes_CI$sigma3, col = 4)
 points(res$optimal$principal_axes, pch = 16:18, cex = 2, col = 2:4)
 text(res$optimal$principal_axes,
   label = rownames(res$optimal$principal_axes), col = 2:4, adj = -.25

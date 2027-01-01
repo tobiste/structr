@@ -2,13 +2,14 @@
 % Please edit documentation in R/stress_inversion_wissi.R
 \name{slip_inversion_wissi_polyphase}
 \alias{slip_inversion_wissi_polyphase}
-\title{Polyphase Stress Inversion via Spectral Clustering on \eqn{S^5} (Stage 5).}
+\title{Separation of Stress Phases}
 \usage{
 slip_inversion_wissi_polyphase(
   x,
   weights = NULL,
+  k = NULL,
   k_max = 4L,
-  sigma_K_deg = 30,
+  n_start = 200L,
   seed = NULL,
   ...
 )
@@ -19,66 +20,75 @@ columns the coordinates. Object must be complete, i.e. no \code{NA} values.
 For Michael's, Angelier's, and Yamaji-Sato's methods, at least 4 rows
 of fault measurements are required, while Hansen's method requires at least 7.}
 
-\item{weights}{Optional length-\code{N} numeric vector of non-negative data
-quality weights. \code{NA} values are replaced with the observed mean
-before scaling (neutral imputation). The vector is normalised internally
-so that \code{mean(weights) = 1}, meaning only the ratios between weights
-matter. Use \code{\link[=scale_weights]{scale_weights()}} to construct weights from field quality
-ranks, measurement errors, and prior RUP values. Default: uniform
-weights.}
+\item{weights}{numeric. Optional quality weights of the faults, one for each row of
+\code{x}. Only the ratios between the weights matter. Missing weights are replaced by the mean.
+Use \code{\link[=scale_weights]{scale_weights()}} to construct weights from field quality ranks, measurement
+errors, or RUP values of a previous inversion.}
 
-\item{k_max}{Maximum number of phases to consider. Default \code{4}.}
+\item{k}{integer. Number of phases. If \code{NULL} (the default), it is estimated.}
 
-\item{sigma_K_deg}{Affinity bandwidth in degrees of angular stress
-distance. Faults within this distance are considered
-similar. Default \code{30.} Increase to merge nearby phases,
-decrease to split them.}
+\item{k_max}{integer. Maximum number of phases to consider if \code{k} is \code{NULL}.}
 
-\item{seed}{Optional RNG seed for k-means reproducibility.}
+\item{n_start}{integer. Number of random starts for each number of phases. Small numbers
+may miss the best solution.}
 
-\item{...}{Additional arguments passed to \code{slip_inversion_wissi()} for each phase.}
+\item{seed}{integer. Optional seed of the random number generator.}
+
+\item{...}{arguments passed to \code{\link[=slip_inversion_wissi]{slip_inversion_wissi()}} for each phase.}
 }
 \value{
 A named list with: \describe{
-\item{\code{assignment}}{integer vector of length N (phase label 1..k per fault)}
-\item{\code{k_opt}}{number of phases identified}
-\item{\code{gaps}}{Laplacian eigenvalue gaps (\emph{eigengap} criterion)}
-\item{\code{phase_results}}{list of \code{k} \code{slip_inversion_wissi()} results, one per phase}
-\item{\code{D_mat}}{N x N pairwise ASD matrix between fault poles (degrees)}
+\item{\code{assignment}}{integer. The phase of each fault. The first phase is the largest one.}
+\item{\code{k_opt}}{number of phases}
+\item{\code{bic}}{BIC for each number of phases. \code{NA} if there are too few faults.}
+\item{\code{phase_results}}{list of the \code{\link[=slip_inversion_wissi]{slip_inversion_wissi()}} results, one for each phase}
 }
 }
 \description{
-Identifies \code{k} stress phases automatically using the \emph{eigengap heuristic},
-then runs \code{slip_inversion_wissi()} on each phase subset.
+Divides faults that slipped under different stress states into groups, and
+inverts each group with \code{\link[=slip_inversion_wissi]{slip_inversion_wissi()}}.
+}
+\details{
+The algorithm works like k-means clustering, but the centers are stress tensors:
+each fault is assigned to the tensor with the smallest misfit
+\eqn{|\lambda \hat{s}_i - \tau_i|}, then the tensor of each group is determined
+again, until the groups do not change. The best of \code{n_start} random starts is used. Each phase
+needs at least 5 faults.
+
+The number of phases has the smallest Bayesian information criterion (BIC). It is
+calculated from a von Mises distribution of the angles between slip and shear
+traction, with 4 parameters for each tensor. If the values in \code{bic} differ by less than about 2, the data do
+not decide between these numbers of phases, and \code{k} should be chosen from field evidence.
+
+A fault can fit several stress states. Therefore, the assignment of single faults is
+uncertain, even if the number of phases and the tensors are correct. Check the result against field
+evidence, such as cross-cutting striations.
 }
 \examples{
-res <- slip_inversion_wissi_polyphase(angelier1990$KAM, sigma_K_deg = 15)
+set.seed(20250411)
 
-# check amount of clusters detected
+# Mix normal faults with reverse faults (normal faults with the opposite sense)
+reverse <- angelier1990$MD1
+reverse[, 5] <- -reverse[, 5]
+x <- rbind(angelier1990$TYM, reverse)
+
+res <- slip_inversion_wissi_polyphase(x)
+res$bic
 res$k_opt
-
+table(res$assignment, rep(c("TYM", "MD1 reversed"), c(nrow(angelier1990$TYM), nrow(reverse))))
 
 # plot the results in lambert projection:
-cols <- assign_col_d(seq_len(res$k_opt)) #'
-par(mfrow = c(1, 2))
-
+cols <- assign_col_d(seq_len(res$k_opt))
 stereoplot()
-angelier(angelier1990$KAM, col = assign_col_d(res$assignment))
-legend("topleft", title = "Phases", fill = cols, legend = 1:3)
-
-
-stereoplot()
-angelier(angelier1990$KAM, col = "grey")
+angelier(x, col = cols[res$assignment])
 for (k in seq_len(res$k_opt)) {
-  res_k <- res$phase_results[[k]]
-  points(res_k$principal_axes, col = cols[k], pch = 16:18, cex = 2)
+  points(res$phase_results[[k]]$principal_axes, col = cols[k], pch = 16:18, cex = 2)
 }
+legend("topleft", title = "Phases", fill = cols, legend = seq_len(res$k_opt))
 legend("topright",
   title = "Principal axes", pch = 16:18, col = "black",
   legend = c("S1", "S2", "S3")
 )
-
-dev.off()
 }
 \seealso{
 Other wissi:

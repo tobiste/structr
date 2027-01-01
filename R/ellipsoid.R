@@ -4,9 +4,11 @@
 #' are represented by the `ellipsoid` class.
 #' It can be used to represents either ellipsoid objects or finite strain ellipsoids.
 #'
-#' @param x Either a matrix or a `"defgrad"` object
+#' @param x Either a symmetric matrix (the ellipsoid tensor) or a `"defgrad"`
+#' object. The product of two `"defgrad"` objects is a plain matrix: convert it
+#' with [as.defgrad()] first.
 #' @param left logical. `TRUE`  for left Cauchy–Green deformation tensor (or
-#' Finger deformation tensor, the default), `FALSE` for for right Cauchy–Green deformation tensor (or Green’s deformation tensor)
+#' Finger deformation tensor, the default), `FALSE` for right Cauchy–Green deformation tensor (or Green’s deformation tensor)
 #' @param ... optional parameters passed to function call.
 #'
 #' @name ellipsoid-class
@@ -36,11 +38,7 @@ is.ellipsoid <- function(x) inherits(x, "ellipsoid")
 
 #' @rdname ellipsoid-class
 #' @export
-as.ellipsoid <- function(x) {
-  stopifnot(is.matrix(x))
-  class(x) <- append(class(x), "ellipsoid")
-  return(x)
-}
+as.ellipsoid <- function(x) .as_tensor(x, "ellipsoid")
 
 #' @rdname ellipsoid-class
 #' @export
@@ -49,27 +47,25 @@ ellipsoid <- function(x, left, ...) UseMethod("ellipsoid")
 #' @rdname ellipsoid-class
 #' @export
 ellipsoid.default <- function(x, left = NULL, ...) {
-  as.matrix(x) |> as.ellipsoid()
+  x <- as.matrix(x)
+  if (!isSymmetric(unname(unclass(x)))) {
+    stop("`x` is not symmetric. Use `as.defgrad(x)` for a deformation gradient", call. = FALSE)
+  }
+  as.ellipsoid(x)
 }
 
 #' @rdname ellipsoid-class
 #' @export
 ellipsoid.defgrad <- function(x, left = TRUE, ...) {
-  if (isTRUE(left)) {
-    el <- x %*% t(x)
-  } else {
-    el <- t(x) %*% x
-  }
-  as.ellipsoid(el)
+  x <- unclass(x)
+  as.ellipsoid(if (isTRUE(left)) tcrossprod(x) else crossprod(x))
 }
 
 #' @exportS3Method base::print
 print.ellipsoid <- function(x, ...) {
-  n <- nrow(x)
   cat("Ellipsoid tensor\n")
-  print(unclass(x)[seq_len(n), ]) # avoids printing all the attributes of x
-
-  return(invisible(x))
+  print(unclass(x), ...)
+  invisible(x)
 }
 
 
@@ -96,22 +92,20 @@ print.ellipsoid <- function(x, ...) {
 #'   ellipsoid_from_stretch(hossack1968[i, 3], hossack1968[i, 2], hossack1968[i, 1])
 #' })
 ellipsoid_from_stretch <- function(x = 1, y = 1, z = 1) {
-  el <- matrix(c(
-    x^2, 0, 0,
-    0, y^2, 0,
-    0, 0, z^2
-  ), ncol = 3, byrow = TRUE)
-  as.ellipsoid(el)
+  as.ellipsoid(diag(c(x, y, z)^2))
 }
 
 
 #' Ellipsoid shape parameters
 #'
 #' @param x numeric. either a 3-element vector giving the ellipsoid's semi-axis
-#' lengths (in any order), an object of class `"ellipsoid"`, or an object of class `"ortensor"`.
-#' @param ... optional arguments passed to [ortensor()]
+#' lengths (in any order), or an object of class `"ellipsoid"`, `"defgrad"`,
+#' `"ortensor"`, `"Vec3"`, `"Line"`, `"Ray"`, `"Plane"`, `"Pair"`, or `"Fault"`, for
+#' which the semi-axes are given by [principal_stretch()].
+#' @param ... optional arguments passed to [ortensor()] if `x` is orientation data
 #'
-#' @returns positive numeric
+#' @returns number. `flinn()` returns a list with the elements `k` and `d`, and
+#' `kind()` a character (see [shape_params()] for the types).
 #' @family ellipsoid
 #' @name ellipsoid-params
 #'
@@ -123,7 +117,7 @@ ellipsoid_from_stretch <- function(x = 1, y = 1, z = 1) {
 #' \deqn{\nu = \frac{2 \bar{\epsilon}_2 - \bar{\epsilon}_1 - \bar{\epsilon}_3}{\bar{\epsilon}_1-\bar{\epsilon}_3}}
 #' with \eqn{\bar{\epsilon}_1 \geq \bar{\epsilon}_2 \geq \bar{\epsilon}_3}. Note that \eqn{\nu} is undefined for spheres,
 #' but we arbitrarily declare \eqn{\nu=0} for them (plane strain).
-#' Otherwise \eqn{-1 \geq \nu \geq 1}. \eqn{\nu=-1} for prolate spheroids (constriction) and \eqn{\nu=1} for oblate spheroids (flattening).
+#' Otherwise \eqn{-1 \leq \nu \leq 1}. \eqn{\nu=-1} for prolate spheroids (constriction) and \eqn{\nu=1} for oblate spheroids (flattening).
 #'
 #' **Octahedral shear strain** \eqn{\bar{\epsilon}_s} (Nádai 1963):
 #' \deqn{\bar{\epsilon}_s = \sqrt{\frac{(\bar{\epsilon}_1 - \bar{\epsilon}_2)^2 + (\bar{\epsilon}_2 - \bar{\epsilon}_3)^2 + (\bar{\epsilon}_1 - \bar{\epsilon}_3)^2 }{3}}}
@@ -139,8 +133,14 @@ ellipsoid_from_stretch <- function(x = 1, y = 1, z = 1) {
 #' This is analogous to Nadai's strain parameter.
 #'
 #' Jelinek (1981)'s \eqn{P_j} parameter:
-#' \deqn{P_j = \bar{\epsilon}^{\sqrt{2 \vec{v}\cdot \vec{v}}}}
-#' with \eqn{\vec{v} = \bar{\epsilon}_i - \frac{\sum \bar{\epsilon}_i}{3}}
+#' \deqn{P_j = \exp\left(\sqrt{2 \vec{v}\cdot \vec{v}}\right) = \exp(\sqrt{2}\, \bar{\epsilon}_s)}
+#' with \eqn{\vec{v} = \bar{\epsilon}_i - \frac{\sum \bar{\epsilon}_i}{3}}. Jelinek defined it for
+#' the principal susceptibilities. Here, it is calculated from the semi-axes.
+#'
+#' **Invariants** of the natural strain: size
+#' \eqn{\bar{\epsilon}_1 + \bar{\epsilon}_2 + \bar{\epsilon}_3}, strain
+#' \eqn{\bar{\epsilon}_1 \bar{\epsilon}_2 + \bar{\epsilon}_2 \bar{\epsilon}_3 + \bar{\epsilon}_3 \bar{\epsilon}_1},
+#' and shape \eqn{\bar{\epsilon}_1 \bar{\epsilon}_2 \bar{\epsilon}_3}.
 #'
 #' @references
 #' Flinn, Derek.(1963): "On the statistical analysis of fabric diagrams."
@@ -198,277 +198,88 @@ ellipsoid_from_stretch <- function(x = 1, y = 1, z = 1) {
 #' sapply(hossack_ell, nadai)
 NULL
 
-
-#' @rdname ellipsoid-params
-#' @export
-volume <- function(x, ...) UseMethod("volume")
-
-#' @rdname ellipsoid-params
-#' @export
-volume.default <- function(x, ...) {
-  logs <- log(x) |> unname()
-  exp(sum(logs)) * 4 * pi / 3
-}
-
-#' @rdname ellipsoid-params
-#' @export
-volume.ellipsoid <- function(x, ...) {
-  x |>
-    principal_stretch.ellipsoid() |>
-    volume.default()
-}
-
-#' @rdname ellipsoid-params
-#' @export
-volume.ortensor <- function(x, ...) {
-  x |>
-    principal_stretch.ortensor(...) |>
-    volume.default()
-}
-
-#' @rdname ellipsoid-params
-#' @export
-lode <- function(x, ...) UseMethod("lode")
-
-#' @rdname ellipsoid-params
-#' @export
-lode.default <- function(x, ...) {
-  logs <- sort(log(x), TRUE) |> unname()
-  if (logs[1] == logs[3]) {
-    0
-  } else {
-    (2 * logs[2] - logs[1] - logs[3]) / (logs[1] - logs[3])
+# Semi-axis lengths in decreasing order
+.semi_axes <- function(x, ...) {
+  s <- if (is.matrix(x)) principal_stretch(x, ...) else as.numeric(unlist(x))
+  if (length(s) != 3L || any(s < 0, na.rm = TRUE)) {
+    stop("`x` must be a tensor, or have three non-negative semi-axis lengths", call. = FALSE)
   }
+  if (anyNA(s)) return(rep(NA_real_, 3L))
+  sort(unname(s), decreasing = TRUE)
+}
+
+# Axial ratios of decreasing semi-axes. Two axes of zero length have the ratio 1.
+.axial_ratios <- function(s) {
+  a <- s[c(1, 2, 1)]
+  b <- s[c(2, 3, 3)]
+  stats::setNames(ifelse(a == b, 1, a / b), c("Rxy", "Ryz", "Rxz"))
 }
 
 #' @rdname ellipsoid-params
 #' @export
-lode.ellipsoid <- function(x, ...) {
-  x |>
-    principal_stretch.ellipsoid() |>
-    lode.default()
+volume <- function(x, ...) 4 / 3 * pi * prod(.semi_axes(x, ...))
+
+#' @rdname ellipsoid-params
+#' @export
+lode <- function(x, ...) {
+  e <- log(.axial_ratios(.semi_axes(x, ...)))
+  if (anyNA(e)) return(NA_real_)
+  if (e[["Rxz"]] == 0) return(0) # sphere
+  # one or two axes of zero length
+  if (is.infinite(e[["Rxz"]])) return(if (is.infinite(e[["Rxy"]])) -1 else 1)
+  (e[["Ryz"]] - e[["Rxy"]]) / e[["Rxz"]]
 }
 
 #' @rdname ellipsoid-params
 #' @export
-lode.ortensor <- function(x, ...) {
-  x |>
-    principal_stretch.ortensor(...) |>
-    lode.default()
-}
-
-
-#' @rdname ellipsoid-params
-#' @export
-nadai <- function(x, ...) UseMethod("nadai")
-
-#' @rdname ellipsoid-params
-#' @export
-nadai.default <- function(x, ...) {
-  e <- log(x) |> unname()
-
-  exy <- e[1] - e[2]
-  eyz <- e[2] - e[3]
-  exz <- e[1] - e[3]
-
-  temp <- exy^2 + eyz^2 + exz^2
-  sqrt(temp / 3)
+nadai <- function(x, ...) {
+  e <- log(.axial_ratios(.semi_axes(x, ...)))
+  sqrt(sum(e^2) / 3)
 }
 
 #' @rdname ellipsoid-params
 #' @export
-nadai.ellipsoid <- function(x, ...) {
-  x |>
-    principal_stretch.ellipsoid() |>
-    nadai.default()
+jelinek <- function(x, ...) exp(sqrt(2) * nadai(x, ...))
+
+#' @rdname ellipsoid-params
+#' @export
+flinn <- function(x, ...) {
+  r <- .axial_ratios(.semi_axes(x, ...)) - 1
+  list(k = r[["Rxy"]] / r[["Ryz"]], d = sqrt(r[["Rxy"]]^2 + r[["Ryz"]]^2))
 }
 
 #' @rdname ellipsoid-params
 #' @export
-nadai.ortensor <- function(x, ...) {
-  x |>
-    principal_stretch.ortensor(...) |>
-    nadai.default()
+size_invariant <- function(x, ...) sum(log(.semi_axes(x, ...)))
+
+#' @rdname ellipsoid-params
+#' @export
+strain_invariant <- function(x, ...) {
+  e <- log(.semi_axes(x, ...))
+  e[1] * e[2] + e[2] * e[3] + e[3] * e[1]
 }
 
 #' @rdname ellipsoid-params
 #' @export
-jelinek <- function(x, ...) UseMethod("jelinek")
+shape_invariant <- function(x, ...) prod(log(.semi_axes(x, ...)))
 
 #' @rdname ellipsoid-params
 #' @export
-jelinek.default <- function(x, ...) {
-  logs <- log(x) |> unname()
-  v <- logs - sum(logs) / 3
-  v_dot <- sum(v^2)
-  exp(sqrt(2 * v_dot))
-}
-
-#' @rdname ellipsoid-params
-#' @export
-jelinek.ellipsoid <- function(x, ...) {
-  x |>
-    principal_stretch.ellipsoid() |>
-    jelinek.default()
-}
-
-#' @rdname ellipsoid-params
-#' @export
-jelinek.ortensor <- function(x, ...) {
-  x |>
-    principal_stretch.ortensor(...) |>
-    jelinek.default()
-}
-
-#' @rdname ellipsoid-params
-#' @export
-flinn <- function(x, ...) UseMethod("flinn")
-
-#' @rdname ellipsoid-params
-#' @export
-flinn.default <- function(x, ...) {
-  a <- sort(x, TRUE) |> unname()
-
-  R_xy <- a[1] / a[2]
-  R_yz <- a[2] / a[3]
-
-  k <- (R_xy - 1) / (R_yz - 1)
-
-  d <- sqrt((R_xy - 1)^2 + (R_yz - 1)^2)
-
-  list(k = k, d = d)
-}
-
-#' @rdname ellipsoid-params
-#' @export
-flinn.ortensor <- function(x, ...) {
-  x |>
-    principal_stretch(...) |>
-    flinn()
-}
-
-#' @rdname ellipsoid-params
-#' @export
-flinn.ellipsoid <- function(x, ...) {
-  x |>
-    principal_stretch() |>
-    flinn()
-}
-
-#' @rdname ellipsoid-params
-#' @export
-size_invariant <- function(x, ...) UseMethod("size_invariant")
-
-#' @rdname ellipsoid-params
-#' @export
-size_invariant.default <- function(x, ...) {
-  logs <- log(x) |> unname()
-  sum(logs)
-}
-
-#' @rdname ellipsoid-params
-#' @export
-size_invariant.ortensor <- function(x, ...) {
-  x |>
-    principal_stretch(...) |>
-    size_invariant()
-}
-
-#' @rdname ellipsoid-params
-#' @export
-size_invariant.ellipsoid <- function(x, ...) {
-  x |>
-    principal_stretch() |>
-    size_invariant()
-}
-
-#' @rdname ellipsoid-params
-#' @export
-strain_invariant <- function(x, ...) UseMethod("strain_invariant")
-
-#' @rdname ellipsoid-params
-#' @export
-strain_invariant.default <- function(x, ...) {
-  logs <- log(x) |> unname()
-  logs[[1]] * logs[[2]] + logs[[2]] * logs[[3]] + logs[[3]] * logs[[1]]
-}
-
-#' @rdname ellipsoid-params
-#' @export
-strain_invariant.ortensor <- function(x, ...) {
-  x |>
-    principal_stretch(...) |>
-    strain_invariant()
-}
-
-#' @rdname ellipsoid-params
-#' @export
-strain_invariant.ellipsoid <- function(x, ...) {
-  x |>
-    principal_stretch() |>
-    strain_invariant()
-}
-
-#' @rdname ellipsoid-params
-#' @export
-shape_invariant <- function(x, ...) UseMethod("shape_invariant")
-
-#' @rdname ellipsoid-params
-#' @export
-shape_invariant.default <- function(x, ...) {
-  logs <- log(x) |> unname()
-  logs[[1]] * logs[[2]] * logs[[3]]
-}
-
-#' @rdname ellipsoid-params
-#' @export
-shape_invariant.ortensor <- function(x, ...) {
-  x |>
-    principal_stretch(...) |>
-    shape_invariant()
-}
-
-#' @rdname ellipsoid-params
-#' @export
-shape_invariant.ellipsoid <- function(x, ...) {
-  x |>
-    principal_stretch() |>
-    shape_invariant()
-}
-
-#' @rdname ellipsoid-params
-#' @export
-kind <- function(x, ...) UseMethod("kind")
-
-#' @rdname ellipsoid-params
-#' @export
-kind.default <- function(x, ...) {
-  e <- log(x) |> unname()
-
-  e12 <- e[1] - e[2]
-  e13 <- e[1] - e[3]
-  e23 <- e[2] - e[3]
-
-  goct <- 2 * sqrt(e12^2 + e23^2 + e13^2) / 3 # natural octahedral unit shear (Nadai, 1963)
-  eoct <- sqrt(3) * goct / 2 # natural octahedral unit strain (Nadai, 1963)
-
-  lode <- lode(x)
-
-  .get_kind(eoct, lode)
-}
-
-#' @rdname ellipsoid-params
-#' @export
-kind.ortensor <- function(x, ...) {
-  x |>
-    principal_stretch(...) |>
-    kind()
-}
-
-#' @rdname ellipsoid-params
-#' @export
-kind.ellipsoid <- function(x, ...) {
-  x |>
-    principal_stretch() |>
-    kind()
+kind <- function(x, ...) {
+  s <- .semi_axes(x, ...)
+  nu <- lode(s)
+  if (is.na(nu)) return(NA_character_)
+  if (.near(nadai(s), 0)) return("O")
+  
+  if (nu < -0.75) {
+    "L"
+  } else if (nu < -0.15) {
+    "LLS"
+  } else if (nu <= 0.15) {
+    "LS"
+  } else if (nu <= 0.75) {
+    "SSL"
+  } else {
+    "S"
+  }
 }

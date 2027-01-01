@@ -4,24 +4,29 @@
 \alias{center}
 \title{Centering Vectors}
 \usage{
-center(x, max_vertical = FALSE)
+center(x, max_vertical = TRUE)
 }
 \arguments{
-\item{x}{object of class \code{"Vec3"}, \code{"Line"}, \code{"Ray"}, \code{"Plane"}, \code{"Pair"}, or \code{"Fault"},
-where the rows are the observations and the columns are the coordinates.}
+\item{x}{object of class \code{"Vec3"}, \code{"Line"}, \code{"Ray"}, \code{"Plane"}, \code{"Pair"}, or
+\code{"Fault"}.}
 
-\item{max_vertical}{Whether the maximum of the von Mises-Fisher distribution
-is already vertical or not.}
+\item{max_vertical}{logical. If \code{TRUE} (the default), the eigenvector with the
+largest eigenvalue (E1) becomes vertical, E2 east-west, and E3 north-south. If
+\code{FALSE}, E1 becomes north-south, E2 east-west, and E3 vertical.}
 }
 \value{
-Object of class of \code{x}
+Object of the same class as \code{x}
 }
 \description{
-Rotate vector object to position that ortensor eigenvectors are parallel to
-axes of coordinate system: E3||X (north-south), E2||X(east-west),
-E1||X(vertical).
-Useful when one wants to inspect the distribution of vectors, especially when vectors plot
-near the perimeter of the stereonet.
+Rotates the data so that the eigenvectors of their orientation tensor are
+parallel to the axes of the coordinate system. This helps to inspect the
+distribution of data that plot near the perimeter of the stereonet.
+}
+\details{
+The result is a pure rotation (never a mirror image) of \code{x}. For planes, the
+eigenvectors are those of the poles. For \code{"Vec3"} and \code{"Ray"} objects, E1 points
+to the side of the resultant vector, and thus down if \code{max_vertical = TRUE}. The
+sign of E2 is arbitrary.
 }
 \examples{
 set.seed(1)

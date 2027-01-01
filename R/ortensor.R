@@ -1,15 +1,17 @@
 #' Orientation Tensor
 #'
 #' 3D orientation tensor, which characterize data distribution using
-#' eigenvalue method. See (Watson 1966, Scheidegger 1965).
+#' eigenvalue method. See (Watson 1966, Scheidegger 1964).
 #'
 #' @inheritParams geodesic_mean
-#' @param norm logical. Whether the tensor should be normalized or not.
-#' @param w numeric. weightings
+#' @param norm logical. Whether the tensor is divided by the sum of the weights
+#' (the default), so that its eigenvalues add up to 1.
+#' @param w numeric. Optional non-negative weights, one for each observation.
 #' @param shift logical. Only for `"Pair"` objects: Tensor is by default shifted towards positive
 #' eigenvalues, so it could be used as Scheidegger orientation tensor for
 #' plotting. When original Lisle tensor is needed, set shift to `FALSE`.
-#' @param object 3x3 matrix
+#' @param object square matrix
+#' @param ... arguments passed to methods
 #'
 #' @returns
 #' `ortensor()` returns an object of class `"ortensor"`
@@ -21,7 +23,13 @@
 #' @details Let \eqn{(x_1, y_1, z_1), \ldots, (x_n, y_n, z_n)} be a collection of 
 #' unit vectors or axes, and define the *orientation matrix*
 #' \deqn{\mathbf{T} = \frac{1}{n} \sum_{i=1}^{n} (x_i, y_i, z_i)^\mathsf{T} (x_i, y_i, z_i)}
-#' 
+#' With weights \eqn{w_i}, each summand is multiplied by \eqn{w_i}, and \eqn{n} is
+#' \eqn{\sum w_i}. Observations with missing coordinates or weights are ignored.
+#'
+#' For `"Pair"` and `"Fault"` objects, the tensor is the difference between the
+#' orientation tensors of the lines and of the poles (Lisle 1989). Its eigenvalues
+#' range from -1 to 1. The shifted tensor \eqn{(\mathbf{T} + \mathbf{E}) / 3} has
+#' non-negative eigenvalues that add up to 1.
 #'
 #' @name ortensor
 #' @family ortensor
@@ -57,101 +65,67 @@ is.ortensor <- function(object) inherits(object, "ortensor")
 
 #' @rdname ortensor
 #' @export
-as.ortensor <- function(object) {
-  stopifnot(is.matrix(object))
-  structure(
-    object,
-    class = append(class(object), "ortensor") # ,
-    # dimnames = list(rownames(object), colnames(object))
-  )
+as.ortensor <- function(object) .as_tensor(object, "ortensor")
+
+# Square matrix with one tensor class. Replaces the class of another tensor, so
+# that methods of that class are not called for the result.
+.as_tensor <- function(x, class) {
+  stopifnot(is.matrix(x), nrow(x) == ncol(x))
+  x <- unclass(x)
+  structure(x, class = c(class(x), class))
 }
 
 #' @exportS3Method base::print
 print.ortensor <- function(x, ...) {
-  n <- nrow(x)
   cat("Orientation tensor\n")
-  print(unclass(x)[seq_len(n), ]) # avoids printing all the attributes of x
-
-  return(invisible(x))
+  print(unclass(x), ...)
+  invisible(x)
 }
 
-
-#' @rdname ortensor
-#' @export
-ortensor <- function(x, norm, w, shift) UseMethod("ortensor")
-
-#' @export
-#' @importFrom stats complete.cases
-ortensor.default <- function(x, norm = TRUE, w = NULL, shift = NULL) {
-  # remove NA values
-  noNA <- which(complete.cases(x))
-  noNA
-  x[noNA, , drop = FALSE]
+# Matrix of the complete observations, and their weights
+.complete_obs <- function(x, w = NULL) {
+  x <- as.matrix(unclass(x))
+  w <- if (is.null(w)) rep(1, nrow(x)) else as.numeric(w)
+  if (length(w) != nrow(x)) stop("`w` must have one element for each observation", call. = FALSE)
+  if (any(w < 0, na.rm = TRUE)) stop("`w` must not be negative", call. = FALSE)
   
-  w <- if (is.null(w)) {
-    rep(1, times = nrow(x))
-  } else {
-    as.numeric(w[noNA])
-  }
+  ok <- stats::complete.cases(x, w)
+  if (sum(w[ok]) == 0) stop("no complete observations with a positive weight", call. = FALSE)
+  list(x = x[ok, , drop = FALSE], w = w[ok])
+}
 
-  if (norm) {
-    n <- sum(w)
-  } else {
-    n <- 1
-  }
-  #xw <- w * x
-  #or <- (1 / n) * (t(xw) %*% xw)
-  or <- crossprod(x, w * x) / n
-  
-  rownames(or) <- colnames(or) <- NULL
-  as.ortensor(or)
+# Unit vectors of the complete observations, and their weights
+.complete_units <- function(x, w = NULL) {
+  x <- unclass(Vec3(x))
+  .complete_obs(x / sqrt(rowSums(x^2)), w)
 }
 
 #' @rdname ortensor
 #' @export
-ortensor.Vec3 <- function(x, norm = TRUE, w = NULL, shift = NULL) {
-  x <- unclass(x)
-  x <- x / sqrt(rowSums(x^2)) # unit vectors
-  ortensor.default(x, norm, w)
+ortensor <- function(x, ...) UseMethod("ortensor")
+
+#' @rdname ortensor
+#' @export
+ortensor.default <- function(x, norm = TRUE, w = NULL, ...) {
+  obs <- .complete_obs(x, w)
+  n <- if (norm) sum(obs$w) else 1
+  ot <- crossprod(obs$x, obs$w * obs$x) / n
+  as.ortensor(unname(ot))
 }
 
 #' @rdname ortensor
 #' @export
-ortensor.Line <- function(x, norm = TRUE, w = NULL, shift = NULL) {
-  Vec3(x) |>
-    ortensor.Vec3(norm, w)
+ortensor.spherical <- function(x, norm = TRUE, w = NULL, ...) {
+  obs <- .complete_units(x, w)
+  ortensor.default(obs$x, norm, obs$w)
 }
 
 #' @rdname ortensor
 #' @export
-ortensor.Ray <- function(x, norm = TRUE, w = NULL, shift = NULL) {
-  Vec3(x) |>
-    ortensor.Vec3(norm, w)
-}
-
-#' @rdname ortensor
-#' @export
-ortensor.Plane <- function(x, norm = TRUE, w = NULL, shift = NULL) {
-  Vec3(x) |>
-    ortensor.Vec3(norm, w)
-}
-
-#' @rdname ortensor
-#' @export
-# ortensor.Pair <- function(x, norm = TRUE, w = NULL, shift = FALSE) {
-#   otl <- ortensor(Line(x), norm, w)
-#   otp <- ortensor(Plane(x), norm, w)
-#   ot <- otl - otp
-#   if (shift) {
-#     ot <- (ot + diag(3)) / 3
-#   }
-#   as.ortensor(ot)
-# }
-ortensor.Pair <- function(x, norm = TRUE, w = NULL, shift = TRUE) {
-  if (is.null(w)) w <- rep(1, nrow(x))
-  ok <- stats::complete.cases(unclass(x), w)
-  x <- x[ok, ]
-  w <- as.numeric(w[ok])
+ortensor.Pair <- function(x, norm = TRUE, w = NULL, shift = TRUE, ...) {
+  obs <- .complete_obs(x, w) # the same observations for lines and planes
+  x <- as.Pair(obs$x[, 1:4, drop = FALSE])
+  w <- obs$w
   
   ot <- unclass(ortensor(Line(x), norm, w)) - unclass(ortensor(Plane(x), norm, w))
   if (shift) {
@@ -161,59 +135,56 @@ ortensor.Pair <- function(x, norm = TRUE, w = NULL, shift = TRUE) {
   as.ortensor(ot)
 }
 
-
 #' Inertia Tensor
 #'
+#' @param x object of class `"Vec3"`, `"Line"`, `"Ray"`, or `"Plane"`, or a matrix
+#' with one observation in each row (not normalized to unit length).
 #' @inheritParams ortensor
 #'
 #' @return 3 x 3 matrix
 #' 
 #' @details \deqn{\mathbf{I} = n\mathbf{E} - \sum_{i=1}^{n} (x_i, y_i, z_i)^\mathsf{T} (x_i, y_i, z_i)}
-#' with \eqn{(x_i, y_i, z_i)} as a row vector.
+#' with the unit vector \eqn{(x_i, y_i, z_i)} as a row vector. With weights,
+#' \eqn{n} is the sum of the weights. \eqn{\mathbf{I}/n = \mathbf{E} - \mathbf{T}},
+#' where \eqn{\mathbf{T}} is the normalized orientation tensor (Bachmann et al.
+#' 2010, Eq. 13). Hence, both tensors have the same eigenvectors.
 #' 
 #' @name inertia
-#' @method inertia_tensor spherical
 #' @seealso [ortensor()]
 #' 
-#' @references Fisher, N. I., Lewis, T., & Embleton, B. J. J. (1987). 
+#' @references
+#' Bachmann, F., Hielscher, R., Jupp, P. E., Pantleon, W., Schaeben, H., &
+#' Wegert, E. (2010). Inferential statistics of electron backscatter diffraction
+#' data from within individual crystalline grains. Journal of Applied
+#' Crystallography, 43(6), 1338–1355. \doi{10.1107/S002188981003027X}
+#'
+#' Fisher, N. I., Lewis, T., & Embleton, B. J. J. (1987). 
 #' Statistical Analysis of Spherical Data. Cambridge: Cambridge University Press.
 #'
 #' @examples
 #' set.seed(20250411)
 #' x <- rfb(100, mu = Line(120, 50), k = 1, A = diag(c(10, 0, 0)))
 #' inertia_tensor(x)
-
-#' @rdname inertia
-#' @export
-inertia_tensor.spherical <- function(x, w = NULL) {
-  Vec3(x) |>
-    unclass() |>
-    inertia_tensor.default(w)
-}
+NULL
 
 #' @rdname inertia
 #' @export
 inertia_tensor <- function(x, w = NULL) UseMethod("inertia_tensor")
 
+#' @rdname inertia
 #' @export
-#' @importFrom stats complete.cases
 inertia_tensor.default <- function(x, w = NULL) {
-  # remove NA values
-  noNA <- stats::complete.cases(x)
-  x[noNA, , drop = FALSE]
-  
-  w <- if (is.null(w)) {
-    rep(1, times = nrow(x))
-  } else {
-    as.numeric(w[noNA])
-  }
+  obs <- .complete_obs(x, w)
+  scatter <- crossprod(obs$x, obs$w * obs$x)
+  unname(sum(obs$w) * diag(ncol(obs$x)) - scatter)
+}
 
-  n <- sum(w)
-  # inertia <- n - (t(x) %*% x)
-  inertia <- n * diag(ncol(x)) - crossprod(x, w * x)
-
-  rownames(inertia) <- colnames(inertia) <- NULL
-  inertia
+#' @rdname inertia
+#' @export
+inertia_tensor.spherical <- function(x, w = NULL) {
+  if (is.Pair(x)) stop("not defined for pairs and faults: use `Line(x)` or `Plane(x)`", call. = FALSE)
+  obs <- .complete_units(x, w)
+  inertia_tensor.default(obs$x, obs$w)
 }
 
 #' Eigenvalues and Eigenvectors of a Set of Vectors or Axes
@@ -230,7 +201,10 @@ inertia_tensor.default <- function(x, w = NULL) {
 #' @returns list containing
 #' \describe{
 #' \item{`values`}{Eigenvalues}
-#' \item{`vectors`}{Eigenvectors in coordinate system of `x`}
+#' \item{`vectors`}{Eigenvectors, one in each row: a `"Vec3"` object if `x` is
+#' `"Vec3"`, a matrix if `x` is an `"ortensor"`, and a `"Line"` object otherwise
+#' (for planes, these are the axes of the poles). The sign of an eigenvector is
+#' arbitrary.}
 #' }
 #' @name ot_eigen
 #'
@@ -249,40 +223,27 @@ inertia_tensor.default <- function(x, w = NULL) {
 #' text(x_eigen$vectors, col = c(1, 2, 3), labels = c("E1", "E2", "E3"), pos = 4)
 NULL
 
-
-#' @name ot_eigen
+#' @rdname ot_eigen
 #' @export
 ot_eigen <- function(x, scaled = FALSE, ...) UseMethod("ot_eigen")
 
-#' @name ot_eigen
+#' @rdname ot_eigen
 #' @export
 ot_eigen.spherical <- function(x, scaled = FALSE, ...) {
-  xeig <- ortensor(x, ...) |>
-    ot_eigen.ortensor(scaled = scaled)
-
-  xeig$vectors <- Vec3(xeig$vectors)
-
-  if (!is.Vec3(x)) {
-    xeig$vectors <- Line(xeig$vectors)
-  }
-
-  xeig
+  res <- ot_eigen.ortensor(ortensor(x, ...), scaled = scaled)
+  res$vectors <- Vec3(res$vectors)
+  if (!is.Vec3(x)) res$vectors <- Line(res$vectors)
+  res
 }
 
-#' @name ot_eigen
+#' @rdname ot_eigen
 #' @export
 ot_eigen.ortensor <- function(x, scaled = FALSE, ...) {
-  x_eigen <- eigen(x, symmetric = TRUE)
-  x_eigen$vectors <- t(x_eigen$vectors)
-
-  if (scaled) {
-    # x_eigen$vectors[, 1] * x_eigen$values[1]
-    # x_eigen$vectors[, 2] * x_eigen$values[2]
-    # x_eigen$vectors[, 3] * x_eigen$values[3]
-    x_eigen$vectors <- x_eigen$vectors * x_eigen$values
-  }
-  colnames(x_eigen$vectors) <- c("x", "y", "z")
-  x_eigen
+  res <- eigen(unclass(x), symmetric = TRUE)
+  res$vectors <- t(res$vectors) # one eigenvector in each row
+  if (scaled) res$vectors <- res$vectors * res$values
+  if (ncol(x) == 3L) colnames(res$vectors) <- c("x", "y", "z")
+  res
 }
 
 
@@ -290,8 +251,8 @@ ot_eigen.ortensor <- function(x, scaled = FALSE, ...) {
 #'
 #' The mean based on the largest eigenvalue of the orientation tensor.
 #'
-#' @param x object of class `"Vec3"`, `"Line"`, `"Ray"`, `"Plane"`, `"Pair"`, or
-#' `"Fault"`
+#' @param x object of class `"Vec3"`, `"Line"`, `"Ray"`, `"Plane"`, `"Pair"`,
+#' `"Fault"`, or `"ortensor"`
 #' @param w numeric. Optional weights, one for each observation.
 #' @param group Symmetry group of `x`, as in [geodesic_mean_pair()]. By default,
 #' `"line_in_plane"` for `"Pair"` and `"ray_in_plane"` for `"Fault"` objects.
@@ -300,7 +261,8 @@ ot_eigen.ortensor <- function(x, scaled = FALSE, ...) {
 #'
 #' @details
 #' **Lines and planes:** the eigenvector with the largest eigenvalue of the
-#' 3 x 3 orientation tensor, also called *principal axis*.
+#' 3 x 3 orientation tensor, also called *principal axis*. For planes, this is
+#' the mean pole, returned as a plane.
 #'
 #' **Vectors and rays:** the same axis, pointing to the side of the resultant
 #' vector. (The sign of an eigenvector is arbitrary.)
@@ -318,9 +280,8 @@ ot_eigen.ortensor <- function(x, scaled = FALSE, ...) {
 #' slip, instead of the slip vector (Davis and Titus, 2017, Section 2.3). Thus,
 #' steep faults that dip in opposite directions are averaged correctly.
 #'
-#' @returns `"Vec3"`, `"Ray"`, `"Pair"`, and `"Fault"` objects give an object of
-#' the same class. `"Line"` and `"Plane"` objects give a `"Line"` (for planes,
-#' the mean pole).
+#' @returns object of the same class as `x`. If `x` is an `"ortensor"`, a vector with
+#' the Cartesian coordinates.
 #'
 #' @seealso [ot_eigen()] for eigenvalues of orientation tensor,
 #'  [sph_mean()] for arithmetic mean, [geodesic_mean()] for geodesic mean.
@@ -348,39 +309,19 @@ projected_mean <- function(x, ...) UseMethod("projected_mean")
 
 #' @rdname projected_mean
 #' @export
-projected_mean.default <- function(x, ...) {
-  ot_eigen(x, ...)$vectors[1, ]
-}
+projected_mean.default <- function(x, ...) ot_eigen(x, ...)$vectors[1, ]
 
 #' @rdname projected_mean
 #' @export
-projected_mean.Vec3 <- function(x, w = NULL, ...) {
-  X <- unclass(x)
-  X <- X / sqrt(rowSums(X^2))
-  if (is.null(w)) w <- rep(1, nrow(X))
-
-  axis <- ot_eigen(as.Vec3(X), w = w, ...)$vectors[1, ]
-  resultant <- colSums(w * X, na.rm = TRUE)
-
-  if (sum(unclass(axis) * resultant) < 0) as.Vec3(-unclass(axis)) else axis
-}
-
-#' @rdname projected_mean
-#' @export
-projected_mean.Ray <- function(x, w = NULL, ...) {
-  Ray(projected_mean.Vec3(Vec3(x), w = w, ...))
-}
-
-#' @rdname projected_mean
-#' @export
-projected_mean.Line <- function(x, w = NULL, ...) {
-  Line(projected_mean.Vec3(Vec3(x), w = w, ...))
-}
-
-#' @rdname projected_mean
-#' @export
-projected_mean.Plane <- function(x, w = NULL, ...) {
-  Plane(projected_mean.Vec3(Vec3(x), w = w, ...))
+projected_mean.spherical <- function(x, w = NULL, ...) {
+  axis <- ot_eigen(Vec3(x), w = w, ...)$vectors[1, ]
+  
+  if (is.Vec3(x) || is.Ray(x)) { # directed: same side as the resultant
+    obs <- .complete_units(x, w)
+    resultant <- colSums(obs$w * obs$x)
+    if (sum(unclass(axis) * resultant) < 0) axis <- as.Vec3(-unclass(axis))
+  }
+  Spherical(axis, class(x)[1])
 }
 
 #' @rdname projected_mean
@@ -388,30 +329,14 @@ projected_mean.Plane <- function(x, w = NULL, ...) {
 projected_mean.Pair <- function(x, w = NULL, group = NULL, ...) {
   fault <- is.Fault(x)
   if (is.null(group)) group <- if (fault) "ray_in_plane" else "line_in_plane"
-  if (is.null(w)) w <- rep(1, nrow(x))
-  stopifnot(length(w) == nrow(x), all(w >= 0, na.rm = TRUE))
-
-  ok <- stats::complete.cases(unclass(x), w)
-  if (!any(ok)) stop("`x` has no complete observations")
-
-  # rows: pole, line, pole x line
-  rs <- pair2rot(x[ok, ])
-  # rows: pole p, vorticity h x p, slip h
-  if (fault) rs <- lapply(rs, function(r) rbind(r[1, ], -r[3, ], r[2, ]))
-
-  m <- .rot_projected_mean(rs, w[ok], symmetry_group(group))
-  if (!fault) {
-    return(Pair(Plane(as.Vec3(m[1, ])), Line(as.Vec3(m[2, ]))))
-  }
-
-  # The slip is that of the hanging wall only if the pole points downward.
-  # Negating both leaves the vorticity unchanged.
-  if (m[1, 3] < 0) m[c(1, 3), ] <- -m[c(1, 3), ]
-  slip <- m[3, ]
-  sense <- if (slip[3] < -1e-12) -1 else 1 # never 0, also for horizontal slip
-  slip <- sense * slip
-  slip[3] <- max(slip[3], 0) # rounding error of a horizontal slip
-  Fault(Plane(as.Vec3(m[1, ])), Line(as.Vec3(slip)), sense = sense)
+  
+  obs <- .complete_obs(x, w)
+  x <- if (fault) as.Fault(obs$x) else as.Pair(obs$x)
+  
+  # `pair2rot()` already uses the vorticity of faults, and `rot2pair()` expects it
+  .rot_projected_mean(pair2rot(x), obs$w, symmetry_group(group)) |>
+    as.Rotation() |>
+    rot2pair(fault = fault)
 }
 
 # Projected arithmetic mean of a list of rotation matrices `rs` with weights `w`,
@@ -425,19 +350,19 @@ projected_mean.Pair <- function(x, w = NULL, group = NULL, ...) {
   used <- which(w > 0)
   if (length(used) == 0L) stop("all weights are zero")
   seeds <- used[unique(round(seq(1, length(used), length.out = min(length(used), max_seeds))))]
-
+  
   best <- list(value = -Inf, q = NULL)
   for (s in seeds) {
     q <- copies[[1]][s, ]
     choice <- integer(n)
-
+    
     for (k in seq_len(max_iter)) {
       # equivalent rotation closest to the current mean; q and -q are the same
       score <- vapply(copies, function(Q) abs(drop(Q %*% q)), numeric(n))
       new_choice <- max.col(matrix(score, nrow = n), ties.method = "first")
       if (identical(new_choice, choice)) break
       choice <- new_choice
-
+      
       Q <- matrix(0, n, 4)
       for (j in seq_along(copies)) {
         i <- choice == j
@@ -477,38 +402,47 @@ projected_mean.Pair <- function(x, w = NULL, group = NULL, ...) {
 }
 
 
-
-#' Principal Stretches, Strain and Shape Parameters based on the Orientation Tensor.
+#' Principal Stretches, Strain and Shape Parameters based on the Orientation Tensor
 #'
-#' @param x object of class `"ortensor"`, `"ellipsoid"`, or
+#' @param x object of class `"ortensor"`, `"ellipsoid"`, `"defgrad"`, or
 #'  `"Vec3"`, `"Line"`, `"Ray"`, `"Plane"`, `"Pair"`, or `"Fault"` where the rows are the
 #'  observations and the columns are the coordinates.
 #' @param ... optional parameters passed to [ortensor()]
 #'
 #' @name strain_shape
 #'
-#' @details \describe{
-#' \item{`stretch_ratios`}{Sqrt of eigenvalue ratios}
-#' \item{`strain_ratios`}{Log of stretch ratios}
-#' \item{`Flinn`}{Flinn strain intensity}
-#' \item{`Ramsay`}{strain symmetry (Ramsay, 1983)}
-#' \item{`Woodcock`}{Woodcock shape}
-#' \item{`Waterson_intensity`}{strain intensity (Watterson, 1968)}
-# #' \item{`Vollmer`}{Point, Girdle, Random, Cylindricity (B), and Uniform Distance (D) Indices (Vollmer 1990; 2020). `D` is a measure of the "distance" from uniformity, and is linear from R to P, and R to G. End members are: uniform D = 0, girdle D = 0.5, cluster D = 1. The 99% level for a test against uniformity for a sample size of 300 is D = 0.1.}
-#' \item{`Lisle_intensity`}{Intensity index (Lisle, 1985)}
+#' @details
+#' The principal stretches are the square roots of the eigenvalues of the tensor.
+#' For a deformation gradient (`"defgrad"`), they are those of its strain ellipsoid.
+#' Pairs and faults need the shifted tensor (the default, see [ortensor()]).
+#'
+#' `shape_params()` returns a list with:
+#' \describe{
+#' \item{`stretch_ratios`}{ratios of the principal stretches}
+#' \item{`strain_ratios`}{natural logarithms of the stretch ratios}
+#' \item{`Flinn`}{strain symmetry `k` and intensity `d`, see [flinn()]}
+#' \item{`Ramsay`}{strain intensity and symmetry (Ramsay, 1983)}
+#' \item{`Woodcock`}{Strength \eqn{\ln(S_1/S_3)} and shape
+#' \eqn{\ln(S_1/S_2)/\ln(S_2/S_3)} (Woodcock, 1977). \eqn{S_i} are the eigenvalues of
+#' the orientation tensor, as in [vollmer()] and [woodcock_plot()], but the
+#' principal stretches of an `"ellipsoid"`}
+#' \item{`Watterson_intensity`}{strain intensity (Watterson, 1968)}
+#' \item{`Lisle_intensity`}{Intensity index (Lisle, 1985), from 0 to 5, calculated
+#' from the eigenvalues divided by their sum}
 #' \item{`Nadai`}{natural octahedral unit strain and shear (Nadai, 1963)}
-#' \item{`lode`}{Lode parameter (Lode, 1926)}
-#' \item{`kind`}{Descriptive type of ellipsoid: `"O"` - isotrope, `"L"` - L-tectonite, `"LLS"` - oblate L-tectonite, `"S"` - S-tectonite, `"SSL"` - prolate S-tectonite}
-#' \item{`MAD`}{maximum angular deviation (Kirschvink, 1980)}
+#' \item{`Lode`}{Lode parameter (Lode, 1926)}
+#' \item{`kind`}{Descriptive type of ellipsoid: `"O"` - isotropic, `"L"` - L-tectonite (Lode parameter below -0.75), `"LLS"` - L > S tectonite (below -0.15), `"LS"` - LS-tectonite, `"SSL"` - S > L tectonite (above 0.15), `"S"` - S-tectonite (above 0.75)}
+#' \item{`MAD`}{maximum angular deviation in degrees (Kirschvink, 1980), of the
+#' line for clusters, and of the plane for girdles}
 #' \item{`Jelinek`}{Jelinek (1981)'s \eqn{P_j} fabric intensity parameter}
-# #' \item{`US`}{Uniformity statistic of Mardia (1972)}
 #' }
 #'
 #' @family ortensor
 #' @seealso [vollmer()] for Vollmer 1990 shape parameters of the orientation tensor.
 #' [ellipsoid()] class
 #'
-#' @returns list
+#' @returns `principal_stretch()` and `principal_strain()` return a numeric vector
+#' in decreasing order, `shape_params()` a list.
 #'
 #' @references
 #' Flinn, Derek.(1963): "On the statistical analysis of fabric diagrams." Geological Journal 3.2: 247-253.
@@ -549,6 +483,21 @@ projected_mean.Pair <- function(x, w = NULL, group = NULL, ...) {
 #' shape_params(x)
 NULL
 
+# Eigenvalues of a tensor in decreasing order. Rounding errors of zero (perfect
+# girdles and point maxima) are set to zero.
+.tensor_values <- function(x) {
+  x <- unname(unclass(x))
+  if (!isSymmetric(x)) {
+    stop("tensor is not symmetric. Use `as.defgrad()` for a deformation gradient", call. = FALSE)
+  }
+  values <- eigen(x, symmetric = TRUE, only.values = TRUE)$values
+  values[abs(values) < 1e-14 * max(abs(values))] <- 0
+  if (any(values < 0)) {
+    stop("tensor has negative eigenvalues. Use `shift = TRUE` for pairs and faults", call. = FALSE)
+  }
+  values
+}
+
 #' @rdname strain_shape
 #' @export
 principal_stretch <- function(x, ...) UseMethod("principal_stretch")
@@ -556,68 +505,25 @@ principal_stretch <- function(x, ...) UseMethod("principal_stretch")
 #' @rdname strain_shape
 #' @export
 principal_stretch.default <- function(x, ...) {
-  x_eigen <- eigen(x, only.values = TRUE)$values
-  s <- sqrt(x_eigen)
-  names(s) <- c("S1", "S2", "S3")
-  return(s)
+  stats::setNames(sqrt(.tensor_values(x)), c("S1", "S2", "S3"))
 }
 
 #' @rdname strain_shape
 #' @export
-principal_stretch.Vec3 <- function(x, ...) {
-  x_eigen <- ot_eigen(x, ...)
-  s <- sqrt(x_eigen$values)
-  names(s) <- c("S1", "S2", "S3")
-  return(s)
+principal_stretch.spherical <- function(x, ...) {
+  principal_stretch.default(ortensor(x, ...))
 }
 
 #' @rdname strain_shape
 #' @export
-principal_stretch.Line <- function(x, ...) {
-  Vec3(x) |> principal_stretch.Vec3(...)
+principal_stretch.defgrad <- function(x, ...) {
+  principal_stretch.default(ellipsoid(x))
 }
 
 #' @rdname strain_shape
 #' @export
-principal_stretch.Ray <- function(x, ...) {
-  Vec3(x) |> principal_stretch.Vec3(...)
-}
-
-#' @rdname strain_shape
-#' @export
-principal_stretch.Plane <- function(x, ...) {
-  Vec3(x) |> principal_stretch.Vec3(...)
-}
-
-#' @rdname strain_shape
-#' @export
-principal_stretch.ortensor <- function(x, ...) {
-  principal_stretch.default(x)
-}
-
-#' @rdname strain_shape
-#' @export
-principal_stretch.ellipsoid <- function(x, ...) {
-  principal_stretch.default(x)
-}
-
-
-#' @rdname strain_shape
-#' @export
-principal_strain <- function(x) {
-  e <- log(principal_stretch(x))
-  names(e) <- c("e1", "e2", "e3")
-  return(e)
-}
-
-.get_kind <- function(eoct, lode) {
-  kind <- rep("LS", length(eoct)) # default
-  kind[.near(eoct, 0)] <- "O"
-  kind[lode < -0.75] <- "L"
-  kind[lode > 0.75] <- "S"
-  kind[lode < -0.15 & lode >= -0.75] <- "LLS"
-  kind[lode > 0.15 & lode <= 0.75] <- "SSL"
-  kind
+principal_strain <- function(x, ...) {
+  stats::setNames(log(principal_stretch(x, ...)), c("e1", "e2", "e3"))
 }
 
 #' @rdname strain_shape
@@ -627,124 +533,73 @@ shape_params <- function(x, ...) UseMethod("shape_params")
 #' @rdname strain_shape
 #' @export
 shape_params.default <- function(x, ...) {
-  shape_params.ortensor(x, ...)
+  # Woodcock uses the eigenvalues, which are the squared stretches
+  .shape_params(x, woodcock_power = 2)
 }
 
 #' @rdname strain_shape
 #' @export
-shape_params.spherical <- function(x, ...) {
-  ortensor(x, ...) |> shape_params.ortensor()
-}
+shape_params.spherical <- function(x, ...) shape_params.default(ortensor(x, ...))
 
 #' @rdname strain_shape
 #' @export
-shape_params.ortensor <- function(x, ...) {
-  eig <- eigen(x, only.values = TRUE)$values
-  s <- principal_stretch(x) |> unname()
-  e <- principal_strain(x) |> unname()
+shape_params.ellipsoid <- function(x, ...) .shape_params(x, woodcock_power = 1)
 
-  Rxy <- s[1] / s[2]
-  Ryz <- s[2] / s[3]
-  Rxz <- s[1] / s[3]
-  stretch_ratios <- c(Rxy, Ryz, Rxz) |> setNames(c("Rxy", "Ryz", "Rxz"))
+#' @rdname strain_shape
+#' @export
+shape_params.defgrad <- function(x, ...) shape_params.ellipsoid(ellipsoid(x))
 
-  e12 <- e[1] - e[2]
-  e13 <- e[1] - e[3]
-  e23 <- e[2] - e[3]
-  strain_ratios <- c(e12, e13, e23) |> setNames(c("e12", "e13", "e23"))
-
-  shape <- K <- e12 / e23 # strain symmetry (Ramsay, 1983) / Woodcock shape
-
-  goct <- 2 * sqrt(e12^2 + e23^2 + e13^2) / 3 # natural octahedral unit shear (Nadai, 1963)
-  eoct <- sqrt(3) * goct / 2 # natural octahedral unit strain (Nadai, 1963)
-  Nadai <- c(goct = goct, eoct = eoct)
-  # es <- nadai(s)
-
-  lode <- lode(s)
-  # lode <- ifelse((e[1] - e[3]) > 0, (2 * e[2] - e[1] - e[3]) / (e[1] - e[3]), 0)
-
-  kind <- .get_kind(eoct, lode)
-
-  # Vollmer
-  # N <- nrow(x)
-  # P <- eig[1] - eig[2] #  Point index (Vollmer, 1990)
-  # G <- 2 * (eig[2] - eig[3]) #  Girdle index (Vollmer, 1990)
-  # R <- 3 * eig[3] # Random index (Vollmer, 1990)
-  # B <- P + G #  Cylindricity index (Vollmer, 1990)
-  # C <- log(eig[1] / eig[3])
-  # I <- 7.5 * sum((eig / N - 1 / 3)^2)
-
-  # us <- (15 * N / 2) * sum((eig - 1 / 3)^2) # Mardia uniformity statistic
-  # D <- sqrt(us / (5 * N)) # D of Vollmer 2020
-
-  # Vollmer <- c(P = P, G = G, R = R, B = B, C = C, I = I, D = D)
-
-  Lisle_intensity <- 7.5 * sum((eig - 1 / 3)^2)
-
-  # aMAD_l <- atand(sqrt((1 - eig$values[1]) / (eig$values[1]))) # approximate angular deviation from the major axis along E1
-  # aMAD_p <- atand(sqrt((eig$values[3]) / (1 - eig$values[3]))) # approximate deviation from the plane normal to E3
-  # aMAD <- ifelse(shape > 1, aMAD_l, aMAD_p)
-
-  MAD_l <- atand(sqrt((eig[2] + eig[3]) / (eig[1]))) # Return maximum angular deviation (MAD) of linearly distributed vectors (Kirschvink 1980)
-  MAD_p <- atand(sqrt(eig[3] / eig[2] + eig[3] / eig[1])) # maximum angular deviation (MAD) of planarly distributed vectors (Kirschvink 1980).
-  MAD <- ifelse(shape > 1, MAD_l, MAD_p) #  maximum angular deviation (MAD)
-
-
-  D <- e12^2 + e23^2 # strain intensity
-  Ramsay <- c(intensity = D, symmetry = K)
-  Woodcock <- c(strength = e13, shape = K)
-  Watterson_intensity <- Rxy + Ryz - 1
-
-  Flinn <- flinn(s)
-  pj <- jelinek(s) # Jelinek 1981
-
-  # JPF
-  # hom.dens <- projection(hom.cpo, upper.proj(hom.cpo), stereonet)
-  # # hom.kde <- if(bw != "NA"){kde2d(unlist(hom.dens[[3]][1]), unlist(hom.dens[[3]][2]), h = bw/100*2.4, lims = kde.lims)$z} else{kde2d(unlist(hom.dens[[3]][1]), unlist(hom.dens[[3]][2]), lims = kde.lims)$z}
-  # hom.kde <- kde2d(unlist(hom.dens[[1]]), unlist(hom.dens[[2]]), h = bw / 100 * 2, lims = kde.lims)$z
-  # hom.norm <- norm(hom.kde, type = "2")
-  # dens.norm <- norm(kde, type = "2")
-
-
+.shape_params <- function(x, woodcock_power) {
+  values <- .tensor_values(x)
+  values <- values / sum(values)
+  s <- sqrt(values)
+  R <- .axial_ratios(s)
+  e <- stats::setNames(log(R), c("e12", "e23", "e13"))
+  K <- e[["e12"]] / e[["e23"]]
+  eoct <- nadai(s)
+  
+  MAD <- if (isTRUE(K > 1)) {
+    sqrt((values[2] + values[3]) / values[1]) # line
+  } else {
+    sqrt(values[3] / values[2] + values[3] / values[1]) # plane
+  }
+  
   list(
-    stretch_ratios = stretch_ratios,
-    strain_ratios = strain_ratios,
-    # Vollmer = Vollmer,
-    Flinn = Flinn,
-    Ramsay = Ramsay,
-    Woodcock = Woodcock,
-    Watterson_intensity = Watterson_intensity, # strain intensity (Watterson, 1968)
-    Lisle_intensity = Lisle_intensity, # Intensity index (Lisle, 1985).
-    Nadai = Nadai,
-    Lode = lode, # Lode parameter (Lode, 1926),
-    kind = kind, # descriptive type of ellipsoid
-    # MAD_approx = as.numeric(aMAD), # approximate deviation according to shape
-    MAD = as.numeric(MAD), #  maximum angular deviation (MAD)
-    # US = us,
-    Jelinek = pj # Jelinek 1981
+    stretch_ratios = R[c("Rxy", "Ryz", "Rxz")],
+    strain_ratios = e[c("e12", "e13", "e23")],
+    Flinn = flinn(s),
+    Ramsay = c(intensity = e[["e12"]]^2 + e[["e23"]]^2, symmetry = K),
+    Woodcock = c(strength = woodcock_power * e[["e13"]], shape = K),
+    Watterson_intensity = R[["Rxy"]] + R[["Ryz"]] - 1,
+    Lisle_intensity = 7.5 * sum((values - 1 / 3)^2),
+    Nadai = c(goct = 2 * eoct / sqrt(3), eoct = eoct),
+    Lode = lode(s),
+    kind = kind(s),
+    MAD = rad2deg(atan(MAD)),
+    Jelinek = jelinek(s)
   )
-}
-
-#' @rdname strain_shape
-#' @export
-shape_params.ellipsoid <- function(x, ...) {
-  as.ortensor(x) |> shape_params()
 }
 
 
 #' Centering Vectors
 #'
-#' Rotate vector object to position that ortensor eigenvectors are parallel to
-#' axes of coordinate system: E3||X (north-south), E2||X(east-west),
-#' E1||X(vertical).
-#' Useful when one wants to inspect the distribution of vectors, especially when vectors plot
-#' near the perimeter of the stereonet.
+#' Rotates the data so that the eigenvectors of their orientation tensor are
+#' parallel to the axes of the coordinate system. This helps to inspect the
+#' distribution of data that plot near the perimeter of the stereonet.
 #'
-#' @inheritParams ortensor
-#' @param max_vertical Whether the maximum of the von Mises-Fisher distribution
-#' is already vertical or not.
+#' @param x object of class `"Vec3"`, `"Line"`, `"Ray"`, `"Plane"`, `"Pair"`, or
+#' `"Fault"`.
+#' @param max_vertical logical. If `TRUE` (the default), the eigenvector with the
+#' largest eigenvalue (E1) becomes vertical, E2 east-west, and E3 north-south. If
+#' `FALSE`, E1 becomes north-south, E2 east-west, and E3 vertical.
 #'
-#' @returns Object of class of `x`
+#' @returns Object of the same class as `x`
+#'
+#' @details
+#' The result is a pure rotation (never a mirror image) of `x`. For planes, the
+#' eigenvectors are those of the poles. For `"Vec3"` and `"Ray"` objects, E1 points
+#' to the side of the resultant vector, and thus down if `max_vertical = TRUE`. The
+#' sign of E2 is arbitrary.
 #'
 #' @export
 #'
@@ -760,23 +615,22 @@ shape_params.ellipsoid <- function(x, ...) {
 #' plot(x, col = "grey", grid.params = list(center = Line(0, 90)))
 #' points(x_centered, col = "#B63679", pch = 16)
 #' legend("topright", legend = c("original", "centered"), col = c("grey", "#B63679"), pch = 16)
-center <- function(x, max_vertical = FALSE) {
-  x_cart <- Vec3(x)
-  x_eigen <- ot_eigen(x_cart)
-
-  # x_trans <- t(apply(x_cart, 1, vtransform, A = x_eigen$vectors, norm = TRUE)) |>
-  #   Vec3()
-  x_trans <- sapply(seq_len(nrow(x_cart)), function(i) {
-    vtransform(x_cart[i, ], A = x_eigen$vectors, norm = TRUE)
-  }) |>
-    t() |>
-    Vec3()
-
-  if (!max_vertical) x_trans <- rotate(x_trans, Vec3(0, -1, 0), pi / 2)
-  if (is.Line(x)) {
-    x_trans <- Line(x_trans)
-  } else if (is.Plane(x)) {
-    x_trans <- Plane(x_trans)
+center <- function(x, max_vertical = TRUE) {
+  stopifnot(is.spherical(x))
+  vectors <- ot_eigen.ortensor(ortensor(x))$vectors
+  e1 <- vectors[1, ]
+  if (is.Vec3(x) || is.Ray(x)) e1 <- unclass(projected_mean(Vec3(x)))[1, ]
+  e2 <- vectors[2, ]
+  
+  # rows: the vectors that become x (north), y (east), and z (down), right-handed
+  r <- if (max_vertical) {
+    rbind(vcross(e2, e1), e2, e1)
+  } else {
+    rbind(e1, e2, vcross(e1, e2))
   }
-  x_trans
+  
+  q <- .rot_to_quat(r)
+  s <- sqrt(sum(q[2:4]^2)) # sine of half the rotation angle
+  if (s < 1e-12) return(x)
+  rotate(x, as.Vec3(q[2:4]), 2 * atan2(s, q[1]))
 }

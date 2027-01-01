@@ -4,37 +4,25 @@
 \alias{strain_shape}
 \alias{principal_stretch}
 \alias{principal_stretch.default}
-\alias{principal_stretch.Vec3}
-\alias{principal_stretch.Line}
-\alias{principal_stretch.Ray}
-\alias{principal_stretch.Plane}
-\alias{principal_stretch.ortensor}
-\alias{principal_stretch.ellipsoid}
+\alias{principal_stretch.spherical}
+\alias{principal_stretch.defgrad}
 \alias{principal_strain}
 \alias{shape_params}
 \alias{shape_params.default}
 \alias{shape_params.spherical}
-\alias{shape_params.ortensor}
 \alias{shape_params.ellipsoid}
-\title{Principal Stretches, Strain and Shape Parameters based on the Orientation Tensor.}
+\alias{shape_params.defgrad}
+\title{Principal Stretches, Strain and Shape Parameters based on the Orientation Tensor}
 \usage{
 principal_stretch(x, ...)
 
 \method{principal_stretch}{default}(x, ...)
 
-\method{principal_stretch}{Vec3}(x, ...)
+\method{principal_stretch}{spherical}(x, ...)
 
-\method{principal_stretch}{Line}(x, ...)
+\method{principal_stretch}{defgrad}(x, ...)
 
-\method{principal_stretch}{Ray}(x, ...)
-
-\method{principal_stretch}{Plane}(x, ...)
-
-\method{principal_stretch}{ortensor}(x, ...)
-
-\method{principal_stretch}{ellipsoid}(x, ...)
-
-principal_strain(x)
+principal_strain(x, ...)
 
 shape_params(x, ...)
 
@@ -42,36 +30,47 @@ shape_params(x, ...)
 
 \method{shape_params}{spherical}(x, ...)
 
-\method{shape_params}{ortensor}(x, ...)
-
 \method{shape_params}{ellipsoid}(x, ...)
+
+\method{shape_params}{defgrad}(x, ...)
 }
 \arguments{
-\item{x}{object of class \code{"ortensor"}, \code{"ellipsoid"}, or
+\item{x}{object of class \code{"ortensor"}, \code{"ellipsoid"}, \code{"defgrad"}, or
 \code{"Vec3"}, \code{"Line"}, \code{"Ray"}, \code{"Plane"}, \code{"Pair"}, or \code{"Fault"} where the rows are the
 observations and the columns are the coordinates.}
 
 \item{...}{optional parameters passed to \code{\link[=ortensor]{ortensor()}}}
 }
 \value{
-list
+\code{principal_stretch()} and \code{principal_strain()} return a numeric vector
+in decreasing order, \code{shape_params()} a list.
 }
 \description{
-Principal Stretches, Strain and Shape Parameters based on the Orientation Tensor.
+Principal Stretches, Strain and Shape Parameters based on the Orientation Tensor
 }
 \details{
+The principal stretches are the square roots of the eigenvalues of the tensor.
+For a deformation gradient (\code{"defgrad"}), they are those of its strain ellipsoid.
+Pairs and faults need the shifted tensor (the default, see \code{\link[=ortensor]{ortensor()}}).
+
+\code{shape_params()} returns a list with:
 \describe{
-\item{\code{stretch_ratios}}{Sqrt of eigenvalue ratios}
-\item{\code{strain_ratios}}{Log of stretch ratios}
-\item{\code{Flinn}}{Flinn strain intensity}
-\item{\code{Ramsay}}{strain symmetry (Ramsay, 1983)}
-\item{\code{Woodcock}}{Woodcock shape}
-\item{\code{Waterson_intensity}}{strain intensity (Watterson, 1968)}
-\item{\code{Lisle_intensity}}{Intensity index (Lisle, 1985)}
+\item{\code{stretch_ratios}}{ratios of the principal stretches}
+\item{\code{strain_ratios}}{natural logarithms of the stretch ratios}
+\item{\code{Flinn}}{strain symmetry \code{k} and intensity \code{d}, see \code{\link[=flinn]{flinn()}}}
+\item{\code{Ramsay}}{strain intensity and symmetry (Ramsay, 1983)}
+\item{\code{Woodcock}}{Strength \eqn{\ln(S_1/S_3)} and shape
+\eqn{\ln(S_1/S_2)/\ln(S_2/S_3)} (Woodcock, 1977). \eqn{S_i} are the eigenvalues of
+the orientation tensor, as in \code{\link[=vollmer]{vollmer()}} and \code{\link[=woodcock_plot]{woodcock_plot()}}, but the
+principal stretches of an \code{"ellipsoid"}}
+\item{\code{Watterson_intensity}}{strain intensity (Watterson, 1968)}
+\item{\code{Lisle_intensity}}{Intensity index (Lisle, 1985), from 0 to 5, calculated
+from the eigenvalues divided by their sum}
 \item{\code{Nadai}}{natural octahedral unit strain and shear (Nadai, 1963)}
-\item{\code{lode}}{Lode parameter (Lode, 1926)}
-\item{\code{kind}}{Descriptive type of ellipsoid: \code{"O"} - isotrope, \code{"L"} - L-tectonite, \code{"LLS"} - oblate L-tectonite, \code{"S"} - S-tectonite, \code{"SSL"} - prolate S-tectonite}
-\item{\code{MAD}}{maximum angular deviation (Kirschvink, 1980)}
+\item{\code{Lode}}{Lode parameter (Lode, 1926)}
+\item{\code{kind}}{Descriptive type of ellipsoid: \code{"O"} - isotropic, \code{"L"} - L-tectonite (Lode parameter below -0.75), \code{"LLS"} - L > S tectonite (below -0.15), \code{"LS"} - LS-tectonite, \code{"SSL"} - S > L tectonite (above 0.15), \code{"S"} - S-tectonite (above 0.75)}
+\item{\code{MAD}}{maximum angular deviation in degrees (Kirschvink, 1980), of the
+line for clusters, and of the plane for girdles}
 \item{\code{Jelinek}}{Jelinek (1981)'s \eqn{P_j} fabric intensity parameter}
 }
 }

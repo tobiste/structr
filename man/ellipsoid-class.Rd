@@ -20,10 +20,12 @@ ellipsoid(x, left, ...)
 \method{ellipsoid}{defgrad}(x, left = TRUE, ...)
 }
 \arguments{
-\item{x}{Either a matrix or a \code{"defgrad"} object}
+\item{x}{Either a symmetric matrix (the ellipsoid tensor) or a \code{"defgrad"}
+object. The product of two \code{"defgrad"} objects is a plain matrix: convert it
+with \code{\link[=as.defgrad]{as.defgrad()}} first.}
 
 \item{left}{logical. \code{TRUE}  for left Cauchy–Green deformation tensor (or
-Finger deformation tensor, the default), \code{FALSE} for for right Cauchy–Green deformation tensor (or Green’s deformation tensor)}
+Finger deformation tensor, the default), \code{FALSE} for right Cauchy–Green deformation tensor (or Green’s deformation tensor)}
 
 \item{...}{optional parameters passed to function call.}
 }

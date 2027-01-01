@@ -3,10 +3,7 @@
 \name{projected_mean}
 \alias{projected_mean}
 \alias{projected_mean.default}
-\alias{projected_mean.Vec3}
-\alias{projected_mean.Ray}
-\alias{projected_mean.Line}
-\alias{projected_mean.Plane}
+\alias{projected_mean.spherical}
 \alias{projected_mean.Pair}
 \title{Projected Mean}
 \usage{
@@ -14,19 +11,13 @@ projected_mean(x, ...)
 
 \method{projected_mean}{default}(x, ...)
 
-\method{projected_mean}{Vec3}(x, w = NULL, ...)
-
-\method{projected_mean}{Ray}(x, w = NULL, ...)
-
-\method{projected_mean}{Line}(x, w = NULL, ...)
-
-\method{projected_mean}{Plane}(x, w = NULL, ...)
+\method{projected_mean}{spherical}(x, w = NULL, ...)
 
 \method{projected_mean}{Pair}(x, w = NULL, group = NULL, ...)
 }
 \arguments{
-\item{x}{object of class \code{"Vec3"}, \code{"Line"}, \code{"Ray"}, \code{"Plane"}, \code{"Pair"}, or
-\code{"Fault"}}
+\item{x}{object of class \code{"Vec3"}, \code{"Line"}, \code{"Ray"}, \code{"Plane"}, \code{"Pair"},
+\code{"Fault"}, or \code{"ortensor"}}
 
 \item{...}{additional arguments passed to \code{\link[=ot_eigen]{ot_eigen()}}. Ignored for \code{"Pair"}
 and \code{"Fault"} objects.}
@@ -37,16 +28,16 @@ and \code{"Fault"} objects.}
 \code{"line_in_plane"} for \code{"Pair"} and \code{"ray_in_plane"} for \code{"Fault"} objects.}
 }
 \value{
-\code{"Vec3"}, \code{"Ray"}, \code{"Pair"}, and \code{"Fault"} objects give an object of
-the same class. \code{"Line"} and \code{"Plane"} objects give a \code{"Line"} (for planes,
-the mean pole).
+object of the same class as \code{x}. If \code{x} is an \code{"ortensor"}, a vector with
+the Cartesian coordinates.
 }
 \description{
 The mean based on the largest eigenvalue of the orientation tensor.
 }
 \details{
 \strong{Lines and planes:} the eigenvector with the largest eigenvalue of the
-3 x 3 orientation tensor, also called \emph{principal axis}.
+3 x 3 orientation tensor, also called \emph{principal axis}. For planes, this is
+the mean pole, returned as a plane.
 
 \strong{Vectors and rays:} the same axis, pointing to the side of the resultant
 vector. (The sign of an eigenvector is arbitrary.)

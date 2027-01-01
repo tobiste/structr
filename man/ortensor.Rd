@@ -4,10 +4,8 @@
 \alias{ortensor}
 \alias{is.ortensor}
 \alias{as.ortensor}
-\alias{ortensor.Vec3}
-\alias{ortensor.Line}
-\alias{ortensor.Ray}
-\alias{ortensor.Plane}
+\alias{ortensor.default}
+\alias{ortensor.spherical}
 \alias{ortensor.Pair}
 \title{Orientation Tensor}
 \usage{
@@ -15,27 +13,26 @@ is.ortensor(object)
 
 as.ortensor(object)
 
-ortensor(x, norm, w, shift)
+ortensor(x, ...)
 
-\method{ortensor}{Vec3}(x, norm = TRUE, w = NULL, shift = NULL)
+\method{ortensor}{default}(x, norm = TRUE, w = NULL, ...)
 
-\method{ortensor}{Line}(x, norm = TRUE, w = NULL, shift = NULL)
+\method{ortensor}{spherical}(x, norm = TRUE, w = NULL, ...)
 
-\method{ortensor}{Ray}(x, norm = TRUE, w = NULL, shift = NULL)
-
-\method{ortensor}{Plane}(x, norm = TRUE, w = NULL, shift = NULL)
-
-\method{ortensor}{Pair}(x, norm = TRUE, w = NULL, shift = TRUE)
+\method{ortensor}{Pair}(x, norm = TRUE, w = NULL, shift = TRUE, ...)
 }
 \arguments{
-\item{object}{3x3 matrix}
+\item{object}{square matrix}
 
 \item{x}{object of class \code{"Vec3"}, \code{"Line"}, \code{"Ray"}, \code{"Plane"}, \code{"Pair"}, or \code{"Fault"},
 where the rows are the observations and the columns are the coordinates.}
 
-\item{norm}{logical. Whether the tensor should be normalized or not.}
+\item{...}{arguments passed to methods}
 
-\item{w}{numeric. weightings}
+\item{norm}{logical. Whether the tensor is divided by the sum of the weights
+(the default), so that its eigenvalues add up to 1.}
+
+\item{w}{numeric. Optional non-negative weights, one for each observation.}
 
 \item{shift}{logical. Only for \code{"Pair"} objects: Tensor is by default shifted towards positive
 eigenvalues, so it could be used as Scheidegger orientation tensor for
@@ -50,12 +47,19 @@ plotting. When original Lisle tensor is needed, set shift to \code{FALSE}.}
 }
 \description{
 3D orientation tensor, which characterize data distribution using
-eigenvalue method. See (Watson 1966, Scheidegger 1965).
+eigenvalue method. See (Watson 1966, Scheidegger 1964).
 }
 \details{
 Let \eqn{(x_1, y_1, z_1), \ldots, (x_n, y_n, z_n)} be a collection of
 unit vectors or axes, and define the \emph{orientation matrix}
 \deqn{\mathbf{T} = \frac{1}{n} \sum_{i=1}^{n} (x_i, y_i, z_i)^\mathsf{T} (x_i, y_i, z_i)}
+With weights \eqn{w_i}, each summand is multiplied by \eqn{w_i}, and \eqn{n} is
+\eqn{\sum w_i}. Observations with missing coordinates or weights are ignored.
+
+For \code{"Pair"} and \code{"Fault"} objects, the tensor is the difference between the
+orientation tensors of the lines and of the poles (Lisle 1989). Its eigenvalues
+range from -1 to 1. The shifted tensor \eqn{(\mathbf{T} + \mathbf{E}) / 3} has
+non-negative eigenvalues that add up to 1.
 }
 \examples{
 set.seed(20250411)

@@ -2,19 +2,22 @@
 % Please edit documentation in R/ortensor.R
 \name{inertia}
 \alias{inertia}
-\alias{inertia_tensor.spherical}
 \alias{inertia_tensor}
+\alias{inertia_tensor.default}
+\alias{inertia_tensor.spherical}
 \title{Inertia Tensor}
 \usage{
-\method{inertia_tensor}{spherical}(x, w = NULL)
-
 inertia_tensor(x, w = NULL)
+
+\method{inertia_tensor}{default}(x, w = NULL)
+
+\method{inertia_tensor}{spherical}(x, w = NULL)
 }
 \arguments{
-\item{x}{object of class \code{"Vec3"}, \code{"Line"}, \code{"Ray"}, \code{"Plane"}, \code{"Pair"}, or \code{"Fault"},
-where the rows are the observations and the columns are the coordinates.}
+\item{x}{object of class \code{"Vec3"}, \code{"Line"}, \code{"Ray"}, or \code{"Plane"}, or a matrix
+with one observation in each row (not normalized to unit length).}
 
-\item{w}{numeric. weightings}
+\item{w}{numeric. Optional non-negative weights, one for each observation.}
 }
 \value{
 3 x 3 matrix
@@ -24,7 +27,10 @@ Inertia Tensor
 }
 \details{
 \deqn{\mathbf{I} = n\mathbf{E} - \sum_{i=1}^{n} (x_i, y_i, z_i)^\mathsf{T} (x_i, y_i, z_i)}
-with \eqn{(x_i, y_i, z_i)} as a row vector.
+with the unit vector \eqn{(x_i, y_i, z_i)} as a row vector. With weights,
+\eqn{n} is the sum of the weights. \eqn{\mathbf{I}/n = \mathbf{E} - \mathbf{T}},
+where \eqn{\mathbf{T}} is the normalized orientation tensor (Bachmann et al.
+2010, Eq. 13). Hence, both tensors have the same eigenvectors.
 }
 \examples{
 set.seed(20250411)
@@ -32,6 +38,11 @@ x <- rfb(100, mu = Line(120, 50), k = 1, A = diag(c(10, 0, 0)))
 inertia_tensor(x)
 }
 \references{
+Bachmann, F., Hielscher, R., Jupp, P. E., Pantleon, W., Schaeben, H., &
+Wegert, E. (2010). Inferential statistics of electron backscatter diffraction
+data from within individual crystalline grains. Journal of Applied
+Crystallography, 43(6), 1338–1355. \doi{10.1107/S002188981003027X}
+
 Fisher, N. I., Lewis, T., & Embleton, B. J. J. (1987).
 Statistical Analysis of Spherical Data. Cambridge: Cambridge University Press.
 }

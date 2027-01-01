@@ -3,123 +3,45 @@
 \name{ellipsoid-params}
 \alias{ellipsoid-params}
 \alias{volume}
-\alias{volume.default}
-\alias{volume.ellipsoid}
-\alias{volume.ortensor}
 \alias{lode}
-\alias{lode.default}
-\alias{lode.ellipsoid}
-\alias{lode.ortensor}
 \alias{nadai}
-\alias{nadai.default}
-\alias{nadai.ellipsoid}
-\alias{nadai.ortensor}
 \alias{jelinek}
-\alias{jelinek.default}
-\alias{jelinek.ellipsoid}
-\alias{jelinek.ortensor}
 \alias{flinn}
-\alias{flinn.default}
-\alias{flinn.ortensor}
-\alias{flinn.ellipsoid}
 \alias{size_invariant}
-\alias{size_invariant.default}
-\alias{size_invariant.ortensor}
-\alias{size_invariant.ellipsoid}
 \alias{strain_invariant}
-\alias{strain_invariant.default}
-\alias{strain_invariant.ortensor}
-\alias{strain_invariant.ellipsoid}
 \alias{shape_invariant}
-\alias{shape_invariant.default}
-\alias{shape_invariant.ortensor}
-\alias{shape_invariant.ellipsoid}
 \alias{kind}
-\alias{kind.default}
-\alias{kind.ortensor}
-\alias{kind.ellipsoid}
 \title{Ellipsoid shape parameters}
 \usage{
 volume(x, ...)
 
-\method{volume}{default}(x, ...)
-
-\method{volume}{ellipsoid}(x, ...)
-
-\method{volume}{ortensor}(x, ...)
-
 lode(x, ...)
-
-\method{lode}{default}(x, ...)
-
-\method{lode}{ellipsoid}(x, ...)
-
-\method{lode}{ortensor}(x, ...)
 
 nadai(x, ...)
 
-\method{nadai}{default}(x, ...)
-
-\method{nadai}{ellipsoid}(x, ...)
-
-\method{nadai}{ortensor}(x, ...)
-
 jelinek(x, ...)
-
-\method{jelinek}{default}(x, ...)
-
-\method{jelinek}{ellipsoid}(x, ...)
-
-\method{jelinek}{ortensor}(x, ...)
 
 flinn(x, ...)
 
-\method{flinn}{default}(x, ...)
-
-\method{flinn}{ortensor}(x, ...)
-
-\method{flinn}{ellipsoid}(x, ...)
-
 size_invariant(x, ...)
-
-\method{size_invariant}{default}(x, ...)
-
-\method{size_invariant}{ortensor}(x, ...)
-
-\method{size_invariant}{ellipsoid}(x, ...)
 
 strain_invariant(x, ...)
 
-\method{strain_invariant}{default}(x, ...)
-
-\method{strain_invariant}{ortensor}(x, ...)
-
-\method{strain_invariant}{ellipsoid}(x, ...)
-
 shape_invariant(x, ...)
 
-\method{shape_invariant}{default}(x, ...)
-
-\method{shape_invariant}{ortensor}(x, ...)
-
-\method{shape_invariant}{ellipsoid}(x, ...)
-
 kind(x, ...)
-
-\method{kind}{default}(x, ...)
-
-\method{kind}{ortensor}(x, ...)
-
-\method{kind}{ellipsoid}(x, ...)
 }
 \arguments{
 \item{x}{numeric. either a 3-element vector giving the ellipsoid's semi-axis
-lengths (in any order), an object of class \code{"ellipsoid"}, or an object of class \code{"ortensor"}.}
+lengths (in any order), or an object of class \code{"ellipsoid"}, \code{"defgrad"},
+\code{"ortensor"}, \code{"Vec3"}, \code{"Line"}, \code{"Ray"}, \code{"Plane"}, \code{"Pair"}, or \code{"Fault"}, for
+which the semi-axes are given by \code{\link[=principal_stretch]{principal_stretch()}}.}
 
-\item{...}{optional arguments passed to \code{\link[=ortensor]{ortensor()}}}
+\item{...}{optional arguments passed to \code{\link[=ortensor]{ortensor()}} if \code{x} is orientation data}
 }
 \value{
-positive numeric
+number. \code{flinn()} returns a list with the elements \code{k} and \code{d}, and
+\code{kind()} a character (see \code{\link[=shape_params]{shape_params()}} for the types).
 }
 \description{
 Ellipsoid shape parameters
@@ -133,7 +55,7 @@ Lode's parameter for \strong{strain symmetry}:
 \deqn{\nu = \frac{2 \bar{\epsilon}_2 - \bar{\epsilon}_1 - \bar{\epsilon}_3}{\bar{\epsilon}_1-\bar{\epsilon}_3}}
 with \eqn{\bar{\epsilon}_1 \geq \bar{\epsilon}_2 \geq \bar{\epsilon}_3}. Note that \eqn{\nu} is undefined for spheres,
 but we arbitrarily declare \eqn{\nu=0} for them (plane strain).
-Otherwise \eqn{-1 \geq \nu \geq 1}. \eqn{\nu=-1} for prolate spheroids (constriction) and \eqn{\nu=1} for oblate spheroids (flattening).
+Otherwise \eqn{-1 \leq \nu \leq 1}. \eqn{\nu=-1} for prolate spheroids (constriction) and \eqn{\nu=1} for oblate spheroids (flattening).
 
 \strong{Octahedral shear strain} \eqn{\bar{\epsilon}_s} (Nádai 1963):
 \deqn{\bar{\epsilon}_s = \sqrt{\frac{(\bar{\epsilon}_1 - \bar{\epsilon}_2)^2 + (\bar{\epsilon}_2 - \bar{\epsilon}_3)^2 + (\bar{\epsilon}_1 - \bar{\epsilon}_3)^2 }{3}}}
@@ -149,8 +71,14 @@ and \strong{strain intensity} (Flinn 1963):
 This is analogous to Nadai's strain parameter.
 
 Jelinek (1981)'s \eqn{P_j} parameter:
-\deqn{P_j = \bar{\epsilon}^{\sqrt{2 \vec{v}\cdot \vec{v}}}}
-with \eqn{\vec{v} = \bar{\epsilon}_i - \frac{\sum \bar{\epsilon}_i}{3}}
+\deqn{P_j = \exp\left(\sqrt{2 \vec{v}\cdot \vec{v}}\right) = \exp(\sqrt{2}\, \bar{\epsilon}_s)}
+with \eqn{\vec{v} = \bar{\epsilon}_i - \frac{\sum \bar{\epsilon}_i}{3}}. Jelinek defined it for
+the principal susceptibilities. Here, it is calculated from the semi-axes.
+
+\strong{Invariants} of the natural strain: size
+\eqn{\bar{\epsilon}_1 + \bar{\epsilon}_2 + \bar{\epsilon}_3}, strain
+\eqn{\bar{\epsilon}_1 \bar{\epsilon}_2 + \bar{\epsilon}_2 \bar{\epsilon}_3 + \bar{\epsilon}_3 \bar{\epsilon}_1},
+and shape \eqn{\bar{\epsilon}_1 \bar{\epsilon}_2 \bar{\epsilon}_3}.
 }
 \examples{
 # Generate some random orientation data

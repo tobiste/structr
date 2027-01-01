@@ -26,7 +26,10 @@ Eigenvalues (only effective if \code{x} is in Cartesian coordinates).}
 list containing
 \describe{
 \item{\code{values}}{Eigenvalues}
-\item{\code{vectors}}{Eigenvectors in coordinate system of \code{x}}
+\item{\code{vectors}}{Eigenvectors, one in each row: a \code{"Vec3"} object if \code{x} is
+\code{"Vec3"}, a matrix if \code{x} is an \code{"ortensor"}, and a \code{"Line"} object otherwise
+(for planes, these are the axes of the poles). The sign of an eigenvector is
+arbitrary.}
 }
 }
 \description{
