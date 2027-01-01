@@ -73,6 +73,7 @@ Collate:
     'ortensor.R'
     'prcomp.R'
     'qqplot.R'
+    'rotational-symmetry.R'
     'spatial_interpolation.R'
     'sph_distributions.R'
     'stereonet_base.R'

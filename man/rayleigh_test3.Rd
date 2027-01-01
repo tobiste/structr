@@ -41,6 +41,7 @@ Other tests:
 \code{\link[=fisher_ftest]{fisher_ftest()}},
 \code{\link[=fisher_goodness_of_fit]{fisher_goodness_of_fit()}},
 \code{\link[=fisher_kent_test]{fisher_kent_test()}},
+\code{\link[=rotational_symmetry_test]{rotational_symmetry_test()}},
 \code{\link[=watson_symmetry_test]{watson_symmetry_test()}},
 \code{\link[=wellner]{wellner()}}
 }
