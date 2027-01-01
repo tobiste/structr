@@ -88,8 +88,8 @@ print(r)
 #>     f <- side * (rowSums((u %*% tBar) * u) - t) * scale
 #>     stats::pf(f, 2, df2, lower.tail = FALSE)
 #> }
-#> <bytecode: 0x558a9418a6f0>
-#> <environment: 0x558a94185688>
+#> <bytecode: 0x556b7d313ea0>
+#> <environment: 0x556b7d311068>
 #> 
 
 r$pvalue(Line(60, 10))

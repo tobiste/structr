@@ -53,7 +53,7 @@ tau_max(sigma_x = 80, sigma_z = 120, tau_xz = 20)
 #>     theta <- theta1 + 45
 #>     return(list(tau_max = tau_max, theta = theta))
 #> }
-#> <bytecode: 0x558a963b7ac8>
+#> <bytecode: 0x556b8231a5a0>
 #> <environment: namespace:structr>
 #> 
 #> $theta

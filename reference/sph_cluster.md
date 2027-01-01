@@ -7,8 +7,8 @@ Finds `k` groups of clusters using the angular distance matrix
 ``` r
 sph_cluster(
   x,
-  k,
-  method = c("hclust", "kmeans", "diana", "agnes", "pam", "clara", "fanny"),
+  k = NULL,
+  method = c("hclust", "kmeans", "diana", "agnes", "pam", "clara", "fanny", "modes"),
   ...
 )
 ```
@@ -23,7 +23,8 @@ sph_cluster(
 
 - k:
 
-  integer. Number of desired clusters.
+  integer. Number of desired clusters. Optional for `method = "modes"`,
+  which otherwise finds the number itself.
 
 - method:
 
@@ -65,6 +66,13 @@ sph_cluster(
   :   Fuzzy Analysis Clustering using
       [`cluster::fanny()`](https://rdrr.io/pkg/cluster/man/fanny.html)
 
+  `"modes"`
+
+  :   Modes of the density after Schaeben (1984) using
+      [`sph_cluster_modes()`](https://tobiste.github.io/structr/reference/sph_cluster_modes.md).
+      If `k` is given, the bandwidth is in the middle of the widest
+      range that gives `k` modes.
+
 - ...:
 
   optional arguments passed to cluster algorithm.
@@ -84,7 +92,8 @@ coordinates are the distances to all other observations.
 
 ## See also
 
-[`sph_dist()`](https://tobiste.github.io/structr/reference/sph-dist.md)
+[`sph_dist()`](https://tobiste.github.io/structr/reference/sph-dist.md),
+[`sph_cluster_modes()`](https://tobiste.github.io/structr/reference/sph_cluster_modes.md)
 
 ## Examples
 
@@ -97,6 +106,10 @@ x123 <- rbind(x1, x2, x3)
 cl <- sph_cluster(x123, k = 3)
 plot(x123, col = cl$cluster)
 
+
+# find the number of clusters
+sph_cluster(x123, method = "modes")$size
+#> [1]  99 101 100
 
 sph_cluster(simongomez, k = 3)
 #> 

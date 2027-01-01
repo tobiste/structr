@@ -123,6 +123,7 @@
 <url><loc>https://tobiste.github.io/structr/reference/prepare-ggplot.html</loc></url>
 <url><loc>https://tobiste.github.io/structr/reference/principal_fault.html</loc></url>
 <url><loc>https://tobiste.github.io/structr/reference/projected_mean.html</loc></url>
+<url><loc>https://tobiste.github.io/structr/reference/qqplot.html</loc></url>
 <url><loc>https://tobiste.github.io/structr/reference/quadrant2dd.html</loc></url>
 <url><loc>https://tobiste.github.io/structr/reference/ramsay.html</loc></url>
 <url><loc>https://tobiste.github.io/structr/reference/rayleigh_test3.html</loc></url>
@@ -133,6 +134,7 @@
 <url><loc>https://tobiste.github.io/structr/reference/rotate-to.html</loc></url>
 <url><loc>https://tobiste.github.io/structr/reference/rotate.html</loc></url>
 <url><loc>https://tobiste.github.io/structr/reference/rotate_stereogrid.html</loc></url>
+<url><loc>https://tobiste.github.io/structr/reference/rotational_symmetry_test.html</loc></url>
 <url><loc>https://tobiste.github.io/structr/reference/rrot.html</loc></url>
 <url><loc>https://tobiste.github.io/structr/reference/sample_spherical.html</loc></url>
 <url><loc>https://tobiste.github.io/structr/reference/scale_weights.html</loc></url>
@@ -161,7 +163,7 @@
 <url><loc>https://tobiste.github.io/structr/reference/sph-dist.html</loc></url>
 <url><loc>https://tobiste.github.io/structr/reference/sph-prcomp.html</loc></url>
 <url><loc>https://tobiste.github.io/structr/reference/sph_cluster.html</loc></url>
-<url><loc>https://tobiste.github.io/structr/reference/sph_qqplot.html</loc></url>
+<url><loc>https://tobiste.github.io/structr/reference/sph_cluster_modes.html</loc></url>
 <url><loc>https://tobiste.github.io/structr/reference/spherical_to_vec3.html</loc></url>
 <url><loc>https://tobiste.github.io/structr/reference/split.html</loc></url>
 <url><loc>https://tobiste.github.io/structr/reference/stats.html</loc></url>

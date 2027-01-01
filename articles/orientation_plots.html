@@ -27,7 +27,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">structr</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.2.9021</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.2.9022</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -95,7 +95,7 @@
 
 
 
-    <p>This tutorial shows how to create various orientation plots using the {structr} package, including stereographic and equal-area projections, fabric plots, density plots, and fault plots.</p>
+    <p>This tutorial shows how to create various orientation plots using the {structr} package, including stereographic and equal-area projections, fabric plots, density plots, and fault plots. The <a href="#which-plot-for-which-question">last section</a> helps you to choose among them.</p>
 <div class="cell">
 <div class="sourceCode cell-code" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://tobiste.github.io/structr/">structr</a></span><span class="op">)</span></span></code></pre></div>
@@ -161,12 +161,62 @@
 <div class="sourceCode cell-code" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/options.html" class="external-link">options</a></span><span class="op">(</span>structr.guides <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></code></pre></div>
 </div>
-<section class="level3"><h3 id="great-and-small-circles">Great and small circles<a class="anchor" aria-label="anchor" href="#great-and-small-circles"></a>
+<section class="level3"><h3 id="which-projection">Which projection?<a class="anchor" aria-label="anchor" href="#which-projection"></a>
+</h3>
+<p>No projection of a sphere keeps both areas and shapes. The small circles below all have a radius of 10°:</p>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb6"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">centers</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/classes.html">Line</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">90</span>, <span class="fl">180</span>, <span class="fl">270</span><span class="op">)</span>, times <span class="op">=</span> <span class="fl">2</span><span class="op">)</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">90</span>, <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">55</span>, <span class="fl">20</span><span class="op">)</span>, each <span class="op">=</span> <span class="fl">4</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
+<span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/graphics/par.html" class="external-link">par</a></span><span class="op">(</span>mfrow <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">2</span><span class="op">)</span>, mar <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">2</span>, <span class="fl">1</span>, <span class="fl">3</span>, <span class="fl">1</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="kw">for</span> <span class="op">(</span><span class="va">earea</span> <span class="kw">in</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="cn">TRUE</span>, <span class="cn">FALSE</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="fu"><a href="../reference/stereoplot.html">stereoplot</a></span><span class="op">(</span>earea <span class="op">=</span> <span class="va">earea</span>, guides <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
+<span>  <span class="fu"><a href="../reference/lines.html">lines</a></span><span class="op">(</span><span class="va">centers</span>, ang <span class="op">=</span> <span class="fl">10</span>, earea <span class="op">=</span> <span class="va">earea</span>, col <span class="op">=</span> <span class="st">"#B6367980"</span>, border <span class="op">=</span> <span class="st">"#B63679"</span>, fill <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/graphics/title.html" class="external-link">title</a></span><span class="op">(</span>main <span class="op">=</span> <span class="kw">if</span> <span class="op">(</span><span class="va">earea</span><span class="op">)</span> <span class="st">"Equal area"</span> <span class="kw">else</span> <span class="st">"Equal angle"</span><span class="op">)</span></span>
+<span><span class="op">}</span></span></code></pre></div>
+<div class="cell-output-display">
+<div>
+<figure><p><img src="orientation_plots_files/figure-html/projections-1.png" alt="Small circles with a radius of 10 degrees in the equal-area projection, where they become ellipses of the same area, and in the equal-angle projection, where they stay circles but grow towards the edge" width="768"></p>
+</figure>
+</div>
+</div>
+</div>
+<ul>
+<li>The <strong>equal-area</strong> projection keeps the areas. Use it whenever the <em>density</em> of the points matters, i.e. for fabrics and contours.</li>
+<li>The <strong>equal-angle</strong> projection keeps the angles, so circles stay circles. Use it for geometric constructions. Points near the edge look sparser than they are.</li>
+</ul>
+<div>
+<blockquote>
+<p><strong>Important</strong></p>
+<p><code><a href="../reference/stereo_contour.html">contour()</a></code>, <code><a href="../reference/stereo_contour.html">contourf()</a></code>, and <code><a href="../reference/stereo_contour.html">image()</a></code> always use the equal-area projection. Do not add them to an equal-angle plot.</p>
+</blockquote>
+</div>
+</section><section class="level3"><h3 id="customize-the-net">Customize the net<a class="anchor" aria-label="anchor" href="#customize-the-net"></a>
+</h3>
+<p>Ticks, labels, and the spacing of the grid are arguments of <code><a href="../reference/stereoplot.html">stereoplot()</a></code>. <code><a href="../reference/rotate_stereogrid.html">rotate_stereogrid()</a></code> centers the grid on any vector, for example on a fold axis. Then, the angles to this vector can be read from the grid:</p>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb7"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/graphics/par.html" class="external-link">par</a></span><span class="op">(</span>mfrow <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">2</span><span class="op">)</span>, mar <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">2</span>, <span class="fl">1</span>, <span class="fl">3</span>, <span class="fl">1</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="fu"><a href="../reference/stereoplot.html">stereoplot</a></span><span class="op">(</span>guides <span class="op">=</span> <span class="cn">TRUE</span>, d <span class="op">=</span> <span class="fl">15</span>, ticks <span class="op">=</span> <span class="fl">30</span>, labels <span class="op">=</span> <span class="cn">TRUE</span>, origin.text <span class="op">=</span> <span class="st">""</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/graphics/points.html" class="external-link">points</a></span><span class="op">(</span><span class="va">lines</span>, col <span class="op">=</span> <span class="st">"#B63679"</span>, pch <span class="op">=</span> <span class="fl">19</span>, cex <span class="op">=</span> <span class="fl">.5</span><span class="op">)</span></span>
+<span></span>
+<span><span class="fu"><a href="../reference/stereoplot.html">stereoplot</a></span><span class="op">(</span><span class="op">)</span></span>
+<span><span class="fu"><a href="../reference/rotate_stereogrid.html">rotate_stereogrid</a></span><span class="op">(</span><span class="fu"><a href="../reference/stats.html">sph_mean</a></span><span class="op">(</span><span class="va">lines</span><span class="op">)</span>, d <span class="op">=</span> <span class="fl">10</span>, col <span class="op">=</span> <span class="st">"grey80"</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/graphics/points.html" class="external-link">points</a></span><span class="op">(</span><span class="va">lines</span>, col <span class="op">=</span> <span class="st">"#B63679"</span>, pch <span class="op">=</span> <span class="fl">19</span>, cex <span class="op">=</span> <span class="fl">.5</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/graphics/title.html" class="external-link">title</a></span><span class="op">(</span>main <span class="op">=</span> <span class="st">"Grid around the mean"</span><span class="op">)</span></span></code></pre></div>
+<div class="cell-output-display">
+<div>
+<figure><p><img src="orientation_plots_files/figure-html/net-1.png" alt="Two equal-area nets: one with azimuth labels every 30 degrees, and one whose grid is centered on the mean of the example lines" width="768"></p>
+</figure>
+</div>
+</div>
+</div>
+</section><section class="level3"><h3 id="great-and-small-circles">Great and small circles<a class="anchor" aria-label="anchor" href="#great-and-small-circles"></a>
 </h3>
 <p>Great and small circles can be added using the <code><a href="../reference/lines.html">lines()</a></code> function.</p>
 <p>Adding great circles for the first 10 vectors in planes:</p>
 <div class="cell">
-<div class="sourceCode cell-code" id="cb6"><pre class="downlit sourceCode r">
+<div class="sourceCode cell-code" id="cb8"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/stereoplot.html">stereoplot</a></span><span class="op">(</span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/lines.html">lines</a></span><span class="op">(</span><span class="va">planes</span><span class="op">[</span><span class="fl">1</span><span class="op">:</span><span class="fl">10</span>, <span class="op">]</span>, col <span class="op">=</span> <span class="st">"lightgrey"</span>, lty <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/graphics/points.html" class="external-link">points</a></span><span class="op">(</span><span class="va">planes</span><span class="op">[</span><span class="fl">1</span><span class="op">:</span><span class="fl">10</span>, <span class="op">]</span>, col <span class="op">=</span> <span class="st">"#000004"</span>, pch <span class="op">=</span> <span class="fl">1</span>, cex <span class="op">=</span> <span class="fl">.5</span><span class="op">)</span></span></code></pre></div>
@@ -179,7 +229,7 @@
 </div>
 <p>To plot a small circle with, e.g., a 10° radius, you need to specify the <code>ang</code> argument in <code><a href="../reference/lines.html">lines()</a></code>:</p>
 <div class="cell">
-<div class="sourceCode cell-code" id="cb7"><pre class="downlit sourceCode r">
+<div class="sourceCode cell-code" id="cb9"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/stereoplot.html">stereoplot</a></span><span class="op">(</span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/lines.html">lines</a></span><span class="op">(</span><span class="va">lines</span><span class="op">[</span><span class="fl">1</span><span class="op">:</span><span class="fl">5</span>, <span class="op">]</span>, ang <span class="op">=</span> <span class="fl">10</span>, col <span class="op">=</span> <span class="st">"#B6367980"</span>, border <span class="op">=</span> <span class="st">"#B63679"</span>, fill <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/graphics/points.html" class="external-link">points</a></span><span class="op">(</span><span class="va">lines</span><span class="op">[</span><span class="fl">1</span><span class="op">:</span><span class="fl">5</span>, <span class="op">]</span>, col <span class="op">=</span> <span class="st">"#B63679"</span>, pch <span class="op">=</span> <span class="fl">19</span>, cex <span class="op">=</span> <span class="fl">.5</span><span class="op">)</span></span></code></pre></div>
@@ -190,17 +240,38 @@
 </div>
 </div>
 </div>
+</section><section class="level3"><h3 id="lines-and-rays">Lines and rays<a class="anchor" aria-label="anchor" href="#lines-and-rays"></a>
+</h3>
+<p>A <code>"Line"</code> is an axis without a direction, and hence always has a point in the lower hemisphere. A <code>"Ray"</code> has a direction, such as the slip of a fault or a paleomagnetic vector, and can point upwards. <code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot()</a></code> shows rays that leave through the other hemisphere as open symbols:</p>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb10"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/data.html" class="external-link">data</a></span><span class="op">(</span><span class="va">simongomez</span><span class="op">)</span></span>
+<span><span class="va">slip</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/classes.html">Ray</a></span><span class="op">(</span><span class="va">simongomez</span><span class="op">)</span></span>
+<span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/graphics/par.html" class="external-link">par</a></span><span class="op">(</span>mfrow <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">2</span><span class="op">)</span>, mar <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">2</span>, <span class="fl">1</span>, <span class="fl">3</span>, <span class="fl">1</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">slip</span>, col <span class="op">=</span> <span class="st">"#B63679"</span>, cex <span class="op">=</span> <span class="fl">.8</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/graphics/title.html" class="external-link">title</a></span><span class="op">(</span>main <span class="op">=</span> <span class="st">"Lower hemisphere"</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">slip</span>, col <span class="op">=</span> <span class="st">"#B63679"</span>, cex <span class="op">=</span> <span class="fl">.8</span>, upper.hem <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/graphics/title.html" class="external-link">title</a></span><span class="op">(</span>main <span class="op">=</span> <span class="st">"Upper hemisphere"</span><span class="op">)</span></span></code></pre></div>
+<div class="cell-output-display">
+<div>
+<figure><p><img src="orientation_plots_files/figure-html/rays-1.png" alt="The slip directions of an example fault dataset in the lower and the upper hemisphere. Filled points lie in the plotted hemisphere, open points in the opposite one." width="768"></p>
+</figure>
+</div>
+</div>
+</div>
 </section></section><section class="level2"><h2 id="pair-objects-linear-element-on-a-plane">Pair Objects (Linear Element on a Plane)<a class="anchor" aria-label="anchor" href="#pair-objects-linear-element-on-a-plane"></a>
 </h2>
 <p><strong>Pair</strong> objects contain plane and line measurements, such as stretching lineations on foliation planes, or intersection lineations on bedding planes etc.</p>
 <div class="cell">
-<div class="sourceCode cell-code" id="cb8"><pre class="downlit sourceCode r">
+<div class="sourceCode cell-code" id="cb11"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/data.html" class="external-link">data</a></span><span class="op">(</span><span class="va">strabo_prj</span><span class="op">)</span></span>
 <span><span class="va">my_pairs</span> <span class="op">&lt;-</span> <span class="fu">structr</span><span class="fu">::</span><span class="fu"><a href="../reference/classes.html">Pair</a></span><span class="op">(</span><span class="va">strabo_prj</span><span class="op">$</span><span class="va">planar</span>, <span class="va">strabo_prj</span><span class="op">$</span><span class="va">linear</span><span class="op">)</span></span>
 <span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">my_pairs</span>, col <span class="op">=</span> <span class="fu"><a href="../reference/assign-color.html">assign_col_d</a></span><span class="op">(</span><span class="va">strabo_prj</span><span class="op">$</span><span class="va">data</span><span class="op">$</span><span class="va">spot_id</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="co">#&gt; Warning in (function (n) : This manual palette can handle a maximum of 8</span></span>
-<span><span class="co">#&gt; values. You have supplied 93</span></span>
+<span><span class="co"># the default palette of assign_col_d() has only 8 colors, but there are more spots</span></span>
+<span><span class="va">spot_cols</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/assign-color.html">assign_col_d</a></span><span class="op">(</span><span class="va">strabo_prj</span><span class="op">$</span><span class="va">data</span><span class="op">$</span><span class="va">spot_id</span>, pal <span class="op">=</span> <span class="fu">viridis</span><span class="fu">::</span><span class="va"><a href="https://sjmgarnier.github.io/viridisLite/reference/viridis.html" class="external-link">turbo</a></span><span class="op">)</span></span>
+<span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">my_pairs</span>, col <span class="op">=</span> <span class="va">spot_cols</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/graphics/title.html" class="external-link">title</a></span><span class="op">(</span><span class="st">"Pairs"</span><span class="op">)</span></span></code></pre></div>
 <div class="cell-output-display">
 <div>
@@ -213,10 +284,8 @@
 </h3>
 <p>The <em>Dip-Pitch-Plunge Diagram</em> is a ternary fabric orientation diagram after Balé and Brun (1989)<a class="footnote-ref" role="doc-noteref" tabindex="0" data-bs-toggle="popover" data-bs-content="&lt;p&gt;Balé, P., &amp;amp; Brun, J.-P. (1989). Late Precambrian thrust and wrench zones in northern Brittany (France). Journal of Structural Geology, 11(4), 391–405. &lt;a href=&quot;https://doi.org/10.1016/0191-8141(89)90017-5&quot; class=&quot;external-link uri&quot;&gt;https://doi.org/10.1016/0191-8141(89)90017-5&lt;/a&gt;&lt;/p&gt;"><sup>1</sup></a> using the pitch and plunge of stretching lineation (X) and the dip of the foliation plane (XY). This can be used to show three-dimensional geometries of fabrics (useful for transpression).</p>
 <div class="cell">
-<div class="sourceCode cell-code" id="cb9"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/balebrun_plot.html">balebrun_plot</a></span><span class="op">(</span><span class="va">my_pairs</span>, col <span class="op">=</span> <span class="fu"><a href="../reference/assign-color.html">assign_col_d</a></span><span class="op">(</span><span class="va">strabo_prj</span><span class="op">$</span><span class="va">data</span><span class="op">$</span><span class="va">spot_id</span><span class="op">)</span>, pch <span class="op">=</span> <span class="fl">16</span><span class="op">)</span></span>
-<span><span class="co">#&gt; Warning in (function (n) : This manual palette can handle a maximum of 8</span></span>
-<span><span class="co">#&gt; values. You have supplied 93</span></span></code></pre></div>
+<div class="sourceCode cell-code" id="cb12"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/balebrun_plot.html">balebrun_plot</a></span><span class="op">(</span><span class="va">my_pairs</span>, col <span class="op">=</span> <span class="va">spot_cols</span>, pch <span class="op">=</span> <span class="fl">16</span><span class="op">)</span></span></code></pre></div>
 <div class="cell-output-display">
 <div>
 <figure><p><img src="orientation_plots_files/figure-html/bale-1.png" alt="Ternary dip-pitch-plunge diagram of the plane-line pairs after Balé and Brun 1989" width="672"></p>
@@ -232,7 +301,7 @@
 </h3>
 <p><code><a href="../reference/vollmer-plot.html">vollmer_plot()</a></code> creates a triangular plot showing the shape of the orientation distribution (after Vollmer, 1990).</p>
 <div class="cell">
-<div class="sourceCode cell-code" id="cb10"><pre class="downlit sourceCode r">
+<div class="sourceCode cell-code" id="cb13"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/vollmer-plot.html">vollmer_plot</a></span><span class="op">(</span><span class="va">planes</span>, col <span class="op">=</span> <span class="st">"#000004"</span>, pch <span class="op">=</span> <span class="fl">1</span>, cex <span class="op">=</span> <span class="fl">2</span>, guides <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/vollmer-plot.html">vollmer_plot</a></span><span class="op">(</span><span class="va">lines</span>, add <span class="op">=</span> <span class="cn">TRUE</span>, col <span class="op">=</span> <span class="st">"#B63679"</span>, pch <span class="op">=</span> <span class="fl">19</span>, cex <span class="op">=</span> <span class="fl">2</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/graphics/legend.html" class="external-link">legend</a></span><span class="op">(</span><span class="st">"topright"</span>, legend <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Lines"</span>, <span class="st">"Planes"</span><span class="op">)</span>, col <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"#B63679"</span>, <span class="st">"#000004"</span><span class="op">)</span>, pch <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">19</span>, <span class="fl">1</span><span class="op">)</span>, cex <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span></code></pre></div>
@@ -247,7 +316,7 @@
 </h3>
 <p><code><a href="../reference/woodcock_plot.html">woodcock_plot()</a></code> creates a logarithmic biplot showing the shape of the orientation distribution (after Woodcock, 1977).</p>
 <div class="cell">
-<div class="sourceCode cell-code" id="cb11"><pre class="downlit sourceCode r">
+<div class="sourceCode cell-code" id="cb14"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/woodcock_plot.html">woodcock_plot</a></span><span class="op">(</span><span class="va">planes</span>, col <span class="op">=</span> <span class="st">"#000004"</span>, pch <span class="op">=</span> <span class="fl">1</span>, cex <span class="op">=</span> <span class="fl">2</span>, guides <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/woodcock_plot.html">woodcock_plot</a></span><span class="op">(</span><span class="va">lines</span>, add <span class="op">=</span> <span class="cn">TRUE</span>, col <span class="op">=</span> <span class="st">"#B63679"</span>, pch <span class="op">=</span> <span class="fl">19</span>, cex <span class="op">=</span> <span class="fl">2</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/graphics/legend.html" class="external-link">legend</a></span><span class="op">(</span><span class="st">"topright"</span>, legend <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Lines"</span>, <span class="st">"Planes"</span><span class="op">)</span>, col <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"#B63679"</span>, <span class="st">"#000004"</span><span class="op">)</span>, pch <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">19</span>, <span class="fl">1</span><span class="op">)</span>, cex <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span></code></pre></div>
@@ -262,7 +331,7 @@
 </h3>
 <p><code><a href="../reference/hsu_plot.html">hsu_plot()</a></code> creates a Lode parameter<a class="footnote-ref" role="doc-noteref" tabindex="0" data-bs-toggle="popover" data-bs-content="&lt;p&gt;Lode, W. (1926). Versuche über den Einfluß der mittleren Hauptspannung auf das Fließen der Metalle Eisen, Kupfer und Nickel. Zeitschrift für Physik, 36(11–12), 913–939. &lt;a href=&quot;https://doi.org/10.1007/BF01400222&quot; class=&quot;external-link uri&quot;&gt;https://doi.org/10.1007/BF01400222&lt;/a&gt;&lt;/p&gt;"><sup>5</sup></a> vs. natural octahedral strain<a class="footnote-ref" role="doc-noteref" tabindex="0" data-bs-toggle="popover" data-bs-content="&lt;p&gt;Nádai, A. (1950). Theory of flow and fracture of solids. McGraw-Hill.&lt;/p&gt;"><sup>6</sup></a> diagram showing the shape of the orientation distribution (after Hsu, 1966).</p>
 <div class="cell">
-<div class="sourceCode cell-code" id="cb12"><pre class="downlit sourceCode r">
+<div class="sourceCode cell-code" id="cb15"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/hsu_plot.html">hsu_plot</a></span><span class="op">(</span><span class="va">planes</span>, col <span class="op">=</span> <span class="st">"#000004"</span>, pch <span class="op">=</span> <span class="fl">1</span>, cex <span class="op">=</span> <span class="fl">2</span>, guides <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/hsu_plot.html">hsu_plot</a></span><span class="op">(</span><span class="va">lines</span>, add <span class="op">=</span> <span class="cn">TRUE</span>, col <span class="op">=</span> <span class="st">"#B63679"</span>, pch <span class="op">=</span> <span class="fl">19</span>, cex <span class="op">=</span> <span class="fl">2</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/graphics/legend.html" class="external-link">legend</a></span><span class="op">(</span><span class="st">"topright"</span>, legend <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Lines"</span>, <span class="st">"Planes"</span><span class="op">)</span>, col <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"#B63679"</span>, <span class="st">"#000004"</span><span class="op">)</span>, pch <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">19</span>, <span class="fl">1</span><span class="op">)</span>, cex <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span></code></pre></div>
@@ -273,11 +342,42 @@
 </div>
 </div>
 </div>
+</section><section class="level3"><h3 id="how-certain-is-the-fabric-shape">How certain is the fabric shape?<a class="anchor" aria-label="anchor" href="#how-certain-is-the-fabric-shape"></a>
+</h3>
+<p>A single point in a fabric plot hides how much the shape depends on the sample. To see this, resample the data with replacement (bootstrap) and plot the fabric of each sample:</p>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb16"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">boot_fabric</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">x</span>, <span class="va">n_iter</span> <span class="op">=</span> <span class="fl">300</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/base/t.html" class="external-link">t</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">replicate</a></span><span class="op">(</span><span class="va">n_iter</span>, <span class="op">{</span></span>
+<span>    <span class="va">i</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/sample.html" class="external-link">sample</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">x</span><span class="op">)</span>, replace <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
+<span>    <span class="fu"><a href="../reference/vollmer.html">vollmer</a></span><span class="op">(</span><span class="va">x</span><span class="op">[</span><span class="va">i</span>, <span class="op">]</span><span class="op">)</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"P"</span>, <span class="st">"G"</span>, <span class="st">"R"</span><span class="op">)</span><span class="op">]</span></span>
+<span>  <span class="op">}</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="op">}</span></span>
+<span></span>
+<span><span class="fu"><a href="../reference/vollmer-plot.html">vollmer_plot</a></span><span class="op">(</span><span class="fu">boot_fabric</span><span class="op">(</span><span class="va">planes</span><span class="op">)</span>, col <span class="op">=</span> <span class="st">"#00000433"</span>, pch <span class="op">=</span> <span class="fl">16</span>, cex <span class="op">=</span> <span class="fl">.6</span>, guides <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
+<span><span class="fu"><a href="../reference/vollmer-plot.html">vollmer_plot</a></span><span class="op">(</span><span class="fu">boot_fabric</span><span class="op">(</span><span class="va">lines</span><span class="op">)</span>, add <span class="op">=</span> <span class="cn">TRUE</span>, col <span class="op">=</span> <span class="st">"#B6367933"</span>, pch <span class="op">=</span> <span class="fl">16</span>, cex <span class="op">=</span> <span class="fl">.6</span><span class="op">)</span></span>
+<span><span class="fu"><a href="../reference/vollmer-plot.html">vollmer_plot</a></span><span class="op">(</span><span class="va">planes</span>, add <span class="op">=</span> <span class="cn">TRUE</span>, col <span class="op">=</span> <span class="st">"#000004"</span>, pch <span class="op">=</span> <span class="fl">1</span>, cex <span class="op">=</span> <span class="fl">2</span>, lwd <span class="op">=</span> <span class="fl">2</span><span class="op">)</span></span>
+<span><span class="fu"><a href="../reference/vollmer-plot.html">vollmer_plot</a></span><span class="op">(</span><span class="va">lines</span>, add <span class="op">=</span> <span class="cn">TRUE</span>, col <span class="op">=</span> <span class="st">"#B63679"</span>, pch <span class="op">=</span> <span class="fl">1</span>, cex <span class="op">=</span> <span class="fl">2</span>, lwd <span class="op">=</span> <span class="fl">2</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/graphics/legend.html" class="external-link">legend</a></span><span class="op">(</span><span class="st">"topright"</span>, legend <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Lines"</span>, <span class="st">"Planes"</span><span class="op">)</span>, col <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"#B63679"</span>, <span class="st">"#000004"</span><span class="op">)</span>, pch <span class="op">=</span> <span class="fl">16</span><span class="op">)</span></span></code></pre></div>
+<div class="cell-output-display">
+<div>
+<figure><p><img src="orientation_plots_files/figure-html/fabric_boot-1.png" alt="Vollmer diagram with clouds of 300 bootstrapped fabrics for the lines and for the planes. The two clouds do not overlap." width="672"></p>
+</figure>
+</div>
+</div>
+</div>
+<p>The two clouds do not overlap, so the lines and the planes clearly have different fabrics. The same trick works for the other diagrams.</p>
+<div>
+<blockquote>
+<p><strong>Tip</strong></p>
+<p>The fabric diagrams also work for strain ellipsoids. For these, there is also the Flinn diagram (<code><a href="../reference/flinn_plot.html">flinn_plot()</a></code>), see <code><a href="../articles/strain.html">vignette("strain")</a></code>.</p>
+</blockquote>
+</div>
 </section></section><section class="level2"><h2 id="density-plots">Density plots<a class="anchor" aria-label="anchor" href="#density-plots"></a>
 </h2>
 <p><strong>Kamb</strong> contours<a class="footnote-ref" role="doc-noteref" tabindex="0" data-bs-toggle="popover" data-bs-content="&lt;p&gt;Kamb, W. B. (1959). Ice Petrofabric Observations from Blue Glacier, Washington, in Relation to Theory and Experiment. Journal of Geophysical Research, 64(11), 1891–1909. &lt;a href=&quot;https://doi.org/10.1029/JZ064i011p01891&quot; class=&quot;external-link uri&quot;&gt;https://doi.org/10.1029/JZ064i011p01891&lt;/a&gt;&lt;/p&gt;"><sup>7</sup></a> and densities can be added to an existing projection plot using the <code>contour</code> functions. Weighted densities can be controlled by the <code>weights</code> argument and are useful when the orientation measurements have different accuracies.</p>
 <div class="cell">
-<div class="sourceCode cell-code" id="cb13"><pre class="downlit sourceCode r">
+<div class="sourceCode cell-code" id="cb17"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">example_planes_df</span><span class="op">$</span><span class="va">quality</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/ifelse.html" class="external-link">ifelse</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/NA.html" class="external-link">is.na</a></span><span class="op">(</span><span class="va">example_planes_df</span><span class="op">$</span><span class="va">quality</span><span class="op">)</span>, <span class="fl">6</span>, <span class="va">example_planes_df</span><span class="op">$</span><span class="va">quality</span><span class="op">)</span> <span class="co"># replacing NA values with 6</span></span>
 <span><span class="va">plane_weightings</span> <span class="op">&lt;-</span> <span class="fl">6</span> <span class="op">/</span> <span class="va">example_planes_df</span><span class="op">$</span><span class="va">quality</span></span>
 <span></span>
@@ -293,7 +393,7 @@
 </div>
 <p><code><a href="../reference/stereo_contour.html">contour()</a></code> adds contour lines, while <code><a href="../reference/stereo_contour.html">contourf()</a></code> adds filled contours and <code><a href="../reference/stereo_contour.html">image()</a></code> adds a density image (i.e. a dense grid of colored rectangles). See <code><a href="../reference/stereo_contour.html">?contour</a></code>, <code><a href="../reference/stereo_contour.html">?contourf</a></code>, and <code><a href="../reference/stereo_contour.html">?image</a></code> for more information.</p>
 <div class="cell">
-<div class="sourceCode cell-code" id="cb14"><pre class="downlit sourceCode r">
+<div class="sourceCode cell-code" id="cb18"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/stereoplot.html">stereoplot</a></span><span class="op">(</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/graphics/points.html" class="external-link">points</a></span><span class="op">(</span><span class="va">planes</span>, col <span class="op">=</span> <span class="st">"grey"</span>, pch <span class="op">=</span> <span class="fl">16</span>, cex <span class="op">=</span> <span class="fl">.5</span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/stereo_contour.html">contourf</a></span><span class="op">(</span><span class="va">planes</span>, add <span class="op">=</span> <span class="cn">TRUE</span>, density.params <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>weights <span class="op">=</span> <span class="va">plane_weightings</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
@@ -304,11 +404,420 @@
 </div>
 </div>
 </div>
-</section><section class="level2"><h2 id="synopsis">Synopsis<a class="anchor" aria-label="anchor" href="#synopsis"></a>
+<section class="level3"><h3 id="comparison-of-the-density-methods">Comparison of the density methods<a class="anchor" aria-label="anchor" href="#comparison-of-the-density-methods"></a>
+</h3>
+<p>There are two families of methods:</p>
+<ul>
+<li>
+<strong>Counting methods</strong> count the measurements around each grid point. In the <em>Schmidt</em> method, the counting circle has a fixed size of 1% of the hemisphere. In the <em>Kamb</em> method, the size depends on the number of measurements <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>n</mi><annotation encoding="application/x-tex">n</annotation></semantics></math> and on a smoothing factor <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>k</mi><annotation encoding="application/x-tex">k</annotation></semantics></math> (<code>sigma</code>, 3 by default): the expected count of a uniform distribution is <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>k</mi><annotation encoding="application/x-tex">k</annotation></semantics></math> times its standard deviation<a class="footnote-ref" role="doc-noteref" tabindex="0" data-bs-toggle="popover" data-bs-content="&lt;p&gt;Kamb (1959). See also Davis, J. R., &amp;amp; Titus, S. J. (2017). Modern methods of analysis for three-dimensional orientational data. Journal of Structural Geology, 96, 65–89, p. 73. &lt;a href=&quot;https://doi.org/10.1016/j.jsg.2017.01.002&quot; class=&quot;external-link uri&quot;&gt;https://doi.org/10.1016/j.jsg.2017.01.002&lt;/a&gt;&lt;/p&gt;"><sup>8</sup></a>. Measurements near the center of the circle can get a higher weight, which gives smoother contours<a class="footnote-ref" role="doc-noteref" tabindex="0" data-bs-toggle="popover" data-bs-content="&lt;p&gt;Vollmer, F. W. (1995). C program for automatic contouring of spherical orientation data using a modified Kamb method. Computers &amp;amp; Geosciences, 21(1), 31–49.&lt;/p&gt;"><sup>9</sup></a>.</li>
+<li>
+<strong>Kernel density estimates</strong> put a small probability distribution (the kernel) on each measurement and average them. The usual kernel on the sphere is the von Mises-Fisher distribution<a class="footnote-ref" role="doc-noteref" tabindex="0" data-bs-toggle="popover" data-bs-content="&lt;p&gt;Jupp, P. E., &amp;amp; Mardia, K. V. (1989). A unified view of the theory of directional statistics, 1975-1988. International Statistical Review, 57(3), 261–294, p. 281. &lt;a href=&quot;https://doi.org/10.2307/1403799&quot; class=&quot;external-link uri&quot;&gt;https://doi.org/10.2307/1403799&lt;/a&gt;&lt;/p&gt;"><sup>10</sup></a>. {structr} also has the de la Vallée Poussin kernel<a class="footnote-ref" role="doc-noteref" tabindex="0" data-bs-toggle="popover" data-bs-content="&lt;p&gt;Schaeben, H. (1997). A simple standard orientation density function: The hyperspherical de la Vallée Poussin kernel. Physica Status Solidi (B), 200(2), 367–376.&lt;/p&gt;"><sup>11</sup></a>.</li>
+</ul>
+<table class="table caption-top">
+<colgroup>
+<col style="width: 31%">
+<col style="width: 31%">
+<col style="width: 9%">
+<col style="width: 26%">
+</colgroup>
+<thead><tr class="header">
+<th>Method</th>
+<th><code>density.params = list(...)</code></th>
+<th>Smoothing</th>
+<th>Density of a uniform distribution</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td>Schmidt, 1% circle</td>
+<td><code>FUN = schmidt_count</code></td>
+<td>fixed</td>
+<td>1</td>
+</tr>
+<tr class="even">
+<td>Kamb, all counts equal</td>
+<td><code>FUN = kamb_count</code></td>
+<td><code>sigma</code></td>
+<td><code>sigma</code></td>
+</tr>
+<tr class="odd">
+<td>Kamb, linear weights</td>
+<td><code>FUN = linear_inverse_kamb</code></td>
+<td><code>sigma</code></td>
+<td><code>sigma</code></td>
+</tr>
+<tr class="even">
+<td>Kamb, squared weights</td>
+<td><code>FUN = square_inverse_kamb</code></td>
+<td><code>sigma</code></td>
+<td><code>sigma</code></td>
+</tr>
+<tr class="odd">
+<td>Kamb, exponential weights (the default)</td>
+<td><code>FUN = exponential_kamb</code></td>
+<td><code>sigma</code></td>
+<td><code>sigma</code></td>
+</tr>
+<tr class="even">
+<td>von Mises-Fisher kernel</td>
+<td><code>kernel = "vmf"</code></td>
+<td><code>vmf_hw</code></td>
+<td>1</td>
+</tr>
+<tr class="odd">
+<td>de la Vallée Poussin kernel</td>
+<td><code>kernel = "poussin"</code></td>
+<td><code>halfwidth</code></td>
+<td>1</td>
+</tr>
+</tbody>
+</table>
+<p>The <strong>units differ</strong>: Kamb densities are in standard deviations, the others are multiples of the uniform density. The same number therefore does not mean the same density. To compare the methods, divide the Kamb densities by <code>sigma</code>. Then, 1 is the density of a uniform distribution for all methods.</p>
+<section class="level4"><h4 id="weight-of-a-measurement">Weight of a measurement<a class="anchor" aria-label="anchor" href="#weight-of-a-measurement"></a>
+</h4>
+<p>What distinguishes the methods is how the weight of a measurement decreases with its angular distance from the grid point:</p>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb19"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">counting</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
+<span>  <span class="st">"Schmidt (1% circle)"</span> <span class="op">=</span> <span class="va">schmidt_count</span>,</span>
+<span>  <span class="st">"Kamb, equal"</span> <span class="op">=</span> <span class="va">kamb_count</span>,</span>
+<span>  <span class="st">"Kamb, linear"</span> <span class="op">=</span> <span class="va">linear_inverse_kamb</span>,</span>
+<span>  <span class="st">"Kamb, squared"</span> <span class="op">=</span> <span class="va">square_inverse_kamb</span>,</span>
+<span>  <span class="st">"Kamb, exponential"</span> <span class="op">=</span> <span class="va">exponential_kamb</span></span>
+<span><span class="op">)</span></span>
+<span><span class="va">counting_cols</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"grey50"</span>, <span class="fu">viridis</span><span class="fu">::</span><span class="fu"><a href="https://sjmgarnier.github.io/viridisLite/reference/viridis.html" class="external-link">magma</a></span><span class="op">(</span><span class="fl">4</span>, end <span class="op">=</span> <span class="fl">.8</span><span class="op">)</span><span class="op">)</span></span>
+<span></span>
+<span><span class="va">distance</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">50</span>, by <span class="op">=</span> <span class="fl">.1</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/range.html" class="external-link">range</a></span><span class="op">(</span><span class="va">distance</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">1</span><span class="op">)</span>,</span>
+<span>  type <span class="op">=</span> <span class="st">"n"</span>, las <span class="op">=</span> <span class="fl">1</span>,</span>
+<span>  xlab <span class="op">=</span> <span class="st">"Angular distance (degrees)"</span>, ylab <span class="op">=</span> <span class="st">"Relative weight"</span>,</span>
+<span>  main <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste</a></span><span class="op">(</span><span class="st">"n ="</span>, <span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">planes</span><span class="op">)</span>, <span class="st">"and sigma = 3"</span><span class="op">)</span></span>
+<span><span class="op">)</span></span>
+<span><span class="kw">for</span> <span class="op">(</span><span class="va">i</span> <span class="kw">in</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_along</a></span><span class="op">(</span><span class="va">counting</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="va">w</span> <span class="op">&lt;-</span> <span class="va">counting</span><span class="op">[[</span><span class="va">i</span><span class="op">]</span><span class="op">]</span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Trig.html" class="external-link">cos</a></span><span class="op">(</span><span class="va">distance</span> <span class="op">*</span> <span class="va">pi</span> <span class="op">/</span> <span class="fl">180</span><span class="op">)</span>, sigma <span class="op">=</span> <span class="fl">3</span>, n <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">planes</span><span class="op">)</span><span class="op">)</span><span class="op">$</span><span class="va">count</span></span>
+<span>  <span class="fu"><a href="../reference/lines.html">lines</a></span><span class="op">(</span><span class="va">distance</span>, <span class="va">w</span> <span class="op">/</span> <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">max</a></span><span class="op">(</span><span class="va">w</span><span class="op">)</span>, col <span class="op">=</span> <span class="va">counting_cols</span><span class="op">[</span><span class="va">i</span><span class="op">]</span>, lwd <span class="op">=</span> <span class="fl">2</span>, lty <span class="op">=</span> <span class="kw">if</span> <span class="op">(</span><span class="va">i</span> <span class="op">==</span> <span class="fl">1</span><span class="op">)</span> <span class="fl">2</span> <span class="kw">else</span> <span class="fl">1</span><span class="op">)</span></span>
+<span><span class="op">}</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/graphics/legend.html" class="external-link">legend</a></span><span class="op">(</span><span class="st">"topright"</span>, legend <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">counting</span><span class="op">)</span>, col <span class="op">=</span> <span class="va">counting_cols</span>, lwd <span class="op">=</span> <span class="fl">2</span>, lty <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">2</span>, <span class="fl">1</span>, <span class="fl">1</span>, <span class="fl">1</span>, <span class="fl">1</span><span class="op">)</span>, bty <span class="op">=</span> <span class="st">"n"</span><span class="op">)</span></span></code></pre></div>
+<div class="cell-output-display">
+<div>
+<figure><p><img src="orientation_plots_files/figure-html/dens_weights-1.png" alt="Line plot of the relative weight against the angular distance. The weight of the Schmidt and the simple Kamb method drops abruptly from 1 to 0 at 8 and 17 degrees. The other Kamb methods decrease gradually." width="672"></p>
+</figure>
+</div>
+</div>
+</div>
+<p>The abrupt edge of the two simple counting circles makes the contours jagged. The exponential weights are equivalent to a von Mises-Fisher kernel whose bandwidth follows from <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>n</mi><annotation encoding="application/x-tex">n</annotation></semantics></math> and <code>sigma</code>.</p>
+</section><section class="level4"><h4 id="the-same-data-with-each-method">The same data with each method<a class="anchor" aria-label="anchor" href="#the-same-data-with-each-method"></a>
+</h4>
+<p>First, we calculate the densities in multiples of the uniform density:</p>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb20"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">sigma</span> <span class="op">&lt;-</span> <span class="fl">3</span></span>
+<span><span class="va">methods</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">lapply</a></span><span class="op">(</span><span class="va">counting</span>, <span class="kw">function</span><span class="op">(</span><span class="va">f</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>FUN <span class="op">=</span> <span class="va">f</span>, sigma <span class="op">=</span> <span class="va">sigma</span><span class="op">)</span><span class="op">)</span>,</span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="st">"de la Vallée Poussin kernel"</span> <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>kernel <span class="op">=</span> <span class="st">"poussin"</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="op">)</span></span>
+<span></span>
+<span><span class="va">densities</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">lapply</a></span><span class="op">(</span><span class="va">methods</span>, <span class="kw">function</span><span class="op">(</span><span class="va">p</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="va">d</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/do.call.html" class="external-link">do.call</a></span><span class="op">(</span><span class="va">density</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>x <span class="op">=</span> <span class="va">planes</span><span class="op">)</span>, <span class="va">p</span><span class="op">)</span><span class="op">)</span></span>
+<span>  <span class="va">is_kamb</span> <span class="op">&lt;-</span> <span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/NULL.html" class="external-link">is.null</a></span><span class="op">(</span><span class="va">p</span><span class="op">$</span><span class="va">FUN</span><span class="op">)</span> <span class="op">&amp;&amp;</span> <span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/identical.html" class="external-link">identical</a></span><span class="op">(</span><span class="va">p</span><span class="op">$</span><span class="va">FUN</span>, <span class="va">schmidt_count</span><span class="op">)</span></span>
+<span>  <span class="kw">if</span> <span class="op">(</span><span class="va">is_kamb</span><span class="op">)</span> <span class="va">d</span><span class="op">$</span><span class="va">density</span> <span class="op">&lt;-</span> <span class="va">d</span><span class="op">$</span><span class="va">density</span> <span class="op">/</span> <span class="va">sigma</span></span>
+<span>  <span class="va">d</span></span>
+<span><span class="op">}</span><span class="op">)</span></span></code></pre></div>
+</div>
+<p>Then, we plot all of them with the same contour levels. White areas are less dense than a uniform distribution:</p>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb21"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">dens_levels</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">1.5</span>, <span class="fl">2</span>, <span class="fl">3</span>, <span class="fl">4</span>, <span class="fl">5</span>, <span class="fl">6</span>, <span class="fl">1000</span><span class="op">)</span></span>
+<span><span class="va">dens_cols</span> <span class="op">&lt;-</span> <span class="fu">viridis</span><span class="fu">::</span><span class="fu"><a href="https://sjmgarnier.github.io/viridisLite/reference/viridis.html" class="external-link">viridis</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/length.html" class="external-link">length</a></span><span class="op">(</span><span class="va">dens_levels</span><span class="op">)</span> <span class="op">-</span> <span class="fl">1</span>, direction <span class="op">=</span> <span class="op">-</span><span class="fl">1</span><span class="op">)</span></span>
+<span><span class="va">dens_labels</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"1–1.5"</span>, <span class="st">"1.5–2"</span>, <span class="st">"2–3"</span>, <span class="st">"3–4"</span>, <span class="st">"4–5"</span>, <span class="st">"5–6"</span>, <span class="st">"&gt; 6"</span><span class="op">)</span></span>
+<span></span>
+<span><span class="va">plot_density</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">d</span>, <span class="va">main</span>, <span class="va">x</span> <span class="op">=</span> <span class="va">planes</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="fu"><a href="../reference/stereo_contour.html">contourf</a></span><span class="op">(</span><span class="va">d</span>, levels <span class="op">=</span> <span class="va">dens_levels</span>, col <span class="op">=</span> <span class="va">dens_cols</span><span class="op">)</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/graphics/points.html" class="external-link">points</a></span><span class="op">(</span><span class="va">x</span>, pch <span class="op">=</span> <span class="fl">16</span>, cex <span class="op">=</span> <span class="fl">.3</span><span class="op">)</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/graphics/title.html" class="external-link">title</a></span><span class="op">(</span>main <span class="op">=</span> <span class="va">main</span><span class="op">)</span></span>
+<span><span class="op">}</span></span>
+<span><span class="va">density_key</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/graphics/par.html" class="external-link">par</a></span><span class="op">(</span>mar <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">0</span>, <span class="fl">0</span>, <span class="fl">0</span><span class="op">)</span><span class="op">)</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/graphics/frame.html" class="external-link">plot.new</a></span><span class="op">(</span><span class="op">)</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/graphics/legend.html" class="external-link">legend</a></span><span class="op">(</span><span class="st">"center"</span>,</span>
+<span>    legend <span class="op">=</span> <span class="va">dens_labels</span>, fill <span class="op">=</span> <span class="va">dens_cols</span>, horiz <span class="op">=</span> <span class="cn">TRUE</span>, bty <span class="op">=</span> <span class="st">"n"</span>,</span>
+<span>    title <span class="op">=</span> <span class="st">"Multiples of the uniform density"</span></span>
+<span>  <span class="op">)</span></span>
+<span><span class="op">}</span></span>
+<span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/graphics/layout.html" class="external-link">layout</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">rbind</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">matrix</a></span><span class="op">(</span><span class="fl">1</span><span class="op">:</span><span class="fl">6</span>, <span class="fl">2</span>, byrow <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span>, <span class="fl">7</span><span class="op">)</span>, heights <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">1</span>, <span class="fl">.25</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/graphics/par.html" class="external-link">par</a></span><span class="op">(</span>mar <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">1</span>, <span class="fl">3</span>, <span class="fl">1</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="kw">for</span> <span class="op">(</span><span class="va">i</span> <span class="kw">in</span> <span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">densities</span><span class="op">)</span><span class="op">)</span> <span class="fu">plot_density</span><span class="op">(</span><span class="va">densities</span><span class="op">[[</span><span class="va">i</span><span class="op">]</span><span class="op">]</span>, main <span class="op">=</span> <span class="va">i</span><span class="op">)</span></span>
+<span><span class="fu">density_key</span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
+<div class="cell-output-display">
+<div>
+<figure><p><img src="orientation_plots_files/figure-html/dens_compare-1.png" alt="Six equal-area projections of the same poles to planes, one for each density method, with the same colors. All show two maxima along a girdle. The Schmidt method is patchy, the simple Kamb method is jagged, and the other four are smooth and similar." width="864"></p>
+</figure>
+</div>
+</div>
+</div>
+<div class="cell">
+<div class="cell-output-display">
+<table class="table caption-top">
+<caption>Densities in multiples of the uniform density.</caption>
+<thead><tr class="header">
+<th style="text-align: left;"></th>
+<th style="text-align: right;">Mean</th>
+<th style="text-align: right;">Maximum</th>
+<th style="text-align: right;">Empty area (%)</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">Schmidt (1% circle)</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">9.0</td>
+<td style="text-align: right;">51</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Kamb, equal</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">6.0</td>
+<td style="text-align: right;">23</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Kamb, linear</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">5.7</td>
+<td style="text-align: right;">19</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Kamb, squared</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">5.7</td>
+<td style="text-align: right;">17</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Kamb, exponential</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">5.6</td>
+<td style="text-align: right;">12</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">de la Vallée Poussin kernel</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">5.9</td>
+<td style="text-align: right;">15</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<ul>
+<li>The mean is 1 for each method, which confirms that the scales are the same.</li>
+<li>All methods find the two maxima along the girdle. This is a feature of the data, and not of the method.</li>
+<li>The <em>Schmidt</em> method has the highest maximum and the most empty areas. Its circle is too small for this number of measurements, and does not adapt to it.</li>
+<li>The weighted Kamb methods and the kernel are hard to tell apart. The choice of the kernel matters little, but the <strong>amount of smoothing</strong> matters a lot, as the next section shows.</li>
+</ul>
+<div>
+<blockquote>
+<p><strong>Note</strong></p>
+<p>Report the method, the smoothing, the number of measurements, and the units of the contours in the figure caption. Otherwise, the contours cannot be compared with those of other studies.</p>
+</blockquote>
+</div>
+</section><section class="level4"><h4 id="smoothing">Smoothing<a class="anchor" aria-label="anchor" href="#smoothing"></a>
+</h4>
+<p>The smoothing is set by <code>sigma</code> for the Kamb methods, and by the <code>halfwidth</code> for the de la Vallée Poussin kernel, which is the full width of the kernel at half of its maximum<a class="footnote-ref" role="doc-noteref" tabindex="0" data-bs-toggle="popover" data-bs-content="&lt;p&gt;Schaeben (1997), p. 371. Note that MTEX calls half of this angle the halfwidth.&lt;/p&gt;"><sup>12</sup></a>:</p>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb22"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/graphics/layout.html" class="external-link">layout</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">rbind</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">matrix</a></span><span class="op">(</span><span class="fl">1</span><span class="op">:</span><span class="fl">6</span>, <span class="fl">2</span>, byrow <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span>, <span class="fl">7</span><span class="op">)</span>, heights <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">1</span>, <span class="fl">.25</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/graphics/par.html" class="external-link">par</a></span><span class="op">(</span>mar <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">1</span>, <span class="fl">3</span>, <span class="fl">1</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="kw">for</span> <span class="op">(</span><span class="va">k</span> <span class="kw">in</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">3</span>, <span class="fl">9</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="va">d</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/density.html">density</a></span><span class="op">(</span><span class="va">planes</span>, sigma <span class="op">=</span> <span class="va">k</span><span class="op">)</span></span>
+<span>  <span class="va">d</span><span class="op">$</span><span class="va">density</span> <span class="op">&lt;-</span> <span class="va">d</span><span class="op">$</span><span class="va">density</span> <span class="op">/</span> <span class="va">k</span></span>
+<span>  <span class="fu">plot_density</span><span class="op">(</span><span class="va">d</span>, main <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste</a></span><span class="op">(</span><span class="st">"Kamb, sigma ="</span>, <span class="va">k</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="op">}</span></span>
+<span><span class="kw">for</span> <span class="op">(</span><span class="va">b</span> <span class="kw">in</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">8</span>, <span class="fl">20</span>, <span class="fl">60</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="va">d</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/density.html">density</a></span><span class="op">(</span><span class="va">planes</span>, kernel <span class="op">=</span> <span class="st">"poussin"</span>, halfwidth <span class="op">=</span> <span class="va">b</span><span class="op">)</span></span>
+<span>  <span class="fu">plot_density</span><span class="op">(</span><span class="va">d</span>, main <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste0</a></span><span class="op">(</span><span class="st">"Poussin, halfwidth = "</span>, <span class="va">b</span>, <span class="st">"°"</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="op">}</span></span>
+<span><span class="fu">density_key</span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
+<div class="cell-output-display">
+<div>
+<figure><p><img src="orientation_plots_files/figure-html/dens_smoothing-1.png" alt="Six equal-area projections of the same poles to planes. From left to right, the smoothing increases, for the Kamb method in the upper row and for the de la Vallée Poussin kernel in the lower row. Little smoothing gives many small maxima, and strong smoothing merges them into one." width="864"></p>
+</figure>
+</div>
+</div>
+</div>
+<p>With too little smoothing (left), we see the noise of the individual measurements. With too much (right), the two limbs merge into one maximum across the edge of the net. The data can also choose the halfwidth, either by cross-validation (<code>"cross"</code>, the default), or with a rule of thumb (<code>"rot"</code>):</p>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb23"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">sapply</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"cross"</span>, <span class="st">"rot"</span><span class="op">)</span>, <span class="kw">function</span><span class="op">(</span><span class="va">m</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span></span>
+<span>    lines <span class="op">=</span> <span class="fu"><a href="../reference/density.html">density</a></span><span class="op">(</span><span class="va">lines</span>, kernel <span class="op">=</span> <span class="st">"poussin"</span>, vmf_optimal <span class="op">=</span> <span class="va">m</span><span class="op">)</span><span class="op">$</span><span class="va">halfwidth</span>,</span>
+<span>    planes <span class="op">=</span> <span class="fu"><a href="../reference/density.html">density</a></span><span class="op">(</span><span class="va">planes</span>, kernel <span class="op">=</span> <span class="st">"poussin"</span>, vmf_optimal <span class="op">=</span> <span class="va">m</span><span class="op">)</span><span class="op">$</span><span class="va">halfwidth</span></span>
+<span>  <span class="op">)</span></span>
+<span><span class="op">}</span><span class="op">)</span></span>
+<span><span class="co">#&gt;           cross      rot</span></span>
+<span><span class="co">#&gt; lines  18.29650 15.79840</span></span>
+<span><span class="co">#&gt; planes 17.97904 28.02995</span></span></code></pre></div>
+</div>
+<p>The rule of thumb assumes a single cluster. Both methods are close for the lines, but the rule of thumb smooths the two limbs of the planes much more than the cross-validation.</p>
+</section></section><section class="level3"><h3 id="is-a-maximum-real">Is a maximum real?<a class="anchor" aria-label="anchor" href="#is-a-maximum-real"></a>
+</h3>
+<p>Even random orientations have maxima. To find out which density can be reached by chance, we simulate uniform datasets of the same size and keep the highest density of each:</p>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb24"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">max_density</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">x</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">max</a></span><span class="op">(</span><span class="fu"><a href="../reference/density.html">density</a></span><span class="op">(</span><span class="va">x</span>, n <span class="op">=</span> <span class="fl">64</span>, sigma <span class="op">=</span> <span class="fl">3</span><span class="op">)</span><span class="op">$</span><span class="va">density</span>, na.rm <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span> <span class="op">/</span> <span class="fl">3</span></span>
+<span></span>
+<span><span class="va">random_max</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">replicate</a></span><span class="op">(</span><span class="fl">200</span>, <span class="fu">max_density</span><span class="op">(</span><span class="fu"><a href="../reference/uniform-spherical.html">runif.spherical</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">planes</span><span class="op">)</span>, <span class="st">"Plane"</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">threshold</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/unname.html" class="external-link">unname</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/quantile.html" class="external-link">quantile</a></span><span class="op">(</span><span class="va">random_max</span>, <span class="fl">.95</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">threshold</span></span>
+<span><span class="co">#&gt; [1] 2.519563</span></span></code></pre></div>
+</div>
+<p>Only 5% of the random datasets reach this density anywhere (in multiples of the uniform density). It is drawn as a thick red line:</p>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb25"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">random_planes</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/uniform-spherical.html">runif.spherical</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">planes</span><span class="op">)</span>, <span class="st">"Plane"</span><span class="op">)</span></span>
+<span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/graphics/layout.html" class="external-link">layout</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">rbind</a></span><span class="op">(</span><span class="fl">1</span><span class="op">:</span><span class="fl">2</span>, <span class="fl">3</span><span class="op">)</span>, heights <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">.25</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/graphics/par.html" class="external-link">par</a></span><span class="op">(</span>mar <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">1</span>, <span class="fl">3</span>, <span class="fl">1</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="kw">for</span> <span class="op">(</span><span class="va">x</span> <span class="kw">in</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="va">planes</span>, <span class="va">random_planes</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="va">d</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/density.html">density</a></span><span class="op">(</span><span class="va">x</span>, sigma <span class="op">=</span> <span class="fl">3</span><span class="op">)</span></span>
+<span>  <span class="va">d</span><span class="op">$</span><span class="va">density</span> <span class="op">&lt;-</span> <span class="va">d</span><span class="op">$</span><span class="va">density</span> <span class="op">/</span> <span class="fl">3</span></span>
+<span>  <span class="fu">plot_density</span><span class="op">(</span><span class="va">d</span>, main <span class="op">=</span> <span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/identical.html" class="external-link">identical</a></span><span class="op">(</span><span class="va">x</span>, <span class="va">planes</span><span class="op">)</span><span class="op">)</span> <span class="st">"Example planes"</span> <span class="kw">else</span> <span class="st">"Random planes"</span>, x <span class="op">=</span> <span class="va">x</span><span class="op">)</span></span>
+<span>  <span class="fu"><a href="../reference/stereo_contour.html">contour</a></span><span class="op">(</span><span class="va">d</span>, add <span class="op">=</span> <span class="cn">TRUE</span>, levels <span class="op">=</span> <span class="va">threshold</span>, col <span class="op">=</span> <span class="st">"red"</span>, lwd <span class="op">=</span> <span class="fl">3</span>, drawlabels <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
+<span><span class="op">}</span></span>
+<span><span class="fu">density_key</span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
+<div class="cell-output-display">
+<div>
+<figure><p><img src="orientation_plots_files/figure-html/dens_noise_plot-1.png" alt="Equal-area projections of the planes and of a random dataset of the same size, with the same colors. The random dataset has several weak maxima, but only the maxima of the planes are above the threshold." width="864"></p>
+</figure>
+</div>
+</div>
+</div>
+<p>See <code><a href="../articles/statistics.html">vignette("statistics")</a></code> for formal tests of uniformity.</p>
+</section><section class="level3"><h3 id="contours-that-enclose-a-share-of-the-data">Contours that enclose a share of the data<a class="anchor" aria-label="anchor" href="#contours-that-enclose-a-share-of-the-data"></a>
+</h3>
+<p>Density values are hard to explain to readers. “Half of the distribution lies inside this line” is easier. In the equal-area projection, all grid cells have the same area. The level is thus found by adding up the cells, starting with the densest one:</p>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb26"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">share_levels</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">d</span>, <span class="va">share</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="va">z</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/sort.html" class="external-link">sort</a></span><span class="op">(</span><span class="va">d</span><span class="op">$</span><span class="va">density</span>, decreasing <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span> <span class="co"># removes the NA outside the net</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">vapply</a></span><span class="op">(</span><span class="va">share</span>, <span class="kw">function</span><span class="op">(</span><span class="va">p</span><span class="op">)</span> <span class="va">z</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/which.html" class="external-link">which</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/cumsum.html" class="external-link">cumsum</a></span><span class="op">(</span><span class="va">z</span><span class="op">)</span> <span class="op">&gt;=</span> <span class="va">p</span> <span class="op">*</span> <span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="va">z</span><span class="op">)</span><span class="op">)</span><span class="op">[</span><span class="fl">1</span><span class="op">]</span><span class="op">]</span>, <span class="fu"><a href="https://rdrr.io/r/base/numeric.html" class="external-link">numeric</a></span><span class="op">(</span><span class="fl">1</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="op">}</span></span>
+<span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/graphics/par.html" class="external-link">par</a></span><span class="op">(</span>mfrow <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">2</span><span class="op">)</span>, mar <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">1</span>, <span class="fl">3</span>, <span class="fl">1</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="kw">for</span> <span class="op">(</span><span class="va">x</span> <span class="kw">in</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="va">lines</span>, <span class="va">planes</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="va">d</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/density.html">density</a></span><span class="op">(</span><span class="va">x</span>, kernel <span class="op">=</span> <span class="st">"poussin"</span><span class="op">)</span></span>
+<span>  <span class="fu"><a href="../reference/stereoplot.html">stereoplot</a></span><span class="op">(</span>title <span class="op">=</span> <span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="../reference/classes.html">is.Line</a></span><span class="op">(</span><span class="va">x</span><span class="op">)</span><span class="op">)</span> <span class="st">"Lines"</span> <span class="kw">else</span> <span class="st">"Poles to planes"</span><span class="op">)</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/graphics/points.html" class="external-link">points</a></span><span class="op">(</span><span class="va">x</span>, col <span class="op">=</span> <span class="st">"grey60"</span>, pch <span class="op">=</span> <span class="fl">16</span>, cex <span class="op">=</span> <span class="fl">.5</span><span class="op">)</span></span>
+<span>  <span class="fu"><a href="../reference/stereo_contour.html">contour</a></span><span class="op">(</span><span class="va">d</span>,</span>
+<span>    add <span class="op">=</span> <span class="cn">TRUE</span>, levels <span class="op">=</span> <span class="fu">share_levels</span><span class="op">(</span><span class="va">d</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">.9</span>, <span class="fl">.5</span><span class="op">)</span><span class="op">)</span>, labels <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"90%"</span>, <span class="st">"50%"</span><span class="op">)</span>,</span>
+<span>    col <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"#FB8861"</span>, <span class="st">"#B63679"</span><span class="op">)</span>, lwd <span class="op">=</span> <span class="fl">2</span></span>
+<span>  <span class="op">)</span></span>
+<span><span class="op">}</span></span></code></pre></div>
+<div class="cell-output-display">
+<div>
+<figure><p><img src="orientation_plots_files/figure-html/dens_hdr-1.png" alt="Equal-area projections of the lines and the poles to planes with the contours that enclose 50 and 90 percent of the estimated density" width="768"></p>
+</figure>
+</div>
+</div>
+</div>
+<div>
+<blockquote>
+<p><strong>Note</strong></p>
+<p>These contours describe the spread of the <em>data</em>. They are not confidence regions of the mean, which are much smaller (see <code><a href="../reference/stereo_confidence.html">stereo_confidence()</a></code>).</p>
+</blockquote>
+</div>
+</section><section class="level3"><h3 id="what-do-the-weights-change">What do the weights change?<a class="anchor" aria-label="anchor" href="#what-do-the-weights-change"></a>
+</h3>
+<p>Densities from the same grid can be subtracted. This shows where the quality of the measurements changes the picture. Use the same <code>halfwidth</code> for both:</p>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb27"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">unweighted</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/density.html">density</a></span><span class="op">(</span><span class="va">planes</span>, kernel <span class="op">=</span> <span class="st">"poussin"</span>, halfwidth <span class="op">=</span> <span class="fl">25</span><span class="op">)</span></span>
+<span><span class="va">weighted</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/density.html">density</a></span><span class="op">(</span><span class="va">planes</span>, kernel <span class="op">=</span> <span class="st">"poussin"</span>, halfwidth <span class="op">=</span> <span class="fl">25</span>, weights <span class="op">=</span> <span class="va">plane_weightings</span><span class="op">)</span></span>
+<span></span>
+<span><span class="va">difference</span> <span class="op">&lt;-</span> <span class="va">weighted</span></span>
+<span><span class="va">difference</span><span class="op">$</span><span class="va">density</span> <span class="op">&lt;-</span> <span class="va">weighted</span><span class="op">$</span><span class="va">density</span> <span class="op">-</span> <span class="va">unweighted</span><span class="op">$</span><span class="va">density</span></span>
+<span><span class="va">diff_levels</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq</a></span><span class="op">(</span><span class="op">-</span><span class="fl">1.05</span>, <span class="fl">1.05</span>, by <span class="op">=</span> <span class="fl">.1</span><span class="op">)</span> <span class="op">*</span> <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">max</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">abs</a></span><span class="op">(</span><span class="va">difference</span><span class="op">$</span><span class="va">density</span><span class="op">)</span>, na.rm <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
+<span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/graphics/layout.html" class="external-link">layout</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">rbind</a></span><span class="op">(</span><span class="fl">1</span><span class="op">:</span><span class="fl">3</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">4</span>, <span class="fl">4</span>, <span class="fl">5</span><span class="op">)</span><span class="op">)</span>, heights <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">.3</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/graphics/par.html" class="external-link">par</a></span><span class="op">(</span>mar <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">1</span>, <span class="fl">3</span>, <span class="fl">1</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="fu">plot_density</span><span class="op">(</span><span class="va">unweighted</span>, main <span class="op">=</span> <span class="st">"Unweighted"</span><span class="op">)</span></span>
+<span><span class="fu">plot_density</span><span class="op">(</span><span class="va">weighted</span>, main <span class="op">=</span> <span class="st">"Weighted"</span><span class="op">)</span></span>
+<span><span class="fu"><a href="../reference/stereo_contour.html">image</a></span><span class="op">(</span><span class="va">difference</span>, levels <span class="op">=</span> <span class="va">diff_levels</span>, col <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/grDevices/palettes.html" class="external-link">hcl.colors</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/length.html" class="external-link">length</a></span><span class="op">(</span><span class="va">diff_levels</span><span class="op">)</span> <span class="op">-</span> <span class="fl">1</span>, <span class="st">"Blue-Red 3"</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/graphics/title.html" class="external-link">title</a></span><span class="op">(</span>main <span class="op">=</span> <span class="st">"Weighted - unweighted"</span><span class="op">)</span></span>
+<span><span class="fu">density_key</span><span class="op">(</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/graphics/frame.html" class="external-link">plot.new</a></span><span class="op">(</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/graphics/legend.html" class="external-link">legend</a></span><span class="op">(</span><span class="st">"center"</span>,</span>
+<span>  legend <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"lower"</span>, <span class="st">"equal"</span>, <span class="st">"higher"</span><span class="op">)</span>, fill <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/grDevices/palettes.html" class="external-link">hcl.colors</a></span><span class="op">(</span><span class="fl">3</span>, <span class="st">"Blue-Red 3"</span><span class="op">)</span>,</span>
+<span>  horiz <span class="op">=</span> <span class="cn">TRUE</span>, bty <span class="op">=</span> <span class="st">"n"</span>, title <span class="op">=</span> <span class="st">"Weighted density is"</span></span>
+<span><span class="op">)</span></span></code></pre></div>
+<div class="cell-output-display">
+<div>
+<figure><p><img src="orientation_plots_files/figure-html/dens_difference-1.png" alt="Equal-area projections of the unweighted density, the weighted density, and their difference in a diverging blue-red color scale" width="864"></p>
+</figure>
+</div>
+</div>
+</div>
+<p>The good measurements are concentrated in the NNW maximum, which becomes stronger, while the SSE maximum becomes weaker.</p>
+</section><section class="level3"><h3 id="densities-of-directed-data">Densities of directed data<a class="anchor" aria-label="anchor" href="#densities-of-directed-data"></a>
+</h3>
+<p>For <code>"Line"</code> and <code>"Plane"</code> objects, a measurement counts at both ends of the axis. <code>"Ray"</code> objects are directed, and the two hemispheres have different densities. Set <code>axial = TRUE</code> to ignore the direction. For the slip directions of the faults from above:</p>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb28"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">ray_params</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>kernel <span class="op">=</span> <span class="st">"poussin"</span>, halfwidth <span class="op">=</span> <span class="fl">30</span><span class="op">)</span></span>
+<span><span class="va">ray_density</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
+<span>  <span class="st">"Rays, lower hemisphere"</span> <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/do.call.html" class="external-link">do.call</a></span><span class="op">(</span><span class="va">density</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="va">slip</span><span class="op">)</span>, <span class="va">ray_params</span><span class="op">)</span><span class="op">)</span>,</span>
+<span>  <span class="st">"Rays, upper hemisphere"</span> <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/do.call.html" class="external-link">do.call</a></span><span class="op">(</span><span class="va">density</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="va">slip</span>, upper.hem <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span>, <span class="va">ray_params</span><span class="op">)</span><span class="op">)</span>,</span>
+<span>  <span class="st">"Axes (axial = TRUE)"</span> <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/do.call.html" class="external-link">do.call</a></span><span class="op">(</span><span class="va">density</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="va">slip</span>, axial <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span>, <span class="va">ray_params</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="op">)</span></span>
+<span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/graphics/layout.html" class="external-link">layout</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">rbind</a></span><span class="op">(</span><span class="fl">1</span><span class="op">:</span><span class="fl">3</span>, <span class="fl">4</span><span class="op">)</span>, heights <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">.3</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/graphics/par.html" class="external-link">par</a></span><span class="op">(</span>mar <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">1</span>, <span class="fl">3</span>, <span class="fl">1</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="kw">for</span> <span class="op">(</span><span class="va">i</span> <span class="kw">in</span> <span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">ray_density</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="fu"><a href="../reference/stereo_contour.html">contourf</a></span><span class="op">(</span><span class="va">ray_density</span><span class="op">[[</span><span class="va">i</span><span class="op">]</span><span class="op">]</span>, levels <span class="op">=</span> <span class="va">dens_levels</span>, col <span class="op">=</span> <span class="va">dens_cols</span><span class="op">)</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/graphics/title.html" class="external-link">title</a></span><span class="op">(</span>main <span class="op">=</span> <span class="va">i</span><span class="op">)</span></span>
+<span><span class="op">}</span></span>
+<span><span class="fu">density_key</span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
+<div class="cell-output-display">
+<div>
+<figure><p><img src="orientation_plots_files/figure-html/dens_rays-1.png" alt="Densities of the fault slip directions in the lower hemisphere, in the upper hemisphere, and as axes without direction" width="864"></p>
+</figure>
+</div>
+</div>
+</div>
+</section><section class="level3"><h3 id="find-the-maxima">Find the maxima<a class="anchor" aria-label="anchor" href="#find-the-maxima"></a>
+</h3>
+<p><code><a href="../reference/sph_cluster_modes.html">sph_cluster_modes()</a></code> lets each measurement climb uphill to the nearest maximum of the density<a class="footnote-ref" role="doc-noteref" tabindex="0" data-bs-toggle="popover" data-bs-content="&lt;p&gt;Schaeben, H. (1984). A new cluster algorithm for orientation data. Mathematical Geology, 16(2), 139–153.&lt;/p&gt;"><sup>13</sup></a>. This gives the orientation of each maximum, the measurements that belong to it, and the density at each measurement. The latter is a simple alternative to contours:</p>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb29"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">modes</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/sph_cluster_modes.html">sph_cluster_modes</a></span><span class="op">(</span><span class="va">planes</span><span class="op">)</span></span>
+<span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/graphics/par.html" class="external-link">par</a></span><span class="op">(</span>mfrow <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">2</span><span class="op">)</span>, mar <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">1</span>, <span class="fl">3</span>, <span class="fl">1</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">by_density</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/order.html" class="external-link">order</a></span><span class="op">(</span><span class="va">modes</span><span class="op">$</span><span class="va">density</span><span class="op">)</span> <span class="co"># the densest points on top</span></span>
+<span><span class="fu"><a href="../reference/stereoplot.html">stereoplot</a></span><span class="op">(</span>title <span class="op">=</span> <span class="st">"Colored by density"</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/graphics/points.html" class="external-link">points</a></span><span class="op">(</span><span class="va">planes</span><span class="op">[</span><span class="va">by_density</span>, <span class="op">]</span>, col <span class="op">=</span> <span class="fu"><a href="../reference/assign-color.html">assign_col</a></span><span class="op">(</span><span class="va">modes</span><span class="op">$</span><span class="va">density</span><span class="op">[</span><span class="va">by_density</span><span class="op">]</span><span class="op">)</span>, pch <span class="op">=</span> <span class="fl">16</span><span class="op">)</span></span>
+<span></span>
+<span><span class="fu"><a href="../reference/stereoplot.html">stereoplot</a></span><span class="op">(</span>title <span class="op">=</span> <span class="st">"Colored by maximum"</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/graphics/points.html" class="external-link">points</a></span><span class="op">(</span><span class="va">planes</span>, col <span class="op">=</span> <span class="fu"><a href="../reference/assign-color.html">assign_col_d</a></span><span class="op">(</span><span class="va">modes</span><span class="op">$</span><span class="va">cluster</span><span class="op">)</span>, pch <span class="op">=</span> <span class="fl">16</span>, cex <span class="op">=</span> <span class="fl">.7</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/graphics/points.html" class="external-link">points</a></span><span class="op">(</span><span class="va">modes</span><span class="op">$</span><span class="va">centers</span>, pch <span class="op">=</span> <span class="fl">21</span>, bg <span class="op">=</span> <span class="st">"white"</span>, cex <span class="op">=</span> <span class="fl">2.5</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/graphics/text.html" class="external-link">text</a></span><span class="op">(</span><span class="va">modes</span><span class="op">$</span><span class="va">centers</span>, labels <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_along</a></span><span class="op">(</span><span class="va">modes</span><span class="op">$</span><span class="va">size</span><span class="op">)</span>, cex <span class="op">=</span> <span class="fl">.8</span>, font <span class="op">=</span> <span class="fl">2</span><span class="op">)</span></span></code></pre></div>
+<div class="cell-output-display">
+<div>
+<figure><p><img src="orientation_plots_files/figure-html/dens_modes-1.png" alt="Equal-area projections of the poles to planes, on the left colored by the density, on the right colored by the maximum they belong to. The maxima are marked by numbers." width="768"></p>
+</figure>
+</div>
+</div>
+</div>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb30"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/class.html" class="external-link">unclass</a></span><span class="op">(</span><span class="va">modes</span><span class="op">$</span><span class="va">centers</span><span class="op">)</span><span class="op">)</span>, n <span class="op">=</span> <span class="va">modes</span><span class="op">$</span><span class="va">size</span>, density <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">modes</span><span class="op">$</span><span class="va">centers_density</span>, <span class="fl">1</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="co">#&gt;   dip_direction dip   n density</span></span>
+<span><span class="co">#&gt; 1           346  62 152     4.7</span></span>
+<span><span class="co">#&gt; 2           149  52  47     3.0</span></span>
+<span><span class="co">#&gt; 3            78  88   1     0.1</span></span></code></pre></div>
+</div>
+<p>The first two maxima are the two limbs. The third one is a single outlier: its density is below 1, i.e. lower than in a uniform distribution. Compare the density with the <code>threshold</code> from above before you interpret a maximum.</p>
+</section></section><section class="level2"><h2 id="synopsis">Synopsis<a class="anchor" aria-label="anchor" href="#synopsis"></a>
 </h2>
 <p>Let’s create a publication ready synoptical plot for the line and plane orientation data, showing the density distribution, eigenvectors/mean values, and fabric strength.</p>
 <div class="cell">
-<div class="sourceCode cell-code" id="cb15"><pre class="downlit sourceCode r">
+<div class="sourceCode cell-code" id="cb31"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># Minimum eigenvector of plane's orientation tensor:</span></span>
 <span><span class="va">planes_eigen</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/ot_eigen.html">ot_eigen</a></span><span class="op">(</span><span class="va">planes</span><span class="op">)</span><span class="op">$</span><span class="va">vectors</span></span>
 <span><span class="va">planes_eigen3</span> <span class="op">&lt;-</span> <span class="va">planes_eigen</span><span class="op">[</span><span class="fl">3</span>, <span class="op">]</span></span>
@@ -323,7 +832,7 @@
 </div>
 <p>The final plot:</p>
 <div class="cell">
-<div class="sourceCode cell-code" id="cb16"><pre class="downlit sourceCode r">
+<div class="sourceCode cell-code" id="cb32"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># two plots side by side</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/graphics/par.html" class="external-link">par</a></span><span class="op">(</span>mfrow <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">2</span><span class="op">)</span><span class="op">)</span></span>
 <span></span>
@@ -356,7 +865,7 @@
 <span><span class="op">)</span></span></code></pre></div>
 <div class="cell-output-display">
 <div>
-<figure><p><img src="orientation_plots_files/figure-html/synops-1.png" alt="Diagram showing the density distribution, eigenvectors and mean values" width="672"></p>
+<figure><p><img src="orientation_plots_files/figure-html/synops-1.png" alt="Diagram showing the density distribution, eigenvectors and mean values" width="960"></p>
 </figure>
 </div>
 </div>
@@ -366,9 +875,9 @@
 <p>Fault objects consist of planes (fault plane), lines (e.g. striae), and the sense of movement. There are two ways how these combined features can be visualized, namely the Angelier and the Hoeppener plot.</p>
 <section class="level3"><h3 id="angelier-plot">Angelier plot<a class="anchor" aria-label="anchor" href="#angelier-plot"></a>
 </h3>
-<p>The <strong>Angelier plot</strong> shows all planes as <em>great circles</em> and lineations as points (after Angelier, 1984)<a class="footnote-ref" role="doc-noteref" tabindex="0" data-bs-toggle="popover" data-bs-content="&lt;p&gt;Angelier, J. (1984). Tectonic analysis of fault slip data sets. Journal of Geophysical Research, 89(B7), 5835–5848.&lt;/p&gt;"><sup>8</sup></a>. Fault striae are plotted as vectors on top of the lineation pointing in the movement direction of the hanging wall. Easy to read in case of homogeneous or small datasets.</p>
+<p>The <strong>Angelier plot</strong> shows all planes as <em>great circles</em> and lineations as points (after Angelier, 1984)<a class="footnote-ref" role="doc-noteref" tabindex="0" data-bs-toggle="popover" data-bs-content="&lt;p&gt;Angelier, J. (1984). Tectonic analysis of fault slip data sets. Journal of Geophysical Research, 89(B7), 5835–5848.&lt;/p&gt;"><sup>14</sup></a>. Fault striae are plotted as vectors on top of the lineation pointing in the movement direction of the hanging wall. Easy to read in case of homogeneous or small datasets.</p>
 <div class="cell">
-<div class="sourceCode cell-code" id="cb17"><pre class="downlit sourceCode r">
+<div class="sourceCode cell-code" id="cb33"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">f</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/classes.html">Fault</a></span><span class="op">(</span></span>
 <span>  <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"a"</span> <span class="op">=</span> <span class="fl">120</span>, <span class="st">"b"</span> <span class="op">=</span> <span class="fl">125</span>, <span class="st">"c"</span> <span class="op">=</span> <span class="fl">100</span><span class="op">)</span>,</span>
 <span>  <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">60</span>, <span class="fl">62</span>, <span class="fl">50</span><span class="op">)</span>,</span>
@@ -388,9 +897,9 @@
 </div>
 </section><section class="level3"><h3 id="hoeppener-plot">Hoeppener plot<a class="anchor" aria-label="anchor" href="#hoeppener-plot"></a>
 </h3>
-<p>The <strong>Hoeppener plot</strong> shows all planes as <em>poles</em> while lineations are not shown (after Hoeppener, 1955)<a class="footnote-ref" role="doc-noteref" tabindex="0" data-bs-toggle="popover" data-bs-content="&lt;p&gt;Hoeppener, R. (1955). Tektonik im Schiefergebirge. Geologische Rundschau, 44, 26–58. &lt;a href=&quot;https://doi.org/10.1007/BF01802903&quot; class=&quot;external-link uri&quot;&gt;https://doi.org/10.1007/BF01802903&lt;/a&gt;&lt;/p&gt;"><sup>9</sup></a>. Instead, fault striae are plotted as vectors on top of poles pointing in the movement direction of the hanging wall. Useful in case of large or heterogeneous datasets.</p>
+<p>The <strong>Hoeppener plot</strong> shows all planes as <em>poles</em> while lineations are not shown (after Hoeppener, 1955)<a class="footnote-ref" role="doc-noteref" tabindex="0" data-bs-toggle="popover" data-bs-content="&lt;p&gt;Hoeppener, R. (1955). Tektonik im Schiefergebirge. Geologische Rundschau, 44, 26–58. &lt;a href=&quot;https://doi.org/10.1007/BF01802903&quot; class=&quot;external-link uri&quot;&gt;https://doi.org/10.1007/BF01802903&lt;/a&gt;&lt;/p&gt;"><sup>15</sup></a>. Instead, fault striae are plotted as vectors on top of poles pointing in the movement direction of the hanging wall. Useful in case of large or heterogeneous datasets.</p>
 <div class="cell">
-<div class="sourceCode cell-code" id="cb18"><pre class="downlit sourceCode r">
+<div class="sourceCode cell-code" id="cb34"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/stereoplot.html">stereoplot</a></span><span class="op">(</span>title <span class="op">=</span> <span class="st">"Hoeppener plot"</span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/fault-plot.html">hoeppener</a></span><span class="op">(</span><span class="va">f</span>, col <span class="op">=</span> <span class="fu">viridis</span><span class="fu">::</span><span class="fu"><a href="https://sjmgarnier.github.io/viridisLite/reference/viridis.html" class="external-link">magma</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">f</span><span class="op">)</span>, end <span class="op">=</span> <span class="fl">.9</span><span class="op">)</span>, points <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></code></pre></div>
 <div class="cell-output-display">
@@ -407,6 +916,57 @@
 <p><code><a href="../reference/fault-plot.html">fault_plot()</a></code> is a wrapper function that allows to switch between Angelier and Hoeppener plot using the <code>type</code> argument. See <code><a href="../reference/fault-plot.html">?fault_plot</a></code> for details.</p>
 </blockquote>
 </div>
+</section><section class="level3"><h3 id="large-fault-datasets">Large fault datasets<a class="anchor" aria-label="anchor" href="#large-fault-datasets"></a>
+</h3>
+<p>With 80 faults, the great circles of the Angelier plot hide each other, while the Hoeppener plot stays readable. Here, the faults are colored by the plunge of their slip: low for strike-slip, and high for dip-slip faults:</p>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb35"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">plunge</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/cut.html" class="external-link">cut</a></span><span class="op">(</span><span class="fu"><a href="../reference/classes.html">Line</a></span><span class="op">(</span><span class="va">simongomez</span><span class="op">)</span><span class="op">[</span>, <span class="st">"plunge"</span><span class="op">]</span>,</span>
+<span>  breaks <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">30</span>, <span class="fl">60</span>, <span class="fl">90</span><span class="op">)</span>, labels <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"0–30"</span>, <span class="st">"30–60"</span>, <span class="st">"60–90"</span><span class="op">)</span>, include.lowest <span class="op">=</span> <span class="cn">TRUE</span></span>
+<span><span class="op">)</span></span>
+<span><span class="va">plunge_key</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"0–30"</span> <span class="op">=</span> <span class="st">"#000004"</span>, <span class="st">"30–60"</span> <span class="op">=</span> <span class="st">"#B63679"</span>, <span class="st">"60–90"</span> <span class="op">=</span> <span class="st">"#FB8861"</span><span class="op">)</span></span>
+<span><span class="va">plunge_cols</span> <span class="op">&lt;-</span> <span class="va">plunge_key</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/character.html" class="external-link">as.character</a></span><span class="op">(</span><span class="va">plunge</span><span class="op">)</span><span class="op">]</span></span>
+<span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/graphics/layout.html" class="external-link">layout</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">rbind</a></span><span class="op">(</span><span class="fl">1</span><span class="op">:</span><span class="fl">2</span>, <span class="fl">3</span><span class="op">)</span>, heights <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">.18</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/graphics/par.html" class="external-link">par</a></span><span class="op">(</span>mar <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">1</span>, <span class="fl">3</span>, <span class="fl">1</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="fu"><a href="../reference/stereoplot.html">stereoplot</a></span><span class="op">(</span>title <span class="op">=</span> <span class="st">"Angelier plot"</span><span class="op">)</span></span>
+<span><span class="fu"><a href="../reference/fault-plot.html">angelier</a></span><span class="op">(</span><span class="va">simongomez</span>, col <span class="op">=</span> <span class="va">plunge_cols</span>, cex <span class="op">=</span> <span class="fl">.6</span><span class="op">)</span></span>
+<span><span class="fu"><a href="../reference/stereoplot.html">stereoplot</a></span><span class="op">(</span>title <span class="op">=</span> <span class="st">"Hoeppener plot"</span><span class="op">)</span></span>
+<span><span class="fu"><a href="../reference/fault-plot.html">hoeppener</a></span><span class="op">(</span><span class="va">simongomez</span>, col <span class="op">=</span> <span class="va">plunge_cols</span>, points <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
+<span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/graphics/par.html" class="external-link">par</a></span><span class="op">(</span>mar <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">0</span>, <span class="fl">0</span>, <span class="fl">0</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/graphics/frame.html" class="external-link">plot.new</a></span><span class="op">(</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/graphics/legend.html" class="external-link">legend</a></span><span class="op">(</span><span class="st">"center"</span>, legend <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">plunge_key</span><span class="op">)</span>, fill <span class="op">=</span> <span class="va">plunge_key</span>, horiz <span class="op">=</span> <span class="cn">TRUE</span>, bty <span class="op">=</span> <span class="st">"n"</span>, title <span class="op">=</span> <span class="st">"Plunge of the slip (degrees)"</span><span class="op">)</span></span></code></pre></div>
+<div class="cell-output-display">
+<div>
+<figure><p><img src="orientation_plots_files/figure-html/faults_large-1.png" alt="Angelier plot and Hoeppener plot of 80 faults, colored by the plunge of the slip in three classes" width="864"></p>
+</figure>
+</div>
+</div>
+</div>
+</section><section class="level3"><h3 id="density-of-the-p-and-t-axes">Density of the P and T axes<a class="anchor" aria-label="anchor" href="#density-of-the-p-and-t-axes"></a>
+</h3>
+<p>A third option is to contour the axes of shortening (P) and extension (T) of all faults. Clear and separate maxima indicate that the faults have similar kinematics:</p>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb36"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">pt</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/Fault_PT.html">Fault_PT</a></span><span class="op">(</span><span class="va">simongomez</span><span class="op">)</span></span>
+<span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/graphics/layout.html" class="external-link">layout</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">rbind</a></span><span class="op">(</span><span class="fl">1</span><span class="op">:</span><span class="fl">2</span>, <span class="fl">3</span><span class="op">)</span>, heights <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">.18</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/graphics/par.html" class="external-link">par</a></span><span class="op">(</span>mar <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">1</span>, <span class="fl">3</span>, <span class="fl">1</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="kw">for</span> <span class="op">(</span><span class="va">i</span> <span class="kw">in</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"p"</span>, <span class="st">"t"</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="va">d</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/density.html">density</a></span><span class="op">(</span><span class="va">pt</span><span class="op">[[</span><span class="va">i</span><span class="op">]</span><span class="op">]</span>, kernel <span class="op">=</span> <span class="st">"poussin"</span>, halfwidth <span class="op">=</span> <span class="fl">30</span><span class="op">)</span></span>
+<span>  <span class="fu">plot_density</span><span class="op">(</span><span class="va">d</span>, main <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/chartr.html" class="external-link">toupper</a></span><span class="op">(</span><span class="va">i</span><span class="op">)</span>, <span class="st">"axes"</span><span class="op">)</span>, x <span class="op">=</span> <span class="va">pt</span><span class="op">[[</span><span class="va">i</span><span class="op">]</span><span class="op">]</span><span class="op">)</span></span>
+<span><span class="op">}</span></span>
+<span><span class="fu">density_key</span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
+<div class="cell-output-display">
+<div>
+<figure><p><img src="orientation_plots_files/figure-html/faults_pt-1.png" alt="Equal-area projections with the density of the P axes and of the T axes of 80 faults" width="864"></p>
+</figure>
+</div>
+</div>
+</div>
+<p>Both the P and the T axes are mostly subhorizontal, as expected for strike-slip faults. The P axes have more than one maximum, so the faults may not belong to a single, homogeneous population.</p>
+<p><code><a href="../articles/paleostress.html">vignette("paleostress")</a></code> shows how to calculate the stress from faults.</p>
 </section></section><section class="level2"><h2 id="assign-plotting-parameters-based-on-data">Assign plotting parameters based on data<a class="anchor" aria-label="anchor" href="#assign-plotting-parameters-based-on-data"></a>
 </h2>
 <p>{structr} offers some convenience functions to help you map certain plotting parameters such as color, size, and symbol based on vector values:</p>
@@ -417,7 +977,7 @@
 </ul>
 <p>The following example assigns the <code>col</code> (color), the <code>cex</code> (size), and the <code>pch</code> (symbol) based on three different properties:</p>
 <div class="cell">
-<div class="sourceCode cell-code" id="cb19"><pre class="downlit sourceCode r">
+<div class="sourceCode cell-code" id="cb37"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># define three random properties</span></span>
 <span><span class="va">prop_continuous1</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/Uniform.html" class="external-link">runif</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">planes</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">prop_continuous2</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/Uniform.html" class="external-link">runif</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">planes</span><span class="op">)</span><span class="op">)</span></span>
@@ -443,6 +1003,78 @@
 </div>
 <p>The legend for these plotting parameters can be created using the <code>legend_*</code> functions.</p>
 <p>The <code>assign_*</code> functions work on continuous values; for discrete values use the <code>assign_*_d</code> variants, and for binned mapping use <code>assign_*_binned</code>. See <code>?assign_cex()</code> for more information.</p>
+</section><section class="level2"><h2 id="which-plot-for-which-question">Which plot for which question?<a class="anchor" aria-label="anchor" href="#which-plot-for-which-question"></a>
+</h2>
+<table class="table caption-top">
+<colgroup>
+<col style="width: 47%">
+<col style="width: 52%">
+</colgroup>
+<thead><tr class="header">
+<th>Question</th>
+<th>Plot</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td>What do my data look like?</td>
+<td>
+<code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot()</a></code>, <code><a href="https://rdrr.io/r/graphics/points.html" class="external-link">points()</a></code>, <code><a href="../reference/lines.html">lines()</a></code>
+</td>
+</tr>
+<tr class="even">
+<td>Where are the concentrations?</td>
+<td>
+<code><a href="../reference/stereo_contour.html">contour()</a></code>, <code><a href="../reference/stereo_contour.html">contourf()</a></code>, <code><a href="../reference/stereo_contour.html">image()</a></code>
+</td>
+</tr>
+<tr class="odd">
+<td>How many maxima are there, and where?</td>
+<td><code><a href="../reference/sph_cluster_modes.html">sph_cluster_modes()</a></code></td>
+</tr>
+<tr class="even">
+<td>Cluster, girdle, or random?</td>
+<td>
+<code><a href="../reference/vollmer-plot.html">vollmer_plot()</a></code>, <code><a href="../reference/woodcock_plot.html">woodcock_plot()</a></code>, <code><a href="../reference/hsu_plot.html">hsu_plot()</a></code>
+</td>
+</tr>
+<tr class="odd">
+<td>How are lineation and foliation related?</td>
+<td>
+<code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot()</a></code> of a <code>"Pair"</code>, <code><a href="../reference/balebrun_plot.html">balebrun_plot()</a></code>
+</td>
+</tr>
+<tr class="even">
+<td>How did the faults move?</td>
+<td>
+<code><a href="../reference/fault-plot.html">angelier()</a></code> (few faults), <code><a href="../reference/fault-plot.html">hoeppener()</a></code> (many faults)</td>
+</tr>
+<tr class="odd">
+<td>How far are the data from the mean?</td>
+<td>
+<code><a href="../reference/variance_plot.html">variance_plot()</a></code>, see <code><a href="../articles/statistics.html">vignette("statistics")</a></code>
+</td>
+</tr>
+<tr class="even">
+<td>How certain is the mean?</td>
+<td>
+<code><a href="../reference/stereo_confidence.html">stereo_confidence()</a></code>, see <code><a href="../articles/statistics.html">vignette("statistics")</a></code>
+</td>
+</tr>
+<tr class="odd">
+<td>Do my data follow a Fisher distribution?</td>
+<td>
+<code><a href="../reference/qqplot.html">qqplot()</a></code>, see <code><a href="../articles/statistics.html">vignette("statistics")</a></code>
+</td>
+</tr>
+<tr class="even">
+<td>How do orientations rotate during deformation?</td>
+<td>
+<code><a href="../reference/stereo_path.html">stereo_path()</a></code>, see <code><a href="../articles/deformation.html">vignette("deformation")</a></code>
+</td>
+</tr>
+</tbody>
+</table>
+<p>For the same plots with {ggplot2}, see <code><a href="../articles/ggplot.html">vignette("ggplot")</a></code>.</p>
 </section><script id="quarto-html-after-body" type="application/javascript">
   window.document.addEventListener("DOMContentLoaded", function (event) {
       var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);

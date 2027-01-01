@@ -11,7 +11,7 @@ and image creates a dense grid of colored rectangles."><meta property="og:image"
 
     <a class="navbar-brand me-2" href="../index.html">structr</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.2.9021</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.2.9022</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -173,7 +173,7 @@ and <code>image</code> creates a dense grid of colored rectangles.</p>
 
 <dt id="arg-density-params">density.params<a class="anchor" aria-label="anchor" href="#arg-density-params"></a></dt>
 <dd><p>list. Optional arguments passed to <code><a href="density.html">density.spherical()</a></code>,
-such as <code>FUN</code>, <code>n</code>, <code>sigma</code>, <code>weights</code>, and <code>kamb</code></p></dd>
+such as <code>FUN</code>, <code>n</code>, <code>sigma</code>, <code>weights</code>, <code>kamb</code>, <code>kernel</code>, and <code>halfwidth</code></p></dd>
 
 
 <dt id="arg-col-palette">col.palette<a class="anchor" aria-label="anchor" href="#arg-col-palette"></a></dt>
@@ -251,11 +251,11 @@ units, and references</p>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># Rays are directed: densities of the lower and the upper hemisphere</span></span></span>
 <span class="r-in"><span><span class="va">r</span> <span class="op">&lt;-</span> <span class="fu"><a href="classes.html">Ray</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">120</span>, <span class="fl">125</span>, <span class="fl">130</span>, <span class="fl">300</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">20</span>, <span class="fl">30</span>, <span class="fl">25</span>, <span class="op">-</span><span class="fl">40</span><span class="op">)</span><span class="op">)</span></span></span>
-<span class="r-in"><span><span class="fu">contour</span><span class="op">(</span><span class="va">r</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu">contour</span><span class="op">(</span><span class="va">r</span><span class="op">)</span>; <span class="fu"><a href="https://rdrr.io/r/graphics/points.html" class="external-link">points</a></span><span class="op">(</span><span class="va">r</span><span class="op">)</span></span></span>
 <span class="r-plt img"><img src="stereo_contour-2.png" alt="" width="1094" height="676"></span>
-<span class="r-in"><span><span class="fu">contour</span><span class="op">(</span><span class="va">r</span>, upper.hem <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu">contour</span><span class="op">(</span><span class="va">r</span>, upper.hem <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span>; <span class="fu"><a href="https://rdrr.io/r/graphics/points.html" class="external-link">points</a></span><span class="op">(</span><span class="va">r</span><span class="op">)</span></span></span>
 <span class="r-plt img"><img src="stereo_contour-3.png" alt="" width="1094" height="676"></span>
-<span class="r-in"><span><span class="fu">contour</span><span class="op">(</span><span class="va">r</span>, axial <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span> <span class="co"># treat them as axes</span></span></span>
+<span class="r-in"><span><span class="fu">contour</span><span class="op">(</span><span class="va">r</span>, axial <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span>; <span class="fu"><a href="https://rdrr.io/r/graphics/points.html" class="external-link">points</a></span><span class="op">(</span><span class="va">r</span><span class="op">)</span> <span class="co"># treat them as axes</span></span></span>
 <span class="r-plt img"><img src="stereo_contour-4.png" alt="" width="1094" height="676"></span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="va">x_density</span> <span class="op">&lt;-</span> <span class="fu"><a href="density.html">density</a></span><span class="op">(</span><span class="va">x</span><span class="op">)</span></span></span>
@@ -268,6 +268,15 @@ units, and references</p>
 <span class="r-in"><span><span class="fu">image</span><span class="op">(</span><span class="va">x</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="stereo_point.html">stereo_point</a></span><span class="op">(</span><span class="va">x</span>, col <span class="op">=</span> <span class="st">"lightgrey"</span>, pch <span class="op">=</span> <span class="fl">21</span><span class="op">)</span></span></span>
 <span class="r-plt img"><img src="stereo_contour-6.png" alt="" width="1094" height="676"></span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># de la Vallée Poussin kernel, in multiples of the uniform density</span></span></span>
+<span class="r-in"><span><span class="fu">contourf</span><span class="op">(</span><span class="va">x</span>, density.params <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>kernel <span class="op">=</span> <span class="st">"poussin"</span>, halfwidth <span class="op">=</span> <span class="fl">30</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-plt img"><img src="stereo_contour-7.png" alt="" width="1094" height="676"></span>
+<span class="r-in"><span><span class="co"># without `halfwidth`, it is found by cross-validation</span></span></span>
+<span class="r-in"><span><span class="va">d</span> <span class="op">&lt;-</span> <span class="fu">contour</span><span class="op">(</span><span class="va">x</span>, density.params <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>kernel <span class="op">=</span> <span class="st">"poussin"</span><span class="op">)</span><span class="op">)</span>; <span class="fu"><a href="https://rdrr.io/r/graphics/points.html" class="external-link">points</a></span><span class="op">(</span><span class="va">x</span>, cex <span class="op">=</span> <span class="fl">0.5</span><span class="op">)</span></span></span>
+<span class="r-plt img"><img src="stereo_contour-8.png" alt="" width="1094" height="676"></span>
+<span class="r-in"><span><span class="va">d</span><span class="op">$</span><span class="va">halfwidth</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] 39.10282</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># complete example:</span></span></span>
@@ -305,7 +314,7 @@ units, and references</p>
 <span class="r-in"><span>    <span class="st">"\nLambert equal area, lower hemisphere projection"</span></span></span>
 <span class="r-in"><span>  <span class="op">)</span></span></span>
 <span class="r-in"><span><span class="op">)</span></span></span>
-<span class="r-plt img"><img src="stereo_contour-7.png" alt="" width="1094" height="676"></span>
+<span class="r-plt img"><img src="stereo_contour-9.png" alt="" width="1094" height="676"></span>
 </code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

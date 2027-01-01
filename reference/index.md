@@ -409,6 +409,9 @@
 - [`projected_mean()`](https://tobiste.github.io/structr/reference/projected_mean.md)
   : Projected Mean
 
+- [`qqplot()`](https://tobiste.github.io/structr/reference/qqplot.md) :
+  Quantile-Quantile Plots
+
 - [`quadrant2dd()`](https://tobiste.github.io/structr/reference/quadrant2dd.md)
   : Converts strike and dip quadrant notation into into dip direction
 
@@ -443,6 +446,9 @@
 
 - [`rotate_stereogrid()`](https://tobiste.github.io/structr/reference/rotate_stereogrid.md)
   : Center grid lines on a given vector
+
+- [`rotational_symmetry_test()`](https://tobiste.github.io/structr/reference/rotational_symmetry_test.md)
+  : Tests of rotational symmetry of axes and rotations
 
 - [`rrot()`](https://tobiste.github.io/structr/reference/rrot.md) :
   Random Rotation Matrices
@@ -535,8 +541,9 @@
 - [`sph_cluster()`](https://tobiste.github.io/structr/reference/sph_cluster.md)
   : Cluster Spherical Data
 
-- [`sph_qqplot()`](https://tobiste.github.io/structr/reference/sph_qqplot.md)
-  : Quantile-Quantile Plots
+- [`sph_cluster_modes()`](https://tobiste.github.io/structr/reference/sph_cluster_modes.md)
+  [`count_modes()`](https://tobiste.github.io/structr/reference/sph_cluster_modes.md)
+  : Cluster Spherical Data by the Modes of their Density
 
 - [`polar_to_vec3()`](https://tobiste.github.io/structr/reference/spherical_to_vec3.md)
   [`geographical_to_vec3()`](https://tobiste.github.io/structr/reference/spherical_to_vec3.md)

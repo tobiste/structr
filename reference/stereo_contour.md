@@ -110,7 +110,8 @@ image(
 
   list. Optional arguments passed to
   [`density.spherical()`](https://tobiste.github.io/structr/reference/density.md),
-  such as `FUN`, `n`, `sigma`, `weights`, and `kamb`
+  such as `FUN`, `n`, `sigma`, `weights`, `kamb`, `kernel`, and
+  `halfwidth`
 
 - col.palette:
 
@@ -195,11 +196,11 @@ contour(x)
 
 # Rays are directed: densities of the lower and the upper hemisphere
 r <- Ray(c(120, 125, 130, 300), c(20, 30, 25, -40))
-contour(r)
+contour(r); points(r)
 
-contour(r, upper.hem = TRUE)
+contour(r, upper.hem = TRUE); points(r)
 
-contour(r, axial = TRUE) # treat them as axes
+contour(r, axial = TRUE); points(r) # treat them as axes
 
 
 x_density <- density(x)
@@ -212,6 +213,15 @@ stereo_point(x, col = "black", pch = 21)
 image(x)
 stereo_point(x, col = "lightgrey", pch = 21)
 
+
+# de la Vallée Poussin kernel, in multiples of the uniform density
+contourf(x, density.params = list(kernel = "poussin", halfwidth = 30))
+
+# without `halfwidth`, it is found by cross-validation
+d <- contour(x, density.params = list(kernel = "poussin")); points(x, cex = 0.5)
+
+d$halfwidth
+#> [1] 39.10282
 
 
 # complete example:

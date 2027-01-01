@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">structr</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.2.9021</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.2.9022</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -60,6 +60,124 @@
 
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="development version" id="structr-development-version">structr (development version)<a class="anchor" aria-label="anchor" href="#structr-development-version"></a></h2>
+</div>
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="0.2.2.9022" id="structr-0229022-01_01_2027">structr 0.2.2.9022 <em>01_01_2027</em>
+<a class="anchor" aria-label="anchor" href="#structr-0229022-01_01_2027"></a></h2>
+<p>Unless noted otherwise, the code changes below, their tests and documentation, and this changelog were written by Claude (Anthropic’s AI model) and double-checked by the package author, Tobias Stephan.</p>
+<div class="section level3">
+<h3 id="breaking-changes-0-2-2-9022">Breaking changes<a class="anchor" aria-label="anchor" href="#breaking-changes-0-2-2-9022"></a></h3>
+<ul><li>Stress inversion: <code><a href="../reference/slip_inversion_hansen.html">slip_inversion_hansen()</a></code> and <code><a href="../reference/slip_inversion_yamaji_sato.html">slip_inversion_yamaji_sato()</a></code> return the stress tensor as <code>$sigma</code> instead of <code>$stress_tensor</code>. The misfit angles of Yamaji &amp; Sato moved from <code>$alpha</code> and <code>$mean_alpha</code> to <code>$misfit</code>.</li>
+<li>
+<code><a href="../reference/slip_inversion_hansen.html">slip_inversion_hansen()</a></code> no longer needs <code>flip = TRUE</code> to correct an arbitrary sign of the solution.</li>
+<li>
+<code><a href="../reference/slip_inversion_wissi.html">slip_inversion_wissi()</a></code> has a new objective function, so its results change. The arguments <code>gamma_max</code>, <code>n_anneal</code>, and <code>init_median</code> were removed, and <code>run_stage4</code> is now <code>uncertainty</code>.</li>
+<li>
+<code><a href="../reference/slip_inversion_wissi_polyphase.html">slip_inversion_wissi_polyphase()</a></code> now assigns faults to phases by k-means with stress tensors, and selects the number of phases with the BIC. <code>k</code> and <code>n_start</code> are new, <code>sigma_K_deg</code> was removed.</li>
+<li>
+<code><a href="../reference/fault_instability_criterion.html">fault_instability_criterion()</a></code> takes the stress tensor <code>sigma</code> instead of <code>R</code>.</li>
+<li>
+<code><a href="../reference/regression-gray.html">regression_gray()</a></code>, <code><a href="../reference/regression-gray.html">regression_greatcircle_gray()</a></code>, and <code><a href="../reference/regression-gray.html">regression_smallcircle_gray()</a></code>: <code>sigma2</code> is now <code>sigma</code> (in degrees), <code>$r_squared</code> is a true R², and the residual sum of squares is in <code>$rss</code>. Lines and planes are fitted as axes; <code>axial = FALSE</code> gives the previous results.</li>
+<li>
+<code><a href="../reference/best_fit.html">regression_greatcircle()</a></code> and <code><a href="../reference/best_fit.html">regression_smallcircle()</a></code> fit the circle independently of the row order (<code>val = NULL</code>). Previously the row number was the default predictor. <code><a href="../reference/perm-rsq.html">perm_rsq()</a></code> now needs <code>val</code>.</li>
+<li>Lines and planes are treated as axes, and rays and vectors as directed data, in the statistics, distances, and densities. Many of these functions have an <code>axial</code> argument to override this.</li>
+<li>
+<code><a href="../reference/sph-dist.html">sph_dist()</a></code> includes the symmetry of pairs and faults. This also changes <code><a href="../reference/sph_cluster.html">sph_cluster()</a></code> and <code><a href="../reference/slip_inversion_simple.html">slip_inversion_simple()</a></code> for faults. <code>group = "trivial"</code> gives the previous distances.</li>
+<li>
+<code><a href="../reference/ortensor.html">ortensor()</a></code> uses <code>shift = TRUE</code> by default for pairs, and <code><a href="../reference/center.html">center()</a></code> uses <code>max_vertical = TRUE</code>. The meaning of <code>max_vertical</code> was inverted before, so the default output of <code><a href="../reference/center.html">center()</a></code> has the same orientation.</li>
+<li>The Woodcock strength of orientation data is calculated from the eigenvalues, which gives twice the previous value.</li>
+<li>
+<code><a href="../reference/confidence_ellipse.html">confidence_ellipse()</a></code> returns <code>$cov_inv</code> instead of <code>$cov</code>.</li>
+<li>
+<code><a href="../reference/vonmises-fisher.html">rvmf()</a></code> and <code><a href="../reference/uniform-spherical.html">runif.spherical()</a></code> have a new default method (<code>"fisher"</code>), so the same seed gives different samples. <code><a href="../reference/uniform-spherical.html">runif.spherical()</a></code> lost the methods <code>"gss"</code> and <code>"sfs"</code>.</li>
+<li>
+<code><a href="../reference/bingham_MLE.html">bingham_MLE()</a></code> lost the argument <code>n_nonadapt</code>, and <code>mrl()</code> the argument <code>length</code>.</li>
+<li>
+<code>na.rm = TRUE</code> is now the default in all vector statistics.</li>
+</ul></div>
+<div class="section level3">
+<h3 id="new-features-0-2-2-9022">New features<a class="anchor" aria-label="anchor" href="#new-features-0-2-2-9022"></a></h3>
+<ul><li>Contouring: kernel density estimates with a von Mises-Fisher or a de la Vallée Poussin kernel (Schaeben, 1997) as alternatives to Kamb’s method, e.g. <code>contour(x, density.params = list(kernel = "poussin", halfwidth = 30))</code>. The new argument <code>levels</code> sets the contour levels.</li>
+<li>
+<code><a href="../reference/sph_cluster_modes.html">sph_cluster_modes()</a></code> and <code><a href="../reference/sph_cluster_modes.html">count_modes()</a></code>: cluster algorithm of Schaeben (1984), which finds the number of clusters from the modes of the density. Also available as <code>sph_cluster(method = "modes")</code>.</li>
+<li>
+<code><a href="../reference/rotational_symmetry_test.html">rotational_symmetry_test()</a></code>: tests for rotational symmetry of axes, pairs, and faults (Bachmann et al., 2010).</li>
+<li>Density, distribution, and quantile functions for spherical data:
+<ul><li>uniform: <code><a href="../reference/uniform-spherical.html">dunif.spherical()</a></code>, <code><a href="../reference/uniform-spherical.html">punif.spherical()</a></code>, <code><a href="../reference/uniform-spherical.html">qunif.spherical()</a></code>
+</li>
+<li>von Mises-Fisher: <code><a href="../reference/vonmises-fisher.html">pvmf()</a></code>, <code><a href="../reference/vonmises-fisher.html">qvmf()</a></code>
+</li>
+<li>Watson: <code><a href="../reference/watson.html">dwatson()</a></code>, <code><a href="../reference/watson.html">pwatson()</a></code>, <code><a href="../reference/watson.html">qwatson()</a></code>
+</li>
+<li>Bingham: <code><a href="../reference/rbing.html">dbingham()</a></code>, <code><a href="../reference/rbing.html">pbingham()</a></code>, <code><a href="../reference/rbing.html">qbingham()</a></code>
+</li>
+<li>Kent: <code><a href="../reference/kent.html">dkent()</a></code>, <code><a href="../reference/kent.html">pkent()</a></code>, <code><a href="../reference/kent.html">qkent()</a></code>
+</li>
+<li>Fisher-Bingham: <code><a href="../reference/fisher-bingham.html">dfb()</a></code>
+</li>
+</ul></li>
+<li>
+<code><a href="../reference/qqplot.html">qqplot()</a></code> draws Q-Q plots of the Fisher distribution for spherical data. For all other data it calls <code><a href="https://rdrr.io/r/stats/qqnorm.html" class="external-link">stats::qqplot()</a></code>.</li>
+<li>
+<code><a href="../reference/fisher_goodness_of_fit.html">fisher_goodness_of_fit()</a></code> also gives the two-variable test of Fisher et al. (1987).</li>
+<li>Conversion between vectors and polar, geographical, geological, and astronomical coordinates, e.g. <code><a href="../reference/spherical_to_vec3.html">polar_to_vec3()</a></code>, <code><a href="../reference/spherical_to_vec3.html">geological_to_vec3()</a></code>, <code><a href="../reference/vec3_to_spherical.html">vec3_to_line()</a></code>, and <code><a href="../reference/astronomical_coordinates.html">vec3_to_galactic()</a></code>.</li>
+<li>
+<code><a href="../reference/projected_mean.html">projected_mean()</a></code> has a method for pairs and faults.</li>
+<li>Most stereonet functions now accept <code>upper.hem</code>, <code>earea</code>, and <code>radius</code>.</li>
+<li>New datasets <code>fisher_B1</code> and <code>fisher_B2</code> from Fisher et al. (1987), added by Tobias Stephan.</li>
+</ul></div>
+<div class="section level3">
+<h3 id="bug-fixes-0-2-2-9022">Bug fixes<a class="anchor" aria-label="anchor" href="#bug-fixes-0-2-2-9022"></a></h3>
+<p>Results of these functions may differ from earlier versions.</p>
+<ul><li>Orientation classes:
+<ul><li>
+<code><a href="../reference/classes.html">Ray()</a></code> turned horizontal vectors by 180°, and <code><a href="../reference/classes.html">Pair()</a></code> and <code><a href="../reference/classes.html">Fault()</a></code> failed for rays.</li>
+<li>
+<code><a href="../reference/Fault_components.html">Fault_rake()</a></code> folded rakes above 90°, and <code><a href="../reference/fault-rake.html">Fault_from_rake()</a></code> was wrong for rakes between 180° and 360°. They are now exact inverses.</li>
+<li>
+<code>Fault_sense(steps = 8)</code> centers its classes on the pure types, e.g. normal is 67.5° to 112.5°.</li>
+<li>
+<code><a href="../reference/pair_correct.html">correct_pair()</a></code> lost the sense of faults, and <code><a href="../reference/rotate.html">rotate()</a></code> inverted it.</li>
+</ul></li>
+<li>Statistics:
+<ul><li>The geodesic mean and variance were wrong for steep faults that dip in opposite directions.</li>
+<li>Mean, Fisher statistics, and standard deviation of lines and planes no longer depend on which end of the axis is used.</li>
+<li>
+<code><a href="../reference/bingham_inference.html">bingham_inference()</a></code> ignored the sample size.</li>
+<li>The goodness-of-fit test of <code><a href="../reference/regression-gray.html">regression_gray()</a></code> always gave p = 1.</li>
+<li>
+<code><a href="../reference/bingham_MLE.html">bingham_MLE()</a></code> and <code><a href="../reference/watson_MLE.html">watson_MLE()</a></code> solve the exact equations instead of using lookup tables.</li>
+</ul></li>
+<li>Orientation tensor and ellipsoids:
+<ul><li>
+<code><a href="../reference/ortensor.html">ortensor()</a></code> squared the weights, and <code><a href="../reference/inertia.html">inertia_tensor()</a></code> ignored them.</li>
+<li>
+<code><a href="../reference/strain_shape.html">shape_params()</a></code> failed for ellipsoids, and <code><a href="../reference/strain_shape.html">principal_stretch()</a></code> was wrong for deformation gradients.</li>
+<li>
+<code><a href="../reference/center.html">center()</a></code> mirrored some datasets and lost the class of rays and pairs.</li>
+</ul></li>
+<li>Stress inversion:
+<ul><li>Confidence intervals of the bootstrap are now percentiles. Before, they were intervals of the bootstrap mean and far too narrow, as were the confidence regions of the stress axes.</li>
+<li>The confidence interval of SHmax used the wrong stress ratio.</li>
+<li>
+<code><a href="../reference/slip_inversion_angelier.html">slip_inversion_angelier()</a></code> did not search the full range of solutions.</li>
+<li>
+<code><a href="../reference/stress_shape.html">stress_shape()</a></code> never returned a thrust regime, and <code><a href="../reference/principal_fault.html">principal_fault()</a></code> gave the wrong sense for thrusts.</li>
+</ul></li>
+<li>Stereonets and density:
+<ul><li>Kamb densities handle weights correctly, and the linear and square smoothing work.</li>
+<li>
+<code><a href="../reference/assign-color.html">assign_col()</a></code> colored by position instead of value.</li>
+<li>
+<code><a href="../reference/slerp.html">slerp()</a></code> used the cosine of the angle instead of the angle.</li>
+<li>Great circles, small circles, and paths are cut exactly at the edge of the stereonet.</li>
+</ul></li>
+</ul></div>
+<div class="section level3">
+<h3 id="documentation-and-tests-0-2-2-9022">Documentation and tests<a class="anchor" aria-label="anchor" href="#documentation-and-tests-0-2-2-9022"></a></h3>
+<ul><li>Vignettes on orientation plots, statistics, regression, and paleostress corrected and extended, including comparisons of the density and the stress inversion methods.</li>
+<li>New tests for density estimation, clustering, rotational symmetry, Q-Q plots, distributions, vector statistics, orientation tensors, inference and regression, and stress inversion.</li>
+</ul></div>
 </div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.2.2.9019" id="structr-0229019-18_11_2026">structr 0.2.2.9019 <em>18_11_2026</em>

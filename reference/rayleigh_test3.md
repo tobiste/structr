@@ -51,6 +51,7 @@ Other tests:
 [`fisher_ftest()`](https://tobiste.github.io/structr/reference/fisher_ftest.md),
 [`fisher_goodness_of_fit()`](https://tobiste.github.io/structr/reference/fisher_goodness_of_fit.md),
 [`fisher_kent_test()`](https://tobiste.github.io/structr/reference/fisher_kent_test.md),
+[`rotational_symmetry_test()`](https://tobiste.github.io/structr/reference/rotational_symmetry_test.md),
 [`watson_symmetry_test()`](https://tobiste.github.io/structr/reference/watson_symmetry_test.md),
 [`wellner()`](https://tobiste.github.io/structr/reference/wellner.md)
 
@@ -61,12 +62,12 @@ rayleigh_test3(example_lines)
 #> 
 #>  Rayleigh Test
 #> 
-#> statistic = 1954991, df = 3, p-value < 2.2e-16
+#> statistic = 154.56, df = 3, p-value < 2.2e-16
 #> critical value (95% confidence level) = 7.8147
 #> null hypothesis rejected at the 95% confidence level: yes
 #> further statistics:
-#>            R         Rbar     modified 
-#> 7.398632e+03 8.807895e+01 4.551932e+09 
+#>           R        Rbar    modified 
+#>  65.7844520   0.7831482 182.0748628 
 #> source: Mardia & Jupp (2000), eq. 10.4.4-10.4.6 
 #> 
 ```

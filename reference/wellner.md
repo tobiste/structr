@@ -77,6 +77,7 @@ Other tests:
 [`fisher_goodness_of_fit()`](https://tobiste.github.io/structr/reference/fisher_goodness_of_fit.md),
 [`fisher_kent_test()`](https://tobiste.github.io/structr/reference/fisher_kent_test.md),
 [`rayleigh_test3()`](https://tobiste.github.io/structr/reference/rayleigh_test3.md),
+[`rotational_symmetry_test()`](https://tobiste.github.io/structr/reference/rotational_symmetry_test.md),
 [`watson_symmetry_test()`](https://tobiste.github.io/structr/reference/watson_symmetry_test.md)
 
 ## Examples

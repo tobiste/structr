@@ -60,11 +60,11 @@ hard to see in the points alone:
 ``` r
 
 par(mfrow = c(1, 2), mar = c(1, 1, 3, 1))
-contourf(lines, col.params = list(direction = -1, begin = 0.1))
+contourf(lines)
 points(lines, col = "black", pch = 16, cex = .4)
 title(main = "Lines")
 
-contourf(planes, col.params = list(direction = -1, begin = 0.1))
+contourf(planes)
 points(planes, col = "black", pch = 16, cex = .4)
 title(main = "Poles to planes")
 ```
@@ -693,14 +693,14 @@ sapply(pmag_gof, function(i) c(statistic = i$statistic, critical = i$critical))
 #> critical   1.0940000 1.2070000    0.8950000
 ```
 
-[`sph_qqplot()`](https://tobiste.github.io/structr/reference/sph_qqplot.md)
+[`qqplot()`](https://tobiste.github.io/structr/reference/qqplot.md)
 shows the same three samples as quantile-quantile plots. If the model
 fits, the points follow the line. Single points far from the line are
 possible outliers:
 
 ``` r
 
-sph_qqplot(pmag, col = "#B63679FF")
+qqplot(pmag, col = "#B63679FF")
 ```
 
 ![Three quantile-quantile plots of the paleomagnetic data. The points
@@ -722,12 +722,12 @@ watson_test <- function(x) {
 
 sapply(watson_test(lines), function(i) c(statistic = i$statistic, p_value = i$p_value))
 #>              bipolar       girdle
-#> statistic 4.62043537 2.812762e+02
-#> p_value   0.09923965 8.349226e-62
+#> statistic 4.62043505 2.812762e+02
+#> p_value   0.09923966 8.349220e-62
 sapply(watson_test(planes), function(i) c(statistic = i$statistic, p_value = i$p_value))
 #>                bipolar       girdle
-#> statistic 1.012693e+02 5.896408e+01
-#> p_value   1.022496e-22 1.570769e-13
+#> statistic 1.012692e+02 5.896408e+01
+#> p_value   1.022497e-22 1.570768e-13
 ```
 
 For the lines, the symmetric cluster (bipolar) is not rejected, and

@@ -56,6 +56,7 @@ Other tests:
 [`fisher_ftest()`](https://tobiste.github.io/structr/reference/fisher_ftest.md),
 [`fisher_goodness_of_fit()`](https://tobiste.github.io/structr/reference/fisher_goodness_of_fit.md),
 [`rayleigh_test3()`](https://tobiste.github.io/structr/reference/rayleigh_test3.md),
+[`rotational_symmetry_test()`](https://tobiste.github.io/structr/reference/rotational_symmetry_test.md),
 [`watson_symmetry_test()`](https://tobiste.github.io/structr/reference/watson_symmetry_test.md),
 [`wellner()`](https://tobiste.github.io/structr/reference/wellner.md)
 

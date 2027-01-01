@@ -60,7 +60,7 @@ DISTRIBUTION ON THE SPHERE. Australian Journal of Statistics, 26:
 
 ## See also
 
-[`sph_qqplot()`](https://tobiste.github.io/structr/reference/sph_qqplot.md)
+[`qqplot.spherical()`](https://tobiste.github.io/structr/reference/qqplot.md)
 to assess the Fisher Goodness-of-fit graphically using Q-Q plots
 
 Other tests:
@@ -68,6 +68,7 @@ Other tests:
 [`fisher_ftest()`](https://tobiste.github.io/structr/reference/fisher_ftest.md),
 [`fisher_kent_test()`](https://tobiste.github.io/structr/reference/fisher_kent_test.md),
 [`rayleigh_test3()`](https://tobiste.github.io/structr/reference/rayleigh_test3.md),
+[`rotational_symmetry_test()`](https://tobiste.github.io/structr/reference/rotational_symmetry_test.md),
 [`watson_symmetry_test()`](https://tobiste.github.io/structr/reference/watson_symmetry_test.md),
 [`wellner()`](https://tobiste.github.io/structr/reference/wellner.md)
 

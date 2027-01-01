@@ -27,7 +27,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">structr</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.2.9021</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.2.9022</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -189,11 +189,11 @@
 <div class="cell">
 <div class="sourceCode cell-code" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/graphics/par.html" class="external-link">par</a></span><span class="op">(</span>mfrow <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">2</span><span class="op">)</span>, mar <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">1</span>, <span class="fl">3</span>, <span class="fl">1</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="fu"><a href="../reference/stereo_contour.html">contourf</a></span><span class="op">(</span><span class="va">lines</span>, col.params <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>direction <span class="op">=</span> <span class="op">-</span><span class="fl">1</span>, begin <span class="op">=</span> <span class="fl">0.1</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="fu"><a href="../reference/stereo_contour.html">contourf</a></span><span class="op">(</span><span class="va">lines</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/graphics/points.html" class="external-link">points</a></span><span class="op">(</span><span class="va">lines</span>, col <span class="op">=</span> <span class="st">"black"</span>, pch <span class="op">=</span> <span class="fl">16</span>, cex <span class="op">=</span> <span class="fl">.4</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/graphics/title.html" class="external-link">title</a></span><span class="op">(</span>main <span class="op">=</span> <span class="st">"Lines"</span><span class="op">)</span></span>
 <span></span>
-<span><span class="fu"><a href="../reference/stereo_contour.html">contourf</a></span><span class="op">(</span><span class="va">planes</span>, col.params <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>direction <span class="op">=</span> <span class="op">-</span><span class="fl">1</span>, begin <span class="op">=</span> <span class="fl">0.1</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="fu"><a href="../reference/stereo_contour.html">contourf</a></span><span class="op">(</span><span class="va">planes</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/graphics/points.html" class="external-link">points</a></span><span class="op">(</span><span class="va">planes</span>, col <span class="op">=</span> <span class="st">"black"</span>, pch <span class="op">=</span> <span class="fl">16</span>, cex <span class="op">=</span> <span class="fl">.4</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/graphics/title.html" class="external-link">title</a></span><span class="op">(</span>main <span class="op">=</span> <span class="st">"Poles to planes"</span><span class="op">)</span></span></code></pre></div>
 <div class="cell-output-display">
@@ -715,10 +715,10 @@
 <span><span class="co">#&gt; statistic  0.5618694 0.7798287    0.5456942</span></span>
 <span><span class="co">#&gt; critical   1.0940000 1.2070000    0.8950000</span></span></code></pre></div>
 </div>
-<p><code><a href="../reference/sph_qqplot.html">sph_qqplot()</a></code> shows the same three samples as quantile-quantile plots. If the model fits, the points follow the line. Single points far from the line are possible outliers:</p>
+<p><code><a href="../reference/qqplot.html">qqplot()</a></code> shows the same three samples as quantile-quantile plots. If the model fits, the points follow the line. Single points far from the line are possible outliers:</p>
 <div class="cell">
 <div class="sourceCode cell-code" id="cb33"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/sph_qqplot.html">sph_qqplot</a></span><span class="op">(</span><span class="va">pmag</span>, col <span class="op">=</span> <span class="st">"#B63679FF"</span><span class="op">)</span></span></code></pre></div>
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/qqplot.html">qqplot</a></span><span class="op">(</span><span class="va">pmag</span>, col <span class="op">=</span> <span class="st">"#B63679FF"</span><span class="op">)</span></span></code></pre></div>
 <div class="cell-output-display">
 <div>
 <figure><p><img src="statistics_files/figure-html/qqplot-1.png" alt="Three quantile-quantile plots of the paleomagnetic data. The points follow the lines." width="864"></p>
@@ -736,12 +736,12 @@
 <span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">sapply</a></span><span class="op">(</span><span class="fu">watson_test</span><span class="op">(</span><span class="va">lines</span><span class="op">)</span>, <span class="kw">function</span><span class="op">(</span><span class="va">i</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>statistic <span class="op">=</span> <span class="va">i</span><span class="op">$</span><span class="va">statistic</span>, p_value <span class="op">=</span> <span class="va">i</span><span class="op">$</span><span class="va">p_value</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt;              bipolar       girdle</span></span>
-<span><span class="co">#&gt; statistic 4.62043537 2.812762e+02</span></span>
-<span><span class="co">#&gt; p_value   0.09923965 8.349226e-62</span></span>
+<span><span class="co">#&gt; statistic 4.62043505 2.812762e+02</span></span>
+<span><span class="co">#&gt; p_value   0.09923966 8.349220e-62</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">sapply</a></span><span class="op">(</span><span class="fu">watson_test</span><span class="op">(</span><span class="va">planes</span><span class="op">)</span>, <span class="kw">function</span><span class="op">(</span><span class="va">i</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>statistic <span class="op">=</span> <span class="va">i</span><span class="op">$</span><span class="va">statistic</span>, p_value <span class="op">=</span> <span class="va">i</span><span class="op">$</span><span class="va">p_value</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt;                bipolar       girdle</span></span>
-<span><span class="co">#&gt; statistic 1.012693e+02 5.896408e+01</span></span>
-<span><span class="co">#&gt; p_value   1.022496e-22 1.570769e-13</span></span></code></pre></div>
+<span><span class="co">#&gt; statistic 1.012692e+02 5.896408e+01</span></span>
+<span><span class="co">#&gt; p_value   1.022497e-22 1.570768e-13</span></span></code></pre></div>
 </div>
 <p>For the lines, the symmetric cluster (bipolar) is not rejected, and hence the Watson distribution is a reasonable model. For the planes, both the symmetric cluster and the symmetric girdle are rejected. They need the Bingham distribution.</p>
 <div>

@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">structr</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.2.9021</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.2.9022</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -67,8 +67,8 @@
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
     <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">sph_cluster</span><span class="op">(</span></span>
 <span>  <span class="va">x</span>,</span>
-<span>  <span class="va">k</span>,</span>
-<span>  method <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"hclust"</span>, <span class="st">"kmeans"</span>, <span class="st">"diana"</span>, <span class="st">"agnes"</span>, <span class="st">"pam"</span>, <span class="st">"clara"</span>, <span class="st">"fanny"</span><span class="op">)</span>,</span>
+<span>  k <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  method <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"hclust"</span>, <span class="st">"kmeans"</span>, <span class="st">"diana"</span>, <span class="st">"agnes"</span>, <span class="st">"pam"</span>, <span class="st">"clara"</span>, <span class="st">"fanny"</span>, <span class="st">"modes"</span><span class="op">)</span>,</span>
 <span>  <span class="va">...</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
@@ -83,7 +83,7 @@ where the rows are the observations and the columns are the coordinates.</p></dd
 
 
 <dt id="arg-k">k<a class="anchor" aria-label="anchor" href="#arg-k"></a></dt>
-<dd><p>integer. Number of desired clusters.</p></dd>
+<dd><p>integer. Number of desired clusters. Optional for <code>method = "modes"</code>, which otherwise finds the number itself.</p></dd>
 
 
 <dt id="arg-method">method<a class="anchor" aria-label="anchor" href="#arg-method"></a></dt>
@@ -108,6 +108,10 @@ where the rows are the observations and the columns are the coordinates.</p></dd
 <dt><code>"fanny"</code></dt>
 <dd><p>Fuzzy Analysis Clustering using <code><a href="https://rdrr.io/pkg/cluster/man/fanny.html" class="external-link">cluster::fanny()</a></code></p></dd>
 
+<dt><code>"modes"</code></dt>
+<dd><p>Modes of the density after Schaeben (1984) using <code><a href="sph_cluster_modes.html">sph_cluster_modes()</a></code>. If <code>k</code> is given, the
+bandwidth is in the middle of the widest range that gives <code>k</code> modes.</p></dd>
+
 
 </dl></dd>
 
@@ -129,7 +133,7 @@ distances to all other observations.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
-    <div class="dont-index"><p><code><a href="sph-dist.html">sph_dist()</a></code></p></div>
+    <div class="dont-index"><p><code><a href="sph-dist.html">sph_dist()</a></code>, <code><a href="sph_cluster_modes.html">sph_cluster_modes()</a></code></p></div>
     </div>
 
     <div class="section level2">
@@ -142,6 +146,10 @@ distances to all other observations.</p>
 <span class="r-in"><span><span class="va">cl</span> <span class="op">&lt;-</span> <span class="fu">sph_cluster</span><span class="op">(</span><span class="va">x123</span>, k <span class="op">=</span> <span class="fl">3</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">x123</span>, col <span class="op">=</span> <span class="va">cl</span><span class="op">$</span><span class="va">cluster</span><span class="op">)</span></span></span>
 <span class="r-plt img"><img src="sph_cluster-1.png" alt="" width="1094" height="676"></span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># find the number of clusters</span></span></span>
+<span class="r-in"><span><span class="fu">sph_cluster</span><span class="op">(</span><span class="va">x123</span>, method <span class="op">=</span> <span class="st">"modes"</span><span class="op">)</span><span class="op">$</span><span class="va">size</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1]  99 101 100</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="fu">sph_cluster</span><span class="op">(</span><span class="va">simongomez</span>, k <span class="op">=</span> <span class="fl">3</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
