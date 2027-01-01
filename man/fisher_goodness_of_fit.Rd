@@ -58,7 +58,7 @@ Fisher, N.I. and Best, D.J. (1984), GOODNESS-OF-FIT TESTS FOR FISHER'S DISTRIBUT
 Australian Journal of Statistics, 26: 142-150. \doi{10.1111/j.1467-842X.1984.tb01228.x}
 }
 \seealso{
-\code{\link[=sph_qqplot]{sph_qqplot()}} to assess the Fisher Goodness-of-fit graphically using Q-Q plots
+\code{\link[=qqplot.spherical]{qqplot.spherical()}} to assess the Fisher Goodness-of-fit graphically using Q-Q plots
 
 Other tests:
 \code{\link[=bingham_test]{bingham_test()}},

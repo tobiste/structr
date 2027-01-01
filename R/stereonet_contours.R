@@ -7,7 +7,7 @@
 #' @param x object of class `"Vec3"`, `"Line"`, `"Ray"`, `"Plane"` or `'sph_density'` (for plotting only).
 #' @inheritParams density.spherical
 #' @param density.params list. Optional arguments passed to [density.spherical()],
-#' such as `FUN`, `n`, `sigma`, `weights`, and `kamb`
+#' such as `FUN`, `n`, `sigma`, `weights`, `kamb`, `kernel`, and `halfwidth`
 #' @param nlevels integer. Approximate number of contour levels for plotting
 #' @param levels numeric. Contour levels. Overrides `nlevels`.
 #' @param add logical. Whether the contours should be added to an existing plot.
@@ -38,9 +38,9 @@
 #'
 #' # Rays are directed: densities of the lower and the upper hemisphere
 #' r <- Ray(c(120, 125, 130, 300), c(20, 30, 25, -40))
-#' contour(r)
-#' contour(r, upper.hem = TRUE)
-#' contour(r, axial = TRUE) # treat them as axes
+#' contour(r); points(r)
+#' contour(r, upper.hem = TRUE); points(r)
+#' contour(r, axial = TRUE); points(r) # treat them as axes
 #'
 #' x_density <- density(x)
 #' contourf(x_density,
@@ -50,6 +50,12 @@
 #'
 #' image(x)
 #' stereo_point(x, col = "lightgrey", pch = 21)
+#'
+#' # de la Vallée Poussin kernel, in multiples of the uniform density
+#' contourf(x, density.params = list(kernel = "poussin", halfwidth = 30))
+#' # without `halfwidth`, it is found by cross-validation
+#' d <- contour(x, density.params = list(kernel = "poussin")); points(x, cex = 0.5)
+#' d$halfwidth
 #'
 #'
 #' # complete example:

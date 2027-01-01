@@ -13,6 +13,9 @@
 #> [1] "_PACKAGE"
 
 ## usethis namespace: start
+#' @import rlang
+#' @importFrom glue glue
+#' @importFrom lifecycle deprecated
 #' @importFrom pracma acosd
 #' @importFrom pracma asind
 #' @importFrom pracma atan2d

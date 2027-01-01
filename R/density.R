@@ -1,5 +1,3 @@
-# Replaces the whole file R/density.R of structr.
-
 # Equal-area projection to azimuth and inclination in radians
 #' @keywords internal
 .schmdit2spherical <- function(x, y, r = 1) {
@@ -173,14 +171,14 @@ schmidt_count <- function(cos_dist, sigma = NULL, n = length(cos_dist), axial = 
 }
 
 
-# Von Mises-Fisher kernel density estimate ------------------------------------
+# Kernel density estimates -----------------------------------------------------
 
 # Density in multiples of the uniform density
-# grid: m x 3, xyz: n x 3 unit vectors, hw: bandwidth in radians
-.vmf_density <- function(grid, xyz, hw, weights, axial = TRUE) {
+# grid: m x 3, xyz: n x 3 unit vectors, k: concentration of the kernel
+.kernel_density <- function(grid, xyz, k, weights, axial = TRUE, kernel = .vmf_kernel) {
   w <- weights / sum(weights)
   .by_block(nrow(grid), nrow(xyz), function(i) {
-    drop(.vmf_kernel(tcrossprod(grid[i, , drop = FALSE], xyz), 1 / hw^2, axial) %*% w)
+    drop(kernel(tcrossprod(grid[i, , drop = FALSE], xyz), k, axial) %*% w)
   })
 }
 
@@ -194,20 +192,39 @@ schmidt_count <- function(cos_dist, sigma = NULL, n = length(cos_dist), axial = 
   }
 }
 
+# De la Vallée Poussin kernel on the sphere, Schaeben (1997), eq. 24:
+# (k + 1) * cos(angle / 2)^(2 * k), where cos(angle / 2)^2 = (1 + d) / 2.
+# For axes, the mean of the kernels at both ends of the axis
+.poussin_kernel <- function(d, k, axial = TRUE) {
+  d <- pmax(pmin(d, 1), -1) # rounding errors
+  if (axial) {
+    (k + 1) / 2 * (((1 + d) / 2)^k + ((1 - d) / 2)^k)
+  } else {
+    (k + 1) * ((1 + d) / 2)^k
+  }
+}
+
+# Schaeben (1997), eqs. 22 and 23. `halfwidth` in radians is the full width of
+# the kernel at half of its maximum
+.poussin_halfwidth <- function(k) 4 * acos(0.5^(1 / (2 * k)))
+.poussin_kappa <- function(halfwidth) log(0.5) / (2 * log(cos(halfwidth / 4)))
+
 # Bandwidth in radians, by likelihood cross-validation or the rule of thumb of
-# García-Portugués (2013), which assumes a single von Mises-Fisher cluster
+# García-Portugués (2013), which assumes a single von Mises-Fisher cluster.
+# `kernel` is a function of the cosines, 1 / bandwidth^2, and `axial`
 .vmf_bandwidth <- function(xyz, method = c("cross", "rot"),
                            weights = rep(1, nrow(xyz)), axial = TRUE,
-                           low = 0.05, up = 1) {
+                           low = 0.05, up = 1, kernel = .vmf_kernel) {
   method <- match.arg(method)
   
   if (method == "cross") {
     d <- tcrossprod(xyz)
     w <- weights / sum(weights)
     loglik <- function(log_h) {
-      K <- .vmf_kernel(d, exp(-2 * log_h), axial)
+      K <- kernel(d, exp(-2 * log_h), axial)
       diag(K) <- 0
-      sum(w * log(drop(K %*% w) / (1 - w)))
+      # the density at isolated points can be 0 for a small bandwidth
+      sum(w * log(pmax(drop(K %*% w) / (1 - w), .Machine$double.xmin)))
     }
     # grid first, as there can be several maxima
     lh <- seq(log(low), log(up), length.out = 25)
@@ -244,7 +261,7 @@ vmf_kerncontour <- function(u, hw = NULL, kernel_method = c("cross", "rot"), ngr
   lat <- seq(0, 180, length.out = ngrid)
   long <- seq(0, 360, length.out = ngrid)
   y <- to_xyz(as.matrix(expand.grid(lat = lat, long = long)))
-  den <- .vmf_density(y, x, hw, rep(1, nrow(x)))
+  den <- .kernel_density(y, x, 1 / hw^2, rep(1, nrow(x)))
   
   # multiples of the uniform density
   list(lat = lat, long = long, h = hw, den = matrix(den, ngrid, ngrid))
@@ -257,7 +274,13 @@ vmf_kerncontour <- function(u, hw = NULL, kernel_method = c("cross", "rot"), ngr
 #'
 #' @inheritParams sph_mean
 #' @param kamb logical. Whether to use Kamb's method (`TRUE`, the default) or a
-#' von Mises-Fisher kernel density estimate (`FALSE`).
+#' kernel density estimate (`FALSE`, the default if `kernel` is given).
+#' @param kernel character. The kernel of the density estimate: `"vmf"` for von
+#' Mises-Fisher (the default for `kamb = FALSE`), or `"poussin"` for de la Vallée
+#' Poussin (Schaeben 1997).
+#' @param halfwidth numeric. Only for `kernel = "poussin"`. Full width of the
+#' kernel at half of its maximum, in degrees (\eqn{b} in Schaeben 1997). If `NULL`
+#' (the default), it is found with the method in `vmf_optimal`.
 #' @param FUN Only for `kamb = TRUE`. One of [exponential_kamb()] (the default),
 #' [linear_inverse_kamb()], [square_inverse_kamb()], [kamb_count()], and
 #' [schmidt_count()].
@@ -265,8 +288,10 @@ vmf_kerncontour <- function(u, hw = NULL, kernel_method = c("cross", "rot"), ngr
 #' @param sigma numeric. Only for `kamb = TRUE`. Smoothing factor: the expected
 #' count of a uniform distribution, in standard deviations. Higher values give
 #' a larger counting circle, and thus more smoothing.
-#' @param vmf_hw numeric. Only for `kamb = FALSE`. Kernel bandwidth in degrees.
-#' @param vmf_optimal character. How to find the bandwidth if `vmf_hw` is `NULL`:
+#' @param vmf_hw numeric. Only for `kernel = "vmf"`. Kernel bandwidth in degrees,
+#' i.e. \eqn{1 / \sqrt{\kappa}} in radians.
+#' @param vmf_optimal character. Only for kernel density estimates. How to find
+#' the bandwidth if `vmf_hw` or `halfwidth` is `NULL`:
 #' by cross-validation (`"cross"`) or with a rule of thumb for a single cluster
 #' (`"rot"`).
 #' @param weights (optional) numeric vector of length of `nrow(x)`. Only their
@@ -280,6 +305,19 @@ vmf_kerncontour <- function(u, hw = NULL, kernel_method = c("cross", "rot"), ngr
 #' @inheritParams stereoplot
 #' @param ... arguments passed to [density_calc()]
 #'
+#' @details
+#' The de la Vallée Poussin kernel on the sphere is
+#' \deqn{(\kappa + 1) \cos^{2 \kappa}(\eta / 2)}
+#' where \eqn{\eta} is the angle to the observation (Schaeben 1997, eq. 24). For
+#' axes, it is the mean of the kernels at both ends of the axis. The
+#' concentration \eqn{\kappa} follows from the halfwidth \eqn{b} (eq. 23):
+#' \deqn{\kappa = \frac{\ln(1/2)}{2 \ln \cos(b / 4)}}
+#' The shape is close to that of a von Mises-Fisher kernel with the concentration
+#' \eqn{\kappa / 2}, but it drops to 0 at the opposite direction. This relation
+#' is used for `vmf_optimal = "rot"`.
+#'
+#' Note that MTEX calls \eqn{b / 2} the halfwidth.
+#'
 #' @name density
 #' @aliases density.spherical density_spherical
 #' @family density
@@ -287,7 +325,8 @@ vmf_kerncontour <- function(u, hw = NULL, kernel_method = c("cross", "rot"), ngr
 #' @returns Object of class `"sph_density"`: a list with the grid coordinates `x`
 #' and `y` and the matrix `density` (`NA` outside the net). For the units, see
 #' [exponential_kamb()]. For `kamb = FALSE`, the units are multiples of the
-#' uniform density.
+#' uniform density. For `kernel = "poussin"`, the list also contains the
+#' `halfwidth` in degrees.
 #'
 #' @references
 #' Davis, J. R., & Titus, S. J. (2017). Modern methods of analysis for
@@ -305,11 +344,17 @@ vmf_kerncontour <- function(u, hw = NULL, kernel_method = c("cross", "rot"), ngr
 #' directional statistics, 1975-1988. International Statistical Review, 57(3),
 #' 261-294.
 #'
+#' Schaeben, H. (1997). A simple standard orientation density function: The
+#' hyperspherical de la Vallée Poussin kernel. Physica Status Solidi (B),
+#' 200(2), 367-376.
+#' \doi{10.1002/1521-3951(199704)200:2<367::AID-PSSB367>3.0.CO;2-I}
+#'
 #' @examples
 #' set.seed(20250411)
 #' test <- rfb(100, mu = Line(120, 10), k = 5, A = diag(c(-1, 0, 1)))
 #' density(x = test, n = 100, sigma = 3, weights = runif(100))
 #' density(x = test, n = 100, kamb = FALSE)
+#' density(x = test, n = 100, kernel = "poussin", halfwidth = 30)
 NULL
 
 #' @rdname density
@@ -322,8 +367,18 @@ density_calc <- function(x,
                          FUN = exponential_kamb,
                          n = 128L, sigma = 3,
                          weights = NULL, upper.hem = NULL, radius = NULL,
-                         kamb = TRUE, vmf_hw = NULL, vmf_optimal = c("cross", "rot"),
-                         axial = NULL) {
+                         kamb = is.null(kernel), vmf_hw = NULL, vmf_optimal = c("cross", "rot"),
+                         axial = NULL, kernel = NULL, halfwidth = NULL) {
+  if (kamb && !is.null(kernel)) stop("`kernel` needs `kamb = FALSE`")
+  poussin <- !kamb && match.arg(kernel, c("vmf", "poussin")) == "poussin"
+  if (!is.null(halfwidth)) {
+    if (!poussin) stop("`halfwidth` needs `kernel = \"poussin\"`")
+    stopifnot(is.numeric(halfwidth), length(halfwidth) == 1, halfwidth > 0, halfwidth < 360)
+  }
+  if (poussin && !is.null(vmf_hw)) {
+    stop("use `halfwidth` instead of `vmf_hw` for `kernel = \"poussin\"`")
+  }
+  
   axial <- axial %||% !(is.Ray(x) || is.Vec3(x))
   r <- radius %||% getOption("structr.radius")
   upper.hem <- upper.hem %||% getOption("structr.upper.hem")
@@ -355,17 +410,25 @@ density_calc <- function(x,
   density_matrix <- matrix(NA_real_, n, n)
   density_matrix[inside] <- if (kamb) {
     count_points(grid, xyz, FUN, sigma, weights, axial)
+  } else if (poussin) {
+    kappa <- if (is.null(halfwidth)) {
+      # a concentration of 2 / h^2 has the width of a von Mises-Fisher kernel with 1 / h^2
+      kernel_h <- function(d, k, axial) .poussin_kernel(d, 2 * k, axial)
+      2 / .vmf_bandwidth(xyz, match.arg(vmf_optimal), weights, axial, kernel = kernel_h)^2
+    } else {
+      .poussin_kappa(halfwidth * pi / 180)
+    }
+    .kernel_density(grid, xyz, kappa, weights, axial, .poussin_kernel)
   } else {
     hw <- if (is.null(vmf_hw)) {
       .vmf_bandwidth(xyz, match.arg(vmf_optimal), weights, axial)
     } else {
       vmf_hw * pi / 180
     }
-    .vmf_density(grid, xyz, hw, weights, axial)
+    .kernel_density(grid, xyz, 1 / hw^2, weights, axial)
   }
   
-  structure(
-    list(x = grid_pts, y = grid_pts, density = density_matrix),
-    class = c("list", "sph_density")
-  )
+  res <- list(x = grid_pts, y = grid_pts, density = density_matrix)
+  if (poussin) res$halfwidth <- .poussin_halfwidth(kappa) * 180 / pi
+  structure(res, class = c("list", "sph_density"))
 }

@@ -100,11 +100,11 @@ hard to see in the points alone:
 #|   Two equal-area projections with Kamb density contours. The lines form
 #|   one cluster, the poles to the planes form a girdle.
 par(mfrow = c(1, 2), mar = c(1, 1, 3, 1))
-contourf(lines, col.params = list(direction = -1, begin = 0.1))
+contourf(lines)
 points(lines, col = "black", pch = 16, cex = .4)
 title(main = "Lines")
 
-contourf(planes, col.params = list(direction = -1, begin = 0.1))
+contourf(planes)
 points(planes, col = "black", pch = 16, cex = .4)
 title(main = "Poles to planes")
 ```
@@ -652,7 +652,7 @@ pmag_gof <- fisher_goodness_of_fit(pmag)
 sapply(pmag_gof, function(i) c(statistic = i$statistic, critical = i$critical))
 ```
 
-`sph_qqplot()` shows the same three samples as quantile-quantile plots.
+`qqplot()` shows the same three samples as quantile-quantile plots.
 If the model fits, the points follow the line. Single points far from the
 line are possible outliers:
 
@@ -663,7 +663,7 @@ line are possible outliers:
 #| fig-alt: >
 #|   Three quantile-quantile plots of the paleomagnetic data. The points
 #|   follow the lines.
-sph_qqplot(pmag, col = "#B63679FF")
+qqplot(pmag, col = "#B63679FF")
 ```
 
 For axes, `watson_symmetry_test()` checks whether a Bingham distribution

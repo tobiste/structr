@@ -17,10 +17,12 @@ density_calc(
   weights = NULL,
   upper.hem = NULL,
   radius = NULL,
-  kamb = TRUE,
+  kamb = is.null(kernel),
   vmf_hw = NULL,
   vmf_optimal = c("cross", "rot"),
-  axial = NULL
+  axial = NULL,
+  kernel = NULL,
+  halfwidth = NULL
 )
 }
 \arguments{
@@ -49,11 +51,13 @@ hemisphere (\code{TRUE}) or lower hemisphere (\code{FALSE}). Defaults to
 \item{radius}{numeric. Radius of circle. Defaults to \code{getOption("structr.radius")}.}
 
 \item{kamb}{logical. Whether to use Kamb's method (\code{TRUE}, the default) or a
-von Mises-Fisher kernel density estimate (\code{FALSE}).}
+kernel density estimate (\code{FALSE}, the default if \code{kernel} is given).}
 
-\item{vmf_hw}{numeric. Only for \code{kamb = FALSE}. Kernel bandwidth in degrees.}
+\item{vmf_hw}{numeric. Only for \code{kernel = "vmf"}. Kernel bandwidth in degrees,
+i.e. \eqn{1 / \sqrt{\kappa}} in radians.}
 
-\item{vmf_optimal}{character. How to find the bandwidth if \code{vmf_hw} is \code{NULL}:
+\item{vmf_optimal}{character. Only for kernel density estimates. How to find
+the bandwidth if \code{vmf_hw} or \code{halfwidth} is \code{NULL}:
 by cross-validation (\code{"cross"}) or with a rule of thumb for a single cluster
 (\code{"rot"}).}
 
@@ -62,21 +66,44 @@ its opposite are the same, or directed data (\code{FALSE}). If \code{NULL} (the 
 \code{"Ray"} and \code{"Vec3"} objects are directed, and all other objects are axes.
 The density of directed data is only given for the lower (or upper)
 hemisphere, as set by \code{upper.hem}.}
+
+\item{kernel}{character. The kernel of the density estimate: \code{"vmf"} for von
+Mises-Fisher (the default for \code{kamb = FALSE}), or \code{"poussin"} for de la Vallée
+Poussin (Schaeben 1997).}
+
+\item{halfwidth}{numeric. Only for \code{kernel = "poussin"}. Full width of the
+kernel at half of its maximum, in degrees (\eqn{b} in Schaeben 1997). If \code{NULL}
+(the default), it is found with the method in \code{vmf_optimal}.}
 }
 \value{
 Object of class \code{"sph_density"}: a list with the grid coordinates \code{x}
 and \code{y} and the matrix \code{density} (\code{NA} outside the net). For the units, see
 \code{\link[=exponential_kamb]{exponential_kamb()}}. For \code{kamb = FALSE}, the units are multiples of the
-uniform density.
+uniform density. For \code{kernel = "poussin"}, the list also contains the
+\code{halfwidth} in degrees.
 }
 \description{
 Density of axes or directed data on a regular grid in the equal-area projection.
+}
+\details{
+The de la Vallée Poussin kernel on the sphere is
+\deqn{(\kappa + 1) \cos^{2 \kappa}(\eta / 2)}
+where \eqn{\eta} is the angle to the observation (Schaeben 1997, eq. 24). For
+axes, it is the mean of the kernels at both ends of the axis. The
+concentration \eqn{\kappa} follows from the halfwidth \eqn{b} (eq. 23):
+\deqn{\kappa = \frac{\ln(1/2)}{2 \ln \cos(b / 4)}}
+The shape is close to that of a von Mises-Fisher kernel with the concentration
+\eqn{\kappa / 2}, but it drops to 0 at the opposite direction. This relation
+is used for \code{vmf_optimal = "rot"}.
+
+Note that MTEX calls \eqn{b / 2} the halfwidth.
 }
 \examples{
 set.seed(20250411)
 test <- rfb(100, mu = Line(120, 10), k = 5, A = diag(c(-1, 0, 1)))
 density(x = test, n = 100, sigma = 3, weights = runif(100))
 density(x = test, n = 100, kamb = FALSE)
+density(x = test, n = 100, kernel = "poussin", halfwidth = 30)
 }
 \references{
 Davis, J. R., & Titus, S. J. (2017). Modern methods of analysis for
@@ -93,6 +120,11 @@ spherical data. Biometrika, 74(4), 751-762. \doi{10.1093/biomet/74.4.751}
 Jupp, P. E., & Mardia, K. V. (1989). A unified view of the theory of
 directional statistics, 1975-1988. International Statistical Review, 57(3),
 261-294.
+
+Schaeben, H. (1997). A simple standard orientation density function: The
+hyperspherical de la Vallée Poussin kernel. Physica Status Solidi (B),
+200(2), 367-376.
+\doi{10.1002/1521-3951(199704)200:2<367::AID-PSSB367>3.0.CO;2-I}
 }
 \seealso{
 Other density:

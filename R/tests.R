@@ -354,7 +354,7 @@ fisher_ftest <- function(x, y, level = 0.95, na.rm = TRUE) {
 #' @return object of class `"Test"`
 #' @family tests
 #' 
-#' @seealso [sph_qqplot()] to assess the Fisher Goodness-of-fit graphically using Q-Q plots
+#' @seealso [qqplot.spherical()] to assess the Fisher Goodness-of-fit graphically using Q-Q plots
 #' 
 #' @examples
 #' set.seed(20250411)

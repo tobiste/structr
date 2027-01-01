@@ -6,8 +6,8 @@
 \usage{
 sph_cluster(
   x,
-  k,
-  method = c("hclust", "kmeans", "diana", "agnes", "pam", "clara", "fanny"),
+  k = NULL,
+  method = c("hclust", "kmeans", "diana", "agnes", "pam", "clara", "fanny", "modes"),
   ...
 )
 }
@@ -15,7 +15,7 @@ sph_cluster(
 \item{x}{object of class \code{"Vec3"}, \code{"Line"}, \code{"Ray"}, \code{"Plane"}, \code{"Pair"}, or \code{"Fault"},
 where the rows are the observations and the columns are the coordinates.}
 
-\item{k}{integer. Number of desired clusters.}
+\item{k}{integer. Number of desired clusters. Optional for \code{method = "modes"}, which otherwise finds the number itself.}
 
 \item{method}{character. Clustering method to be applied. Currently implemented are
 \describe{
@@ -26,6 +26,8 @@ where the rows are the observations and the columns are the coordinates.}
 \item{\code{"diana"}}{Divisive hierarchical clustering using \code{\link[cluster:diana]{cluster::diana()}}}
 \item{\code{"clara"}}{Clustering Large Applications using \code{\link[cluster:clara]{cluster::clara()}}}
 \item{\code{"fanny"}}{Fuzzy Analysis Clustering using \code{\link[cluster:fanny]{cluster::fanny()}}}
+\item{\code{"modes"}}{Modes of the density after Schaeben (1984) using \code{\link[=sph_cluster_modes]{sph_cluster_modes()}}. If \code{k} is given, the
+bandwidth is in the middle of the widest range that gives \code{k} modes.}
 }}
 
 \item{...}{optional arguments passed to cluster algorithm.}
@@ -51,8 +53,11 @@ x123 <- rbind(x1, x2, x3)
 cl <- sph_cluster(x123, k = 3)
 plot(x123, col = cl$cluster)
 
+# find the number of clusters
+sph_cluster(x123, method = "modes")$size
+
 sph_cluster(simongomez, k = 3)
 }
 \seealso{
-\code{\link[=sph_dist]{sph_dist()}}
+\code{\link[=sph_dist]{sph_dist()}}, \code{\link[=sph_cluster_modes]{sph_cluster_modes()}}
 }

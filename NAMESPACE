@@ -85,6 +85,8 @@ S3method(project,spherical)
 S3method(projected_mean,Pair)
 S3method(projected_mean,default)
 S3method(projected_mean,spherical)
+S3method(qqplot,default)
+S3method(qqplot,spherical)
 S3method(reject,default)
 S3method(reject,spherical)
 S3method(rotate,Pair)
@@ -184,6 +186,7 @@ export(colorblind_pal)
 export(confidence_ellipse)
 export(contourf)
 export(correct_pair)
+export(count_modes)
 export(dbingham)
 export(dd2rhr)
 export(defgrad)
@@ -310,6 +313,7 @@ export(pvmf)
 export(pwatson)
 export(qbingham)
 export(qkent)
+export(qqplot)
 export(quadrant2dd)
 export(quadratic_elongation)
 export(qunif.spherical)
@@ -373,10 +377,10 @@ export(slip_inversion_yamaji_sato)
 export(slip_inversion_yamaji_sato_boot)
 export(slip_tendency)
 export(sph_cluster)
+export(sph_cluster_modes)
 export(sph_confidence_angle)
 export(sph_dist)
 export(sph_mean)
-export(sph_qqplot)
 export(sph_sd)
 export(sph_var)
 export(split_strike)
@@ -438,6 +442,7 @@ export(wellner)
 export(woodcock_plot)
 import(data.table)
 import(ggplot2)
+import(rlang)
 import(viridis)
 importFrom(MASS,ginv)
 importFrom(Rfast,
@@ -486,6 +491,7 @@ importFrom(ggplot2,
   ggplot,
   labs
 )
+importFrom(glue,glue)
 importFrom(grDevices,colorRamp)
 importFrom(graphics,
   .filled.contour,
@@ -502,6 +508,7 @@ importFrom(graphics,
   text,
   title
 )
+importFrom(lifecycle,deprecated)
 importFrom(pracma,
   acosd,
   asind,

@@ -21,7 +21,8 @@ editor:
 
 This tutorial shows how to create various orientation plots using the
 {structr} package, including stereographic and equal-area projections,
-fabric plots, density plots, and fault plots.
+fabric plots, density plots, and fault plots. The [last
+section](#which-plot-for-which-question) helps you to choose among them.
 
 ```{r}
 #| label: load
@@ -96,6 +97,64 @@ parameters. For example, to turn off guides:
 options(structr.guides = FALSE)
 ```
 
+### Which projection?
+
+No projection of a sphere keeps both areas and shapes. The small circles
+below all have a radius of 10°:
+
+```{r}
+#| label: projections
+#| fig-width: 8
+#| fig-height: 4.5
+#| fig-alt: >
+#|   Small circles with a radius of 10 degrees in the equal-area projection,
+#|   where they become ellipses of the same area, and in the equal-angle
+#|   projection, where they stay circles but grow towards the edge
+centers <- Line(c(0, rep(c(0, 90, 180, 270), times = 2)), c(90, rep(c(55, 20), each = 4)))
+
+par(mfrow = c(1, 2), mar = c(2, 1, 3, 1))
+for (earea in c(TRUE, FALSE)) {
+  stereoplot(earea = earea, guides = TRUE)
+  lines(centers, ang = 10, earea = earea, col = "#B6367980", border = "#B63679", fill = TRUE)
+  title(main = if (earea) "Equal area" else "Equal angle")
+}
+```
+
+-   The **equal-area** projection keeps the areas. Use it whenever the
+    *density* of the points matters, i.e. for fabrics and contours.
+-   The **equal-angle** projection keeps the angles, so circles stay
+    circles. Use it for geometric constructions. Points near the edge look
+    sparser than they are.
+
+::: {.callout-important}
+`contour()`, `contourf()`, and `image()` always use the equal-area
+projection. Do not add them to an equal-angle plot.
+:::
+
+### Customize the net
+
+Ticks, labels, and the spacing of the grid are arguments of
+`stereoplot()`. `rotate_stereogrid()` centers the grid on any vector, for
+example on a fold axis. Then, the angles to this vector can be
+read from the grid:
+
+```{r}
+#| label: net
+#| fig-width: 8
+#| fig-height: 4.5
+#| fig-alt: >
+#|   Two equal-area nets: one with azimuth labels every 30 degrees, and one
+#|   whose grid is centered on the mean of the example lines
+par(mfrow = c(1, 2), mar = c(2, 1, 3, 1))
+stereoplot(guides = TRUE, d = 15, ticks = 30, labels = TRUE, origin.text = "")
+points(lines, col = "#B63679", pch = 19, cex = .5)
+
+stereoplot()
+rotate_stereogrid(sph_mean(lines), d = 10, col = "grey80")
+points(lines, col = "#B63679", pch = 19, cex = .5)
+title(main = "Grid around the mean")
+```
+
 ### Great and small circles
 
 Great and small circles can be added using the `lines()` function.
@@ -123,6 +182,31 @@ lines(lines[1:5, ], ang = 10, col = "#B6367980", border = "#B63679", fill = TRUE
 points(lines[1:5, ], col = "#B63679", pch = 19, cex = .5)
 ```
 
+### Lines and rays
+
+A `"Line"` is an axis without a direction, and hence always has a point in
+the lower hemisphere. A `"Ray"` has a direction, such as the slip of a
+fault or a paleomagnetic vector, and can point upwards. `plot()` shows
+rays that leave through the other hemisphere as open symbols:
+
+```{r}
+#| label: rays
+#| fig-width: 8
+#| fig-height: 4.5
+#| fig-alt: >
+#|   The slip directions of an example fault dataset in the lower and the
+#|   upper hemisphere. Filled points lie in the plotted hemisphere, open
+#|   points in the opposite one.
+data(simongomez)
+slip <- Ray(simongomez)
+
+par(mfrow = c(1, 2), mar = c(2, 1, 3, 1))
+plot(slip, col = "#B63679", cex = .8)
+title(main = "Lower hemisphere")
+plot(slip, col = "#B63679", cex = .8, upper.hem = TRUE)
+title(main = "Upper hemisphere")
+```
+
 ## Pair Objects (Linear Element on a Plane)
 
 **Pair** objects contain plane and line measurements, such as
@@ -136,7 +220,10 @@ bedding planes etc.
 data(strabo_prj)
 my_pairs <- structr::Pair(strabo_prj$planar, strabo_prj$linear)
 
-plot(my_pairs, col = assign_col_d(strabo_prj$data$spot_id))
+# the default palette of assign_col_d() has only 8 colors, but there are more spots
+spot_cols <- assign_col_d(strabo_prj$data$spot_id, pal = viridis::turbo)
+
+plot(my_pairs, col = spot_cols)
 title("Pairs")
 ```
 
@@ -156,7 +243,7 @@ transpression).
 #| label: bale
 #| fig-alt: >
 #|   Ternary dip-pitch-plunge diagram of the plane-line pairs after Balé and Brun 1989
-balebrun_plot(my_pairs, col = assign_col_d(strabo_prj$data$spot_id), pch = 16)
+balebrun_plot(my_pairs, col = spot_cols, pch = 16)
 ```
 
 ## Fabric plots
@@ -243,6 +330,41 @@ hsu_plot(lines, add = TRUE, col = "#B63679", pch = 19, cex = 2)
 legend("topright", legend = c("Lines", "Planes"), col = c("#B63679", "#000004"), pch = c(19, 1), cex = 1)
 ```
 
+### How certain is the fabric shape?
+
+A single point in a fabric plot hides how much the shape depends on the
+sample. To see this, resample the data with replacement (bootstrap) and
+plot the fabric of each sample:
+
+```{r}
+#| label: fabric_boot
+#| message: false
+#| warning: false
+#| fig-alt: >
+#|   Vollmer diagram with clouds of 300 bootstrapped fabrics for the lines
+#|   and for the planes. The two clouds do not overlap.
+boot_fabric <- function(x, n_iter = 300) {
+  t(replicate(n_iter, {
+    i <- sample(nrow(x), replace = TRUE)
+    vollmer(x[i, ])[c("P", "G", "R")]
+  }))
+}
+
+vollmer_plot(boot_fabric(planes), col = "#00000433", pch = 16, cex = .6, guides = TRUE)
+vollmer_plot(boot_fabric(lines), add = TRUE, col = "#B6367933", pch = 16, cex = .6)
+vollmer_plot(planes, add = TRUE, col = "#000004", pch = 1, cex = 2, lwd = 2)
+vollmer_plot(lines, add = TRUE, col = "#B63679", pch = 1, cex = 2, lwd = 2)
+legend("topright", legend = c("Lines", "Planes"), col = c("#B63679", "#000004"), pch = 16)
+```
+
+The two clouds do not overlap, so the lines and the planes clearly have
+different fabrics. The same trick works for the other diagrams.
+
+::: {.callout-tip}
+The fabric diagrams also work for strain ellipsoids. For these, there is
+also the Flinn diagram (`flinn_plot()`), see `vignette("strain")`.
+:::
+
 ## Density plots
 
 **Kamb** contours[^5] and densities can be added to an existing
@@ -287,6 +409,417 @@ points(planes, col = "grey", pch = 16, cex = .5)
 contourf(planes, add = TRUE, density.params = list(weights = plane_weightings))
 ```
 
+### Comparison of the density methods
+
+There are two families of methods:
+
+-   **Counting methods** count the measurements around each grid point.
+    In the *Schmidt* method, the counting circle has a fixed size of 1% of
+    the hemisphere. In the *Kamb* method, the size depends on the number of
+    measurements $n$ and on a smoothing factor $k$ (`sigma`, 3 by default):
+    the expected count of a uniform distribution is $k$ times its standard
+    deviation[^kamb]. Measurements near the center of the circle can get a
+    higher weight, which gives smoother contours[^vollmer95].
+-   **Kernel density estimates** put a small probability distribution (the
+    kernel) on each measurement and average them. The usual kernel on the
+    sphere is the von Mises-Fisher distribution[^jupp]. {structr} also has
+    the de la Vallée Poussin kernel[^schaeben97].
+
+[^kamb]: Kamb (1959). See also Davis, J. R., & Titus, S. J. (2017). Modern
+    methods of analysis for three-dimensional orientational data. Journal
+    of Structural Geology, 96, 65–89, p. 73.
+    <https://doi.org/10.1016/j.jsg.2017.01.002>
+
+[^vollmer95]: Vollmer, F. W. (1995). C program for automatic contouring of
+    spherical orientation data using a modified Kamb method. Computers &
+    Geosciences, 21(1), 31–49.
+
+[^jupp]: Jupp, P. E., & Mardia, K. V. (1989). A unified view of the theory
+    of directional statistics, 1975-1988. International Statistical
+    Review, 57(3), 261–294, p. 281. <https://doi.org/10.2307/1403799>
+
+[^schaeben97]: Schaeben, H. (1997). A simple standard orientation density
+    function: The hyperspherical de la Vallée Poussin kernel. Physica
+    Status Solidi (B), 200(2), 367–376.
+
+| Method                                   | `density.params = list(...)`             | Smoothing   | Density of a uniform distribution |
+|------------------------------------------|------------------------------------------|-------------|-----------------------------------|
+| Schmidt, 1% circle                       | `FUN = schmidt_count`                    | fixed       | 1                                 |
+| Kamb, all counts equal                   | `FUN = kamb_count`                       | `sigma`     | `sigma`                           |
+| Kamb, linear weights                     | `FUN = linear_inverse_kamb`              | `sigma`     | `sigma`                           |
+| Kamb, squared weights                    | `FUN = square_inverse_kamb`              | `sigma`     | `sigma`                           |
+| Kamb, exponential weights (the default)  | `FUN = exponential_kamb`                 | `sigma`     | `sigma`                           |
+| von Mises-Fisher kernel                  | `kernel = "vmf"`                         | `vmf_hw`    | 1                                 |
+| de la Vallée Poussin kernel              | `kernel = "poussin"`                     | `halfwidth` | 1                                 |
+
+The **units differ**: Kamb densities are in standard deviations, the
+others are multiples of the uniform density. The same number therefore does
+not mean the same density. To compare the methods, divide the Kamb
+densities by `sigma`. Then, 1 is the density of a uniform distribution
+for all methods.
+
+#### Weight of a measurement
+
+What distinguishes the methods is how the weight of a measurement
+decreases with its angular distance from the grid point:
+
+```{r}
+#| label: dens_weights
+#| fig-width: 7
+#| fig-height: 4
+#| fig-alt: >
+#|   Line plot of the relative weight against the angular distance. The
+#|   weight of the Schmidt and the simple Kamb method drops abruptly from 1
+#|   to 0 at 8 and 17 degrees. The other Kamb methods decrease gradually.
+counting <- list(
+  "Schmidt (1% circle)" = schmidt_count,
+  "Kamb, equal" = kamb_count,
+  "Kamb, linear" = linear_inverse_kamb,
+  "Kamb, squared" = square_inverse_kamb,
+  "Kamb, exponential" = exponential_kamb
+)
+counting_cols <- c("grey50", viridis::magma(4, end = .8))
+
+distance <- seq(0, 50, by = .1)
+plot(range(distance), c(0, 1),
+  type = "n", las = 1,
+  xlab = "Angular distance (degrees)", ylab = "Relative weight",
+  main = paste("n =", nrow(planes), "and sigma = 3")
+)
+for (i in seq_along(counting)) {
+  w <- counting[[i]](cos(distance * pi / 180), sigma = 3, n = nrow(planes))$count
+  lines(distance, w / max(w), col = counting_cols[i], lwd = 2, lty = if (i == 1) 2 else 1)
+}
+legend("topright", legend = names(counting), col = counting_cols, lwd = 2, lty = c(2, 1, 1, 1, 1), bty = "n")
+```
+
+The abrupt edge of the two simple counting circles makes the contours
+jagged. The exponential weights are equivalent to a von Mises-Fisher
+kernel whose bandwidth follows from $n$ and `sigma`.
+
+#### The same data with each method
+
+First, we calculate the densities in multiples of the uniform density:
+
+```{r}
+#| label: dens_methods
+sigma <- 3
+methods <- c(
+  lapply(counting, function(f) list(FUN = f, sigma = sigma)),
+  list("de la Vallée Poussin kernel" = list(kernel = "poussin"))
+)
+
+densities <- lapply(methods, function(p) {
+  d <- do.call(density, c(list(x = planes), p))
+  is_kamb <- !is.null(p$FUN) && !identical(p$FUN, schmidt_count)
+  if (is_kamb) d$density <- d$density / sigma
+  d
+})
+```
+
+Then, we plot all of them with the same contour levels. White areas are
+less dense than a uniform distribution:
+
+```{r}
+#| label: dens_compare
+#| fig-width: 9
+#| fig-height: 7.2
+#| fig-alt: >
+#|   Six equal-area projections of the same poles to planes, one for each
+#|   density method, with the same colors. All show two maxima along a
+#|   girdle. The Schmidt method is patchy, the simple Kamb method is jagged,
+#|   and the other four are smooth and similar.
+dens_levels <- c(1, 1.5, 2, 3, 4, 5, 6, 1000)
+dens_cols <- viridis::viridis(length(dens_levels) - 1, direction = -1)
+dens_labels <- c("1–1.5", "1.5–2", "2–3", "3–4", "4–5", "5–6", "> 6")
+
+plot_density <- function(d, main, x = planes) {
+  contourf(d, levels = dens_levels, col = dens_cols)
+  points(x, pch = 16, cex = .3)
+  title(main = main)
+}
+density_key <- function() {
+  par(mar = c(0, 0, 0, 0))
+  plot.new()
+  legend("center",
+    legend = dens_labels, fill = dens_cols, horiz = TRUE, bty = "n",
+    title = "Multiples of the uniform density"
+  )
+}
+
+layout(rbind(matrix(1:6, 2, byrow = TRUE), 7), heights = c(1, 1, .25))
+par(mar = c(1, 1, 3, 1))
+for (i in names(densities)) plot_density(densities[[i]], main = i)
+density_key()
+```
+
+```{r}
+#| label: dens_table
+#| echo: false
+dens_summary <- t(sapply(densities, function(d) {
+  z <- d$density
+  c(
+    "Mean" = mean(z, na.rm = TRUE),
+    "Maximum" = max(z, na.rm = TRUE),
+    "Empty area (%)" = 100 * mean(z < 0.01, na.rm = TRUE)
+  )
+}))
+knitr::kable(dens_summary, digits = c(2, 1, 0), caption = "Densities in multiples of the uniform density.")
+```
+
+-   The mean is 1 for each method, which confirms that the scales are the
+    same.
+-   All methods find the two maxima along the girdle. This is a feature
+    of the data, and not of the method.
+-   The *Schmidt* method has the highest maximum and the most empty areas.
+    Its circle is too small for this number of measurements, and does not
+    adapt to it.
+-   The weighted Kamb methods and the kernel are hard to tell apart. The
+    choice of the kernel matters little, but the **amount of smoothing**
+    matters a lot, as the next section shows.
+
+::: {.callout-note}
+Report the method, the smoothing, the number of measurements, and the
+units of the contours in the figure caption. Otherwise, the contours
+cannot be compared with those of other studies.
+:::
+
+#### Smoothing {#smoothing}
+
+The smoothing is set by `sigma` for the Kamb methods, and by the
+`halfwidth` for the de la Vallée Poussin kernel, which is the full width of
+the kernel at half of its maximum[^halfwidth]:
+
+[^halfwidth]: Schaeben (1997), p. 371. Note that MTEX calls half of this
+    angle the halfwidth.
+
+```{r}
+#| label: dens_smoothing
+#| fig-width: 9
+#| fig-height: 7.2
+#| fig-alt: >
+#|   Six equal-area projections of the same poles to planes. From left to
+#|   right, the smoothing increases, for the Kamb method in the upper row and
+#|   for the de la Vallée Poussin kernel in the lower row. Little smoothing
+#|   gives many small maxima, and strong smoothing merges them into one.
+layout(rbind(matrix(1:6, 2, byrow = TRUE), 7), heights = c(1, 1, .25))
+par(mar = c(1, 1, 3, 1))
+for (k in c(1, 3, 9)) {
+  d <- density(planes, sigma = k)
+  d$density <- d$density / k
+  plot_density(d, main = paste("Kamb, sigma =", k))
+}
+for (b in c(8, 20, 60)) {
+  d <- density(planes, kernel = "poussin", halfwidth = b)
+  plot_density(d, main = paste0("Poussin, halfwidth = ", b, "°"))
+}
+density_key()
+```
+
+With too little smoothing (left), we see the noise of the individual
+measurements. With too much (right), the two limbs merge into one maximum
+across the edge of the net. The data can also choose the halfwidth, either by cross-validation (`"cross"`, the
+default), or with a rule of thumb (`"rot"`):
+
+```{r}
+#| label: dens_bandwidth
+sapply(c("cross", "rot"), function(m) {
+  c(
+    lines = density(lines, kernel = "poussin", vmf_optimal = m)$halfwidth,
+    planes = density(planes, kernel = "poussin", vmf_optimal = m)$halfwidth
+  )
+})
+```
+
+The rule of thumb assumes a single cluster. Both methods are close for the
+lines, but the rule of thumb smooths the two limbs of the planes much more
+than the cross-validation.
+
+### Is a maximum real?
+
+Even random orientations have maxima. To find out which density can be
+reached by chance, we simulate uniform datasets of the same size and keep
+the highest density of each:
+
+```{r}
+#| label: dens_noise
+max_density <- function(x) max(density(x, n = 64, sigma = 3)$density, na.rm = TRUE) / 3
+
+random_max <- replicate(200, max_density(runif.spherical(nrow(planes), "Plane")))
+threshold <- unname(quantile(random_max, .95))
+threshold
+```
+
+Only 5% of the random datasets reach this density anywhere (in multiples
+of the uniform density). It is drawn as a thick red line:
+
+```{r}
+#| label: dens_noise_plot
+#| fig-width: 9
+#| fig-height: 4.2
+#| fig-alt: >
+#|   Equal-area projections of the planes and of a random dataset of the same
+#|   size, with the same colors. The random dataset has several weak maxima,
+#|   but only the maxima of the planes are above the threshold.
+random_planes <- runif.spherical(nrow(planes), "Plane")
+
+layout(rbind(1:2, 3), heights = c(1, .25))
+par(mar = c(1, 1, 3, 1))
+for (x in list(planes, random_planes)) {
+  d <- density(x, sigma = 3)
+  d$density <- d$density / 3
+  plot_density(d, main = if (identical(x, planes)) "Example planes" else "Random planes", x = x)
+  contour(d, add = TRUE, levels = threshold, col = "red", lwd = 3, drawlabels = FALSE)
+}
+density_key()
+```
+
+See `vignette("statistics")` for formal tests of uniformity.
+
+### Contours that enclose a share of the data
+
+Density values are hard to explain to readers. "Half of the distribution
+lies inside this line" is easier. In the equal-area projection, all grid
+cells have the same area. The level is thus found by adding up the cells,
+starting with the densest one:
+
+```{r}
+#| label: dens_hdr
+#| fig-width: 8
+#| fig-height: 4.5
+#| fig-alt: >
+#|   Equal-area projections of the lines and the poles to planes with the
+#|   contours that enclose 50 and 90 percent of the estimated density
+share_levels <- function(d, share) {
+  z <- sort(d$density, decreasing = TRUE) # removes the NA outside the net
+  vapply(share, function(p) z[which(cumsum(z) >= p * sum(z))[1]], numeric(1))
+}
+
+par(mfrow = c(1, 2), mar = c(1, 1, 3, 1))
+for (x in list(lines, planes)) {
+  d <- density(x, kernel = "poussin")
+  stereoplot(title = if (is.Line(x)) "Lines" else "Poles to planes")
+  points(x, col = "grey60", pch = 16, cex = .5)
+  contour(d,
+    add = TRUE, levels = share_levels(d, c(.9, .5)), labels = c("90%", "50%"),
+    col = c("#FB8861", "#B63679"), lwd = 2
+  )
+}
+```
+
+::: {.callout-note}
+These contours describe the spread of the *data*. They are not confidence
+regions of the mean, which are much smaller (see `stereo_confidence()`).
+:::
+
+### What do the weights change?
+
+Densities from the same grid can be subtracted. This shows where the
+quality of the measurements changes the picture. Use the same `halfwidth`
+for both:
+
+```{r}
+#| label: dens_difference
+#| fig-width: 9
+#| fig-height: 4
+#| fig-alt: >
+#|   Equal-area projections of the unweighted density, the weighted density,
+#|   and their difference in a diverging blue-red color scale
+unweighted <- density(planes, kernel = "poussin", halfwidth = 25)
+weighted <- density(planes, kernel = "poussin", halfwidth = 25, weights = plane_weightings)
+
+difference <- weighted
+difference$density <- weighted$density - unweighted$density
+diff_levels <- seq(-1.05, 1.05, by = .1) * max(abs(difference$density), na.rm = TRUE)
+
+layout(rbind(1:3, c(4, 4, 5)), heights = c(1, .3))
+par(mar = c(1, 1, 3, 1))
+plot_density(unweighted, main = "Unweighted")
+plot_density(weighted, main = "Weighted")
+image(difference, levels = diff_levels, col = hcl.colors(length(diff_levels) - 1, "Blue-Red 3"))
+title(main = "Weighted - unweighted")
+density_key()
+plot.new()
+legend("center",
+  legend = c("lower", "equal", "higher"), fill = hcl.colors(3, "Blue-Red 3"),
+  horiz = TRUE, bty = "n", title = "Weighted density is"
+)
+```
+
+The good measurements are concentrated in the NNW maximum, which becomes
+stronger, while the SSE maximum becomes weaker.
+
+### Densities of directed data
+
+For `"Line"` and `"Plane"` objects, a measurement counts at both ends of
+the axis. `"Ray"` objects are directed, and the two hemispheres have
+different densities. Set `axial = TRUE` to ignore the direction. For the
+slip directions of the faults from above:
+
+```{r}
+#| label: dens_rays
+#| fig-width: 9
+#| fig-height: 4
+#| fig-alt: >
+#|   Densities of the fault slip directions in the lower hemisphere, in the
+#|   upper hemisphere, and as axes without direction
+ray_params <- list(kernel = "poussin", halfwidth = 30)
+ray_density <- list(
+  "Rays, lower hemisphere" = do.call(density, c(list(slip), ray_params)),
+  "Rays, upper hemisphere" = do.call(density, c(list(slip, upper.hem = TRUE), ray_params)),
+  "Axes (axial = TRUE)" = do.call(density, c(list(slip, axial = TRUE), ray_params))
+)
+
+layout(rbind(1:3, 4), heights = c(1, .3))
+par(mar = c(1, 1, 3, 1))
+for (i in names(ray_density)) {
+  contourf(ray_density[[i]], levels = dens_levels, col = dens_cols)
+  title(main = i)
+}
+density_key()
+```
+
+### Find the maxima
+
+`sph_cluster_modes()` lets each measurement climb uphill to the nearest
+maximum of the density[^schaeben84]. This gives the orientation of each
+maximum, the measurements that belong to it, and the density at each
+measurement. The latter is a simple alternative to contours:
+
+[^schaeben84]: Schaeben, H. (1984). A new cluster algorithm for orientation
+    data. Mathematical Geology, 16(2), 139–153.
+
+```{r}
+#| label: dens_modes
+#| fig-width: 8
+#| fig-height: 4.5
+#| fig-alt: >
+#|   Equal-area projections of the poles to planes, on the left colored by
+#|   the density, on the right colored by the maximum they belong to. The
+#|   maxima are marked by numbers.
+modes <- sph_cluster_modes(planes)
+
+par(mfrow = c(1, 2), mar = c(1, 1, 3, 1))
+by_density <- order(modes$density) # the densest points on top
+stereoplot(title = "Colored by density")
+points(planes[by_density, ], col = assign_col(modes$density[by_density]), pch = 16)
+
+stereoplot(title = "Colored by maximum")
+points(planes, col = assign_col_d(modes$cluster), pch = 16, cex = .7)
+points(modes$centers, pch = 21, bg = "white", cex = 2.5)
+text(modes$centers, labels = seq_along(modes$size), cex = .8, font = 2)
+```
+
+```{r}
+#| label: dens_modes_table
+data.frame(round(unclass(modes$centers)), n = modes$size, density = round(modes$centers_density, 1))
+```
+
+The first two maxima are the two limbs. The third one is a single
+outlier: its density is below 1, i.e. lower than in a uniform distribution.
+Compare the density with the `threshold` from above before you interpret a
+maximum.
+
 ## Synopsis
 
 Let's create a publication ready synoptical plot for the line and plane
@@ -314,6 +847,8 @@ The final plot:
 #| label: synops
 #| message: false
 #| warning: false
+#| fig-width: 10
+#| fig-height: 6
 #| fig-alt: >
 #|   Diagram showing the density distribution, eigenvectors and mean values
 # two plots side by side
@@ -409,6 +944,68 @@ Angelier and Hoeppener plot using the `type` argument. See
 `?fault_plot` for details.
 :::
 
+### Large fault datasets
+
+With `r nrow(simongomez)` faults, the great circles of the Angelier plot hide
+each other, while the Hoeppener plot stays readable. Here, the faults are
+colored by the plunge of their slip: low for strike-slip, and high for
+dip-slip faults:
+
+```{r}
+#| label: faults_large
+#| fig-width: 9
+#| fig-height: 5
+#| fig-alt: >
+#|   Angelier plot and Hoeppener plot of 80 faults, colored by the plunge of
+#|   the slip in three classes
+plunge <- cut(Line(simongomez)[, "plunge"],
+  breaks = c(0, 30, 60, 90), labels = c("0–30", "30–60", "60–90"), include.lowest = TRUE
+)
+plunge_key <- c("0–30" = "#000004", "30–60" = "#B63679", "60–90" = "#FB8861")
+plunge_cols <- plunge_key[as.character(plunge)]
+
+layout(rbind(1:2, 3), heights = c(1, .18))
+par(mar = c(1, 1, 3, 1))
+stereoplot(title = "Angelier plot")
+angelier(simongomez, col = plunge_cols, cex = .6)
+stereoplot(title = "Hoeppener plot")
+hoeppener(simongomez, col = plunge_cols, points = FALSE)
+
+par(mar = c(0, 0, 0, 0))
+plot.new()
+legend("center", legend = names(plunge_key), fill = plunge_key, horiz = TRUE, bty = "n", title = "Plunge of the slip (degrees)")
+```
+
+### Density of the P and T axes
+
+A third option is to contour the axes of shortening (P) and extension (T)
+of all faults. Clear and separate maxima indicate that the faults have
+similar kinematics:
+
+```{r}
+#| label: faults_pt
+#| fig-width: 9
+#| fig-height: 5
+#| fig-alt: >
+#|   Equal-area projections with the density of the P axes and of the T axes
+#|   of 80 faults
+pt <- Fault_PT(simongomez)
+
+layout(rbind(1:2, 3), heights = c(1, .18))
+par(mar = c(1, 1, 3, 1))
+for (i in c("p", "t")) {
+  d <- density(pt[[i]], kernel = "poussin", halfwidth = 30)
+  plot_density(d, main = paste(toupper(i), "axes"), x = pt[[i]])
+}
+density_key()
+```
+
+Both the P and the T axes are mostly subhorizontal, as expected for
+strike-slip faults. The P axes have more than one maximum, so the faults
+may not belong to a single, homogeneous population.
+
+`vignette("paleostress")` shows how to calculate the stress from faults.
+
 ## Assign plotting parameters based on data
 
 {structr} offers some convenience functions to help you map certain
@@ -452,3 +1049,20 @@ The legend for these plotting parameters can be created using the
 The `assign_*` functions work on continuous values; for discrete values
 use the `assign_*_d` variants, and for binned mapping use
 `assign_*_binned`. See `?assign_cex()` for more information.
+
+## Which plot for which question?
+
+| Question                                                 | Plot                                                          |
+|----------------------------------------------------------|---------------------------------------------------------------|
+| What do my data look like?                               | `plot()`, `points()`, `lines()`                               |
+| Where are the concentrations?                            | `contour()`, `contourf()`, `image()`                          |
+| How many maxima are there, and where?                    | `sph_cluster_modes()`                                         |
+| Cluster, girdle, or random?                              | `vollmer_plot()`, `woodcock_plot()`, `hsu_plot()`             |
+| How are lineation and foliation related?                 | `plot()` of a `"Pair"`, `balebrun_plot()`                     |
+| How did the faults move?                                 | `angelier()` (few faults), `hoeppener()` (many faults)        |
+| How far are the data from the mean?                      | `variance_plot()`, see `vignette("statistics")`               |
+| How certain is the mean?                                 | `stereo_confidence()`, see `vignette("statistics")`           |
+| Do my data follow a Fisher distribution?                 | `qqplot()`, see `vignette("statistics")`                      |
+| How do orientations rotate during deformation?           | `stereo_path()`, see `vignette("deformation")`                |
+
+For the same plots with {ggplot2}, see `vignette("ggplot")`.

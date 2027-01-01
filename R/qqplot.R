@@ -1,5 +1,5 @@
 # Rotate the unit vectors of `x` to their mean direction and return the sorted
-# samples shared by fisher_goodness_of_fit() and sph_qqplot():
+# samples shared by fisher_goodness_of_fit() and qqplot.spherical():
 #   colatitude    1 - cos(theta'), approx. exponential with rate kappa
 #   longitude     phi' / (2 * pi), uniform on [0, 1)
 #   two_variable  (phi'' - pi) * sqrt(sin(theta'')), approx. N(0, 1 / kappa)
@@ -31,15 +31,25 @@
 
 #' Quantile-Quantile Plots
 #'
-#' Graphical device to test the goodness-of-fit of the Fisher model. Three plots
-#' are generated which permit a general assessment of the plausibility of the model,
-#' and ready identification of any isolated points subject to whose omission or
-#' adjustment the model would appear reasonable.
+#' For spherical objects, a graphical device to test the goodness-of-fit of the
+#' Fisher model. Three plots are generated which permit a general assessment of
+#' the plausibility of the model, and ready identification of any isolated points
+#' subject to whose omission or adjustment the model would appear reasonable.
+#' For all other objects, [stats::qqplot()] is called.
 #'
-#' @inheritParams sph_mean
-#' @param ... arguments passed to [graphics::abline()]
+#' @param x object of class `"Vec3"` or `"Ray"`, i.e. directed vectors. For the
+#' default method, the first sample for [stats::qqplot()].
+#' @param y the second sample for [stats::qqplot()].
+#' @param xlab,ylab axis labels for [stats::qqplot()].
+#' @param ... arguments passed to [graphics::abline()] (spherical objects) or
+#' [stats::qqplot()] (default method)
 #'
-#' @details The first (*Colatitude plot*) and second (*Longitude plot*) plots are specifically concerned with the distribution
+#' @details `stats::qqplot()` compares two samples and is not a generic function.
+#' `structr` therefore masks it with a generic whose default method calls
+#' `stats::qqplot()`. The method for spherical objects compares *one* sample with
+#' the Fisher distribution.
+#'
+#' The first (*Colatitude plot*) and second (*Longitude plot*) plots are specifically concerned with the distribution
 #' of the deviations from the pole, and with the distribution of the longitudes or
 #' azimuths of these deviations.
 #' The third plot (*Two-variable plot*) is a check on the independence or otherwise of the deviation
@@ -50,9 +60,8 @@
 #'
 #' The plotted samples are the ones tested by [fisher_goodness_of_fit()].
 #'
-#' @return `NULL`, invisibly
-#'
-#' @export
+#' @return `NULL`, invisibly, for spherical objects. Otherwise the value of
+#' [stats::qqplot()].
 #'
 #' @seealso [fisher_goodness_of_fit()] for formal testing the Fisher model
 #'
@@ -60,11 +69,30 @@
 #' Fisher, N. I., Lewis, T., & Embleton, B. J. J. (1987). *Statistical Analysis
 #' of Spherical Data*. Cambridge University Press.
 #'
+#' @name qqplot
 #' @examples
 #' data(fisher_B2)
 #' fisher_B2_vec <- geological_to_vec3(fisher_B2[, 1], fisher_B2[, 2])
-#' sph_qqplot(fisher_B2_vec, col = 'red')
-sph_qqplot <- function(x, ...) {
+#' qqplot(fisher_B2_vec, col = "red")
+NULL
+
+#' @rdname qqplot
+#' @export
+qqplot <- function(x, ...) UseMethod("qqplot")
+
+#' @rdname qqplot
+#' @export
+qqplot.default <- function(x, y, ..., xlab = deparse1(substitute(x)), ylab = deparse1(substitute(y))) {
+  stats::qqplot(x, y, ..., xlab = xlab, ylab = ylab)
+}
+
+#' @rdname qqplot
+#' @export
+qqplot.spherical <- function(x, ...) {
+  if (...length() > 0L && is.spherical(..1)) {
+    stop("`qqplot()` compares one spherical sample with the Fisher distribution, not two samples.", call. = FALSE)
+  }
+  
   s <- .fisher_samples(x)
   p <- stats::ppoints(s$n, a = 0.5) # (i - 0.5) / n for every n
   

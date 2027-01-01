@@ -393,7 +393,7 @@ bingham_statistics <- function(x, w = NULL, na.rm = TRUE) {
 #'
 #' @param x object of class `"Vec3"`, `"Line"`, `"Ray"`, `"Plane"`, `"Pair"`, or `"Fault"`,
 #' where the rows are the observations and the columns are the coordinates.
-#' @param k integer. Number of desired clusters.
+#' @param k integer. Number of desired clusters. Optional for `method = "modes"`, which otherwise finds the number itself.
 #' @param method character. Clustering method to be applied. Currently implemented are
 #' \describe{
 #'  \item{`"hclust"`}{Hierarchical Clustering using [stats::hclust()], the default)}
@@ -403,6 +403,8 @@ bingham_statistics <- function(x, w = NULL, na.rm = TRUE) {
 #'  \item{`"diana"`}{Divisive hierarchical clustering using [cluster::diana()]}
 #'  \item{`"clara"`}{Clustering Large Applications using [cluster::clara()]}
 #'  \item{`"fanny"`}{Fuzzy Analysis Clustering using [cluster::fanny()]}
+#'  \item{`"modes"`}{Modes of the density after Schaeben (1984) using [sph_cluster_modes()]. If `k` is given, the
+#'  bandwidth is in the middle of the widest range that gives `k` modes.}
 #' }
 #' @param ... optional arguments passed to cluster algorithm.
 #'
@@ -414,7 +416,7 @@ bingham_statistics <- function(x, w = NULL, na.rm = TRUE) {
 #' @importFrom cluster diana agnes pam clara fanny
 #' @importFrom stats kmeans hclust
 #'
-#' @seealso [sph_dist()]
+#' @seealso [sph_dist()], [sph_cluster_modes()]
 #'
 #' @returns output of applied cluster function. The element `cluster` gives the cluster of each observation.
 #' @export
@@ -428,9 +430,21 @@ bingham_statistics <- function(x, w = NULL, na.rm = TRUE) {
 #' cl <- sph_cluster(x123, k = 3)
 #' plot(x123, col = cl$cluster)
 #'
+#' # find the number of clusters
+#' sph_cluster(x123, method = "modes")$size
+#'
 #' sph_cluster(simongomez, k = 3)
-sph_cluster <- function(x, k, method = c("hclust", "kmeans", "diana", "agnes", "pam", "clara", "fanny"), ...) {
+sph_cluster <- function(x, k = NULL, method = c("hclust", "kmeans", "diana", "agnes", "pam", "clara", "fanny", "modes"), ...) {
   method <- match.arg(method)
+  if (method == "modes") {
+    args <- list(...)
+    if (!is.null(k)) {
+      if (!is.null(args$hw)) stop("Use either `k` or `hw`", call. = FALSE)
+      args$hw <- .hw_for_k(x, k, args$group)
+    }
+    return(do.call(sph_cluster_modes, c(list(x), args)))
+  }
+  if (is.null(k)) stop("`k` is missing. Only `method = \"modes\"` finds the number of clusters", call. = FALSE)
   
   res <- switch(method,
                 hclust = v_hcut(sph_dist(x), k = k, FUN = stats::hclust, ...),
