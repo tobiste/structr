@@ -83,11 +83,12 @@ rows are the observations and the columns are the coordinates.</p></dd>
 
 
 <dt id="arg-w">w<a class="anchor" aria-label="anchor" href="#arg-w"></a></dt>
-<dd><p>numeric. Optional weights for each observation.</p></dd>
+<dd><p>numeric. Optional weights, one for each observation. Only their ratios
+matter, i.e. <code>w</code> and <code>10 * w</code> give the same result.</p></dd>
 
 
 <dt id="arg-na-rm">na.rm<a class="anchor" aria-label="anchor" href="#arg-na-rm"></a></dt>
-<dd><p>logical. Whether <code>NA</code> values should be removed before the computation proceeds.</p></dd>
+<dd><p>logical. Whether observations with <code>NA</code> values (also in <code>w</code>) should be removed before the computation proceeds.</p></dd>
 
 </dl></div>
     <div class="section level2">
@@ -118,7 +119,8 @@ $$k_\text{max} = \frac{1 + \lambda_1}{2 \lambda_3}, \quad
 k_\text{min} = \frac{1 + \lambda_1}{2 \lambda_2}, \quad
 \alpha_{95} = \frac{140^\circ}{\sqrt{k n}}$$
 The confidence angles hold for concentrated data only and are too small for
-dispersed data. Use <code><a href="bingham_ellipse.html">bingham_ellipse()</a></code> for the latter.</p>
+dispersed data. Use <code><a href="bingham_ellipse.html">bingham_ellipse()</a></code> for the latter. If there are weights, \(n\) is the effective
+sample size, see <code><a href="stats.html">sph_mean()</a></code>.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
@@ -128,32 +130,27 @@ dispersed data. Use <code><a href="bingham_ellipse.html">bingham_ellipse()</a></
     <div class="section level2">
     <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
     <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">1234</span><span class="op">)</span></span></span>
-<span class="r-in"><span><span class="va">x</span> <span class="op">&lt;-</span> <span class="fu"><a href="rfb.html">rfb</a></span><span class="op">(</span><span class="fl">100</span>, mu <span class="op">=</span> <span class="fu"><a href="classes.html">Line</a></span><span class="op">(</span><span class="fl">120</span>, <span class="fl">50</span><span class="op">)</span>, k <span class="op">=</span> <span class="fl">15</span>, A <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/diag.html" class="external-link">diag</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="op">-</span><span class="fl">5</span>, <span class="fl">0</span>, <span class="fl">5</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span></span>
-<span class="r-in"><span></span></span>
-<span class="r-in"><span><span class="fu"><a href="stereoplot.html">stereoplot</a></span><span class="op">(</span><span class="op">)</span></span></span>
-<span class="r-in"><span><span class="fu"><a href="stereo_point.html">stereo_point</a></span><span class="op">(</span><span class="va">x</span><span class="op">)</span></span></span>
-<span class="r-plt img"><img src="bingham_statistics-1.png" alt="" width="1094" height="676"></span>
-<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="va">x</span> <span class="op">&lt;-</span> <span class="fu"><a href="fisher-bingham.html">rfb</a></span><span class="op">(</span><span class="fl">100</span>, mu <span class="op">=</span> <span class="fu"><a href="classes.html">Line</a></span><span class="op">(</span><span class="fl">120</span>, <span class="fl">50</span><span class="op">)</span>, k <span class="op">=</span> <span class="fl">15</span>, A <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/diag.html" class="external-link">diag</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="op">-</span><span class="fl">5</span>, <span class="fl">0</span>, <span class="fl">5</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu">bingham_statistics</span><span class="op">(</span><span class="va">x</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> $mu</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Line object (n = 1):</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   azimuth    plunge </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 118.97488  48.74017 </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 124.06300  48.18983 </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> $axes</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Line object (n = 2):</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>        azimuth   plunge</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [1,]  13.12232 13.47624</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [2,] 272.29509 38.09204</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1,]  16.09038 15.42872</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [2,] 273.78226 37.68221</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> $k</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [1] 28.327841  6.347496</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] 22.156034  5.713375</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> $a95</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [1] 5.556826 2.630397</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] 5.857087 2.974281</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> $beta</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [1] 0.2240727</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] 0.2578699</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 </code></pre></div>
     </div>

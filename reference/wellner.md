@@ -32,7 +32,8 @@ http://www.joshuadavis.us/software/
 - x, y:
 
   objects of class `"Vec3"`, `"Line"`, `"Ray"`, or `"Plane"`, where the
-  rows are the observations and the columns are the coordinates.
+  rows are the observations and the columns are the coordinates. If one
+  of them has a single row, it is combined with every row of the other.
 
 - n_perm:
 
@@ -87,12 +88,12 @@ wellner(test, Line(120, 50))
 #> 
 #>  Wellner permutation test
 #> 
-#> statistic = 4.4945, p-value = 0.7952
-#> critical value (95% confidence level) = 6.0501
+#> statistic = 6.3332, p-value = 0.2118
+#> critical value (95% confidence level) = 7.5352
 #> null hypothesis rejected at the 95% confidence level: no
 #> further statistics:
 #>       n_perm   df_uniform    p_uniform 
-#> 1000.0000000    5.0000000    0.4806213 
+#> 1000.0000000    5.0000000    0.2751335 
 #> source: Wellner (1979), Ann. Statist. 7, 929-943 
 #> 
 ```

@@ -114,19 +114,19 @@ Eigenvalues (only effective if <code>x</code> is in Cartesian coordinates).</p><
     <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
     <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">20250411</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">mu</span> <span class="op">&lt;-</span> <span class="fu"><a href="vonmises-fisher.html">rvmf</a></span><span class="op">(</span>n <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span></span>
-<span class="r-in"><span><span class="va">x</span> <span class="op">&lt;-</span> <span class="fu"><a href="rfb.html">rfb</a></span><span class="op">(</span><span class="fl">100</span>, mu <span class="op">=</span> <span class="va">mu</span>, k <span class="op">=</span> <span class="fl">1</span>, A <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/diag.html" class="external-link">diag</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">10</span>, <span class="fl">0</span>, <span class="fl">0</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">x</span> <span class="op">&lt;-</span> <span class="fu"><a href="fisher-bingham.html">rfb</a></span><span class="op">(</span><span class="fl">100</span>, mu <span class="op">=</span> <span class="va">mu</span>, k <span class="op">=</span> <span class="fl">1</span>, A <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/diag.html" class="external-link">diag</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">10</span>, <span class="fl">0</span>, <span class="fl">0</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">x_eigen</span> <span class="op">&lt;-</span> <span class="fu">ot_eigen</span><span class="op">(</span><span class="va">x</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">x_eigen</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> eigen() decomposition</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> $values</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [1] 0.5908309 0.3633330 0.0458361</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] 0.5393028 0.4158477 0.0448495</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> $vectors</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Vector (Vec3) object (n = 3):</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>               x          y          z</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [1,] 0.17930273 -0.9637238  0.1977043</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [2,] 0.02673955  0.2056609  0.9782579</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [3,] 0.98343049  0.1701178 -0.0626451</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1,] -0.5754973 -0.5515708 0.60379840</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [2,]  0.3727992  0.4802042 0.79399282</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [3,]  0.7278898 -0.6820363 0.07073109</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">x</span>, col <span class="op">=</span> <span class="st">"grey"</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/graphics/points.html" class="external-link">points</a></span><span class="op">(</span><span class="va">mu</span>, col <span class="op">=</span> <span class="fl">4</span><span class="op">)</span></span></span>

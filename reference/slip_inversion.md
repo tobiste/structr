@@ -1,7 +1,7 @@
 # Stress Inversion for Fault-Slip Data
 
-Convenience function for direction inversion of fault-slip data to
-derive the reduced stress tensor.
+Convenience function for direct inversion of fault-slip data to derive
+the reduced stress tensor.
 
 ## Usage
 
@@ -26,7 +26,7 @@ slip_inversion(
 - method:
 
   character. The inversion algorithm, one of `"michael"` (the default)
-  for a bootstrapped linear inversion after Micheal (1984), `"angelier"`
+  for a bootstrapped linear inversion after Michael (1984), `"angelier"`
   for an iterative direct inversion after Angelier (1990) and Mostafa
   (2005), `"yamaji"` for direct inversion using the 5d parameter space
   after Yamaji and Sato (2006), `"hansen"` for direct inversion using
@@ -50,27 +50,28 @@ a named list with the following components:
 
 - `sigma`:
 
-  `"ellipsoid"` object. Best-fit devitoric stress tensor in input
-  coordinate frame
+  `"ellipsoid"` object. Best-fit deviatoric stress tensor (x = north, y
+  = east, z = down; compression is positive)
 
 - `principal_axes`:
 
-  `"Line"` objects. Orientation of the principal stress axes as unit
-  vectors (max to min)
-
-- `tensor_params`:
-
-  the four tensor parameters (Eq. 4.87)
+  `"Line"` objects. Orientation of the principal stress axes (max to
+  min)
 
 - `principal_vals`:
 
-  eigenvalues of the stress tensor (\\\sigma_1 \>= \sigma_2 \>=
+  eigenvalues of the stress tensor (\\\sigma_1 \ge \sigma_2 \ge
   \sigma_3\\)
 
 - `stress_shape`:
 
-  list Stress shape ratio. See
+  list. Stress shape ratio. See
   [`stress_shape()`](https://tobiste.github.io/structr/reference/stress_shape.md).
+
+- `tau_mean`:
+
+  numeric. Average resolved shear stress on the planes, in the units of
+  `sigma`. Michael's method assumes that it is 1 on each plane.
 
 - `misfit`:
 
@@ -81,26 +82,17 @@ a named list with the following components:
 
   numeric. Direction of maximum horizontal stress (in degrees)
 
-- `tau_mean`:
-
-  numeric. Average resolved shear stress on each plane. Should be close
-  to 1.
-
-- `stress_components`:
-
-  matrix. The resolved shear and normal stresses, the slip and dilation
-  tendency on each plane. See
-  [`sigma2shearnorm()`](https://tobiste.github.io/structr/reference/sigma-comp.md)
-  and
-  [`sigma2tendency()`](https://tobiste.github.io/structr/reference/sigma-comp.md).
-
-- `n_iter`:
-
-  number of Mostafa iterations performed
-
 - `method`:
 
-  character. The inversion method used, equal to `method` argument.
+  character. The inversion method used.
+
+The methods scale `sigma` differently. Only the orientation of the
+principal axes and the stress shape can be compared.
+
+## Details
+
+All methods warn if more than a quarter of the faults slipped against
+the shear traction predicted by the result.
 
 ## References
 
@@ -149,7 +141,7 @@ invisible(lapply(seq_len(nx), function(i) {
   x <- angelier1990[[i]]
 
   # Inversion after Michael (1984)
-  res_michael <- slip_inversion(x, method = "michael", n_iter = 100, n = 100, res = 100)
+  res_michael <- slip_inversion(x, method = "michael", n_iter = 100, res = 100)
 
   # Inversion after Angelier (1990)
   res_angelier <- slip_inversion(x, method = "angelier")
@@ -182,6 +174,8 @@ invisible(lapply(seq_len(nx), function(i) {
     cex = 0.8
   )
 }))
+#> Warning: 24 of 50 faults slipped against the predicted shear traction. The result may be meaningless.
+#> Warning: 18 of 50 faults slipped against the predicted shear traction. The result may be meaningless.
 
 dev.off()
 #> null device 

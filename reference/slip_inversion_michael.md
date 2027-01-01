@@ -38,36 +38,39 @@ slip_inversion_michael(x, n_iter = 100L, conf.level = 0.95, flip = FALSE, ...)
 - ...:
 
   optional parameters passed to
-  [`confidence_ellipse()`](https://tobiste.github.io/structr/reference/confidence_ellipse.md)
+  [`confidence_ellipse()`](https://tobiste.github.io/structr/reference/confidence_ellipse.md),
+  e.g. `res`
 
 ## Value
 
-Additionally, this child functions appends the following list
-components:
+If `n_iter > 0`, the list also contains bootstrap confidence limits
+(percentiles of the bootstrap replicates):
 
 - `principal_axes_CI`:
 
-  list containing the confidesnce ellipses for the 3 principal stress
-  vectors. See
+  list containing the confidence ellipses for the 3 principal stress
+  axes. See
   [`confidence_ellipse()`](https://tobiste.github.io/structr/reference/confidence_ellipse.md)
   for details.
 
 - `principal_vals_CI`:
 
-  3-column vector containing the lower and upper margins of the
-  confidence interval of the principal vals
+  2 x 3 matrix containing the lower and upper limits of the principal
+  values
 
 - `SHmax_CI`:
 
-  numeric. Confidence interval of `SHmax` angle
+  numeric. Confidence interval of the `SHmax` angle in degrees. The
+  limits can be below 0 or above 180.
 
 - `R_CI`,`phi_CI`,`bott_CI`:
 
-  Confidence interval for `R`
+  Confidence intervals of the stress shape ratios
 
-- `alpha_CI`,`beta_CI`,`theta_CI`:
+- `alpha_CI`,`rup_CI`:
 
-  numeric. Confidence intervals of `alpha`, `beta`, and `theta` angles
+  Confidence intervals of the mean misfits (from the t-distribution, not
+  bootstrapped)
 
 ## Details
 
@@ -119,7 +122,7 @@ par(mfrow = c(2, nx / 2))
 invisible(lapply(seq_len(nx), function(i) {
   # inversion
   x <- angelier1990[[i]]
-  res <- slip_inversion_michael(x, n_iter = 100, n = 1000, res = 100)
+  res <- slip_inversion_michael(x, n_iter = 100, res = 100)
 
   # some stress shape
   phi_val <- round(res$phi_CI, 2)

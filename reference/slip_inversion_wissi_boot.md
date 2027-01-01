@@ -7,7 +7,7 @@ d-bar).
 ## Usage
 
 ``` r
-slip_inversion_wissi_boot(x, n_iter = 500L, seed = NULL, ...)
+slip_inversion_wissi_boot(x, n_iter = 500L, seed = NULL, weights = NULL, ...)
 ```
 
 ## Arguments
@@ -23,6 +23,12 @@ slip_inversion_wissi_boot(x, n_iter = 500L, seed = NULL, ...)
 - seed:
 
   Optional RNG seed.
+
+- weights:
+
+  numeric. Weights of the squared misfits of the faults. Must have the
+  same length as `x`. Faults with weight 0 are ignored; missing weights
+  are replaced by the mean weight.
 
 - ...:
 
@@ -70,7 +76,7 @@ Other wissi:
 res <- slip_inversion_wissi_boot(angelier1990$AVB, n_iter = 4)
 
 stereoplot()
-angelier(angelier1990$KAM, col = "grey")
+angelier(angelier1990$AVB, col = "grey")
 lines(res$optimal$principal_axes, res$sd, col = 2:4)
 points(res$optimal$principal_axes, pch = 16:18, cex = 2, col = 2:4)
 text(res$optimal$principal_axes,

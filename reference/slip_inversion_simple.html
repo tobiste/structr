@@ -7,7 +7,8 @@ the fault set. The idea of this algorithm is to cluster the fault data set to
 identify the conjugate set of
 faults and their the mean orientation Using the Wallace-Bott Hypothesis
 and Anderson's theory, it then calculates the orientation of the principal stresses,
-and uses the angles to the fault planes to derive the a best-fit stress shape parameter R."><meta property="og:description" content="Measurements of fault-slip data are often scattered due to measurement
+and uses the slip directions to derive a best-fit stress shape parameter R
+(after Gephart and Forsyth, 1984)."><meta property="og:description" content="Measurements of fault-slip data are often scattered due to measurement
 errors and the wavy nature of fault planes and fault striations/slickenlines.
 The fault scatter is large due to noise, rather than representing the actual
 geometry of
@@ -15,7 +16,8 @@ the fault set. The idea of this algorithm is to cluster the fault data set to
 identify the conjugate set of
 faults and their the mean orientation Using the Wallace-Bott Hypothesis
 and Anderson's theory, it then calculates the orientation of the principal stresses,
-and uses the angles to the fault planes to derive the a best-fit stress shape parameter R."><meta property="og:image" content="https://tobiste.github.io/structr/logo.png"></head><body>
+and uses the slip directions to derive a best-fit stress shape parameter R
+(after Gephart and Forsyth, 1984)."><meta property="og:image" content="https://tobiste.github.io/structr/logo.png"></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
 
@@ -84,7 +86,8 @@ the fault set. The idea of this algorithm is to cluster the fault data set to
 identify the conjugate set of
 faults and their the mean orientation Using the Wallace-Bott Hypothesis
 and Anderson's theory, it then calculates the orientation of the principal stresses,
-and uses the angles to the fault planes to derive the a best-fit stress shape parameter R.</p>
+and uses the slip directions to derive a best-fit stress shape parameter R
+(after Gephart and Forsyth, 1984).</p>
     </div>
 
     <div class="section level2">
@@ -111,8 +114,23 @@ as second input outputs and vector <code>cluster</code>. The default is <code><a
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>list.</p>
-    </div>
+    <p>list.</p><dl><dt><code>principal_axes</code></dt>
+<dd><p>principal stress axes as <code>"Line"</code> objects</p></dd>
+
+<dt><code>beta</code>, <code>beta_angles</code></dt>
+<dd><p>mean and individual angles between the slip and the line on the plane that is perpendicular to \(\sigma_2\), in degrees</p></dd>
+
+<dt><code>theta</code></dt>
+<dd><p>angles between the planes and \(\sigma_1\), in degrees</p></dd>
+
+<dt><code>x_split</code>, <code>mean_planes</code>, <code>cluster</code></dt>
+<dd><p>the faults of the two clusters, their means, and the cluster of each fault</p></dd>
+
+<dt><code>R</code></dt>
+<dd><p>stress shape ratio</p></dd>
+
+
+</dl></div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
     <div class="dont-index"><p>Other stress-inversion:

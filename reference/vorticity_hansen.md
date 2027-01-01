@@ -47,5 +47,5 @@ latter case, the equation reduces to \\W_k = \|\omega\|\\.
 
 ``` r
 vorticity_hansen(0.87, phi = c(1, 0.5, 0))
-#> [1] 0.6151829 0.8700000       Inf
+#> [1] 0.7534421 0.8700000 0.7534421
 ```

@@ -110,7 +110,7 @@ matrix (second-order tensor):
 
 trans_mat <- matrix(runif(9), 3, 3)
 transform_linear(line1, trans_mat)
-#> Vector (Vec3) object (n = 1):
-#>         x         y         z 
-#> 0.4287424 1.0590220 0.4075062
+#> Line object (n = 1):
+#>  azimuth   plunge 
+#> 67.95956 19.62998
 ```

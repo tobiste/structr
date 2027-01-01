@@ -23,12 +23,13 @@ https://doi.org/10.1007/978-3-662-05223-5_10
 
 - w:
 
-  numeric. Optional weights for each observation.
+  numeric. Optional weights, one for each observation. Only their ratios
+  matter, i.e. `w` and `10 * w` give the same result.
 
 - na.rm:
 
-  logical. Whether `NA` values should be removed before the computation
-  proceeds.
+  logical. Whether observations with `NA` values (also in `w`) should be
+  removed before the computation proceeds.
 
 ## Value
 
@@ -69,7 +70,9 @@ The concentrations and confidence angles follow from the eigenvalues
 angles hold for concentrated data only and are too small for dispersed
 data. Use
 [`bingham_ellipse()`](https://tobiste.github.io/structr/reference/bingham_ellipse.md)
-for the latter.
+for the latter. If there are weights, \\n\\ is the effective sample
+size, see
+[`sph_mean()`](https://tobiste.github.io/structr/reference/stats.md).
 
 ## See also
 
@@ -81,30 +84,25 @@ for the latter.
 ``` r
 set.seed(1234)
 x <- rfb(100, mu = Line(120, 50), k = 15, A = diag(c(-5, 0, 5)))
-
-stereoplot()
-stereo_point(x)
-
-
 bingham_statistics(x)
 #> $mu
 #> Line object (n = 1):
 #>   azimuth    plunge 
-#> 118.97488  48.74017 
+#> 124.06300  48.18983 
 #> 
 #> $axes
 #> Line object (n = 2):
 #>        azimuth   plunge
-#> [1,]  13.12232 13.47624
-#> [2,] 272.29509 38.09204
+#> [1,]  16.09038 15.42872
+#> [2,] 273.78226 37.68221
 #> 
 #> $k
-#> [1] 28.327841  6.347496
+#> [1] 22.156034  5.713375
 #> 
 #> $a95
-#> [1] 5.556826 2.630397
+#> [1] 5.857087 2.974281
 #> 
 #> $beta
-#> [1] 0.2240727
+#> [1] 0.2578699
 #> 
 ```

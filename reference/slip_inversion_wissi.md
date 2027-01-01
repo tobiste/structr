@@ -147,47 +147,22 @@ slip_inversion_wissi(
 
 - init_median:
 
-  Logical. If `TRUE` and `robust = TRUE`, initialise the iteration from
-  the spatial median on S\\^5\\ computed via the Weiszfeld algorithm,
-  rather than the standard weighted eigenvector. The spatial median
-  minimises the sum of angular stress distances to all single-fault
-  solution poles and is substantially more resistant to outliers than
-  the mean-based eigenvector initialisation. Has no effect when
-  `robust = FALSE`. Default: `TRUE`.
+  Logical. If `TRUE` and `robust = TRUE`, the initial estimate minimises
+  the sum of the absolute values \\\|\epsilon'\_i \cdot y\|\\
+  (median-type estimate, by iteratively reweighted least squares)
+  instead of the sum of their squares. This is more resistant to
+  outliers than the eigenvector. Has no effect when `robust = FALSE`.
+  Default: `TRUE`.
 
 ## Value
 
-A named list with the following elements:
-
-- `sigma`:
-
-  3x3 reduced stress tensor in the input Cartesian frame.
+The elements of
+[`slip_inversion()`](https://tobiste.github.io/structr/reference/slip_inversion.md)
+and:
 
 - `y`:
 
   6D unit y-vector on \\S^5\\ representing the optimal stress tensor.
-
-- `sigma1`, `sigma2`, `sigma3`:
-
-  Unit vectors of the principal stress axes, from maximum (\\\sigma_1\\)
-  to minimum (\\\sigma_3\\) compressive stress.
-
-- `eigenvalues`:
-
-  Eigenvalues of `sigma` in decreasing order.
-
-- `principal_axes`:
-
-  unit vectors of principal stress axes (max to min)
-
-- `principal_vals`:
-
-  eigenvalues of `stress_tensor` (decreasing)
-
-- `Phi`:
-
-  Shape ratio \\\Phi = (\sigma_1 - \sigma_2)/(\sigma_1 - \sigma_3) \in
-  \[0, 1\]\\.
 
 - `alpha_deg`:
 
@@ -221,13 +196,12 @@ A named list with the following elements:
 
 - `n_flipped_sense`:
 
-  Number of faults whose slip sense was corrected internally during
-  Stage 3.
+  Number of faults in `suspected_flipped`.
 
 - `slips_corrected`:
 
-  N x 3 matrix of sense-corrected slip vectors used in the final
-  inversion.
+  `"Vec3"` object. Slip vectors, reversed for the faults in
+  `suspected_flipped`.
 
 - `mu`:
 
@@ -236,8 +210,8 @@ A named list with the following elements:
 - `phi_sense`:
 
   Per-fault \\\tanh\\ sense confidence values from Stage 3. Positive
-  values indicate consistent sense; negative values indicate corrected
-  (flipped) senses.
+  values indicate consistent sense; negative values indicate the
+  opposite sense.
 
 - `w_robust`:
 
@@ -262,7 +236,9 @@ A named list with the following elements:
 
   List of analytic uncertainty estimates from Stage 4 (only when
   `run_stage4 = TRUE`), containing `Cov5`, `Cov_y6`, `eigval_gap`,
-  `cov_eigvals`, `sigma1_unc_deg`, and `Phi_unc`.
+  `cov_eigvals`, `sigma1_unc_deg` (standard error of the \\\sigma_1\\
+  direction where it is largest, in degrees), and `Phi_unc` (standard
+  error of \\\Phi\\).
 
 - `n_iter_total`:
 
@@ -279,16 +255,16 @@ specific limitation of the classical inversion methods.
 \\M_5 = \sum_i \omega_i \epsilon'\_i \epsilon'^T_i\\ in the 5D deviator
 subspace of the Yamaji-Sato sigma-space and returns its
 smallest-eigenvalue eigenvector as the initial stress estimate. When
-`robust = TRUE` and `init_median = TRUE`, the Weiszfeld algorithm on
-\\S^5\\ is used instead, providing a starting point that is resistant to
-leverage points from badly oriented or erroneous fault data.
+`robust = TRUE` and `init_median = TRUE`, the sum of absolute values
+\\\sum_i \omega_i \|\epsilon'\_i \cdot y\|\\ is minimised instead,
+providing a starting point that is resistant to erroneous fault data.
 
 **Stage 2 — Magnitude reweighting.** Translates the Angelier (1990) and
 Mostafa (2005) upsilon (\\\upsilon_i\\) magnitude criterion into the
 sigma-space eigenproblem by replacing the global \\\lambda =
 \sqrt{3}/2\\ with per-fault weights \\\mu_i = \|\tau_i\| /
 \lambda\_{\max}\\. Mechanically degenerate fault planes (those
-containing a principal stress axis, which produce near-zero shear
+perpendicular to a principal stress axis, which produce near-zero shear
 traction) are automatically downweighted without requiring any explicit
 degeneracy test. Convergence is measured by the angular stress distance
 \\\Theta\\ between successive iterates, which approximates the mean
@@ -303,20 +279,21 @@ sense-agnostic, as in Hansen (2013), providing robustness when slip
 senses are uncertain or partially incorrect. As \\\gamma\\ increases
 toward `gamma_max`, the method commits progressively to the predicted
 slip sense, recovering the accuracy of Angelier (1990) for reliable
-data. Faults whose predicted and recorded senses are inconsistent have
-their slip vectors flipped internally; the number of such corrections is
-reported in `n_flipped_sense`.
+data. The weights use the absolute value of this term, so faults whose
+recorded sense is opposite to the predicted one keep their weight. Their
+number is reported in `n_flipped_sense`. The recorded senses only
+decide, by majority, between a tensor and its opposite.
 
 **Stage 4 — Analytic uncertainty.** Propagates slip direction
 measurement noise (`sigma_alpha_deg`) through the eigenproblem via
 first-order perturbation theory, yielding a \\5 \times 5\\ covariance
-matrix in sigma-space and approximate \\1\sigma\\ confidence bounds on
-the principal stress axis orientations and \\\Phi\\. This extends the
-analytic covariance framework of Michael (1984) to the geometrically
-correct curved space of the 5-sphere. The eigenvalue gap \\\lambda_2 -
-\lambda_1\\ of \\M_5\\ serves as a condition number: a small gap
-indicates that the solution is poorly separated from the next
-eigenvector and that uncertainty estimates may be unreliable.
+matrix in sigma-space and approximate standard errors of the orientation
+of \\\sigma_1\\ and of \\\Phi\\. This extends the analytic covariance
+framework of Michael (1984) to the geometrically correct curved space of
+the 5-sphere. The eigenvalue gap \\\lambda_2 - \lambda_1\\ of \\M_5\\
+serves as a condition number: a small gap indicates that the solution is
+poorly separated from the next eigenvector and that uncertainty
+estimates may be unreliable.
 
 **Stage 5 (polyphase) — Spectral clustering.** Available via
 [`slip_inversion_wissi_polyphase`](https://tobiste.github.io/structr/reference/slip_inversion_wissi_polyphase.md).
@@ -352,14 +329,19 @@ Angelier, J. (1990). Inversion of field data in fault tectonics to
 obtain the regional stress. III. A new rapid direct inversion method by
 analytical means. *Geophys. J. Int.*, 103, 363-376.
 
-Hansen, J.A. (2013). Direct inversion of stress from sets of fault slip
-data with unknown slip sense. *J. Struct. Geol.*, 51, 54-65.
+Hansen, J. A. (2013). Direct inversion of stress, strain or strain rate
+including vorticity: A linear method of homogenous fault-slip data
+inversion independent of adopted hypothesis. *J. Struct. Geol.*, 51,
+3-13.
+[doi:10.1016/j.jsg.2013.03.014](https://doi.org/10.1016/j.jsg.2013.03.014)
 
 Michael, A.J. (1984). Determination of stress from slip data: faults and
 folds. *J. Geophys. Res.*, 89, 11517-11526.
 
-Mostafa, M.E. (2005). Iterative linear inversion of stress tensor from
-fault-slip data. *J. Struct. Geol.*, 27, 930-940.
+Mostafa, M. E. (2005). Iterative direct inversion: An exact
+complementary solution for inverting fault-slip data to obtain
+palaeostresses. *Computers & Geosciences*, 31(8), 1059-1070.
+[doi:10.1016/j.cageo.2005.02.012](https://doi.org/10.1016/j.cageo.2005.02.012)
 
 Pascal, C. (2022). *Paleostress Inversion Techniques*. Elsevier.
 

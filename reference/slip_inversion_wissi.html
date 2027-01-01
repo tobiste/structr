@@ -218,42 +218,18 @@ Default: <code>2.5</code>.</p></dd>
 
 <dt id="arg-init-median">init_median<a class="anchor" aria-label="anchor" href="#arg-init-median"></a></dt>
 <dd><p>Logical. If <code>TRUE</code> and <code>robust = TRUE</code>,
-initialise the iteration from the spatial median on S\(^5\) computed
-via the Weiszfeld algorithm, rather than the standard weighted eigenvector.
-The spatial median minimises the sum of angular stress distances to all
-single-fault solution poles and is substantially more resistant to
-outliers than the mean-based eigenvector initialisation. Has no effect
+the initial estimate minimises the sum of the absolute values
+\(|\epsilon'_i \cdot y|\) (median-type estimate, by iteratively
+reweighted least squares) instead of the sum of their squares. This is more
+resistant to outliers than the eigenvector. Has no effect
 when <code>robust = FALSE</code>. Default: <code>TRUE</code>.</p></dd>
 
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>A named list with the following elements:</p><dl><dt><code>sigma</code></dt>
-<dd><p>3x3 reduced stress tensor in the input Cartesian
-frame.</p></dd>
-
-<dt><code>y</code></dt>
+    <p>The elements of <code><a href="slip_inversion.html">slip_inversion()</a></code> and:</p><dl><dt><code>y</code></dt>
 <dd><p>6D unit y-vector on \(S^5\) representing the optimal
 stress tensor.</p></dd>
-
-<dt><code>sigma1</code>, <code>sigma2</code>, <code>sigma3</code></dt>
-<dd><p>Unit vectors of the
-principal stress axes, from maximum (\(\sigma_1\)) to minimum
-(\(\sigma_3\)) compressive stress.</p></dd>
-
-<dt><code>eigenvalues</code></dt>
-<dd><p>Eigenvalues of <code>sigma</code> in decreasing
-order.</p></dd>
-
-<dt><code>principal_axes</code></dt>
-<dd><p>unit vectors of principal stress axes (max to min)</p></dd>
-
-<dt><code>principal_vals</code></dt>
-<dd><p>eigenvalues of <code>stress_tensor</code> (decreasing)</p></dd>
-
-<dt><code>Phi</code></dt>
-<dd><p>Shape ratio
-\(\Phi = (\sigma_1 - \sigma_2)/(\sigma_1 - \sigma_3) \in [0, 1]\).</p></dd>
 
 <dt><code>alpha_deg</code></dt>
 <dd><p>Per-fault unsigned angular misfit in degrees
@@ -282,12 +258,11 @@ may be incorrect.</p></dd>
 outliers by the MAD criterion (only when <code>robust = TRUE</code>).</p></dd>
 
 <dt><code>n_flipped_sense</code></dt>
-<dd><p>Number of faults whose slip sense was
-corrected internally during Stage 3.</p></dd>
+<dd><p>Number of faults in <code>suspected_flipped</code>.</p></dd>
 
 <dt><code>slips_corrected</code></dt>
-<dd><p>N x 3 matrix of sense-corrected slip
-vectors used in the final inversion.</p></dd>
+<dd><p><code>"Vec3"</code> object. Slip vectors, reversed for the
+faults in <code>suspected_flipped</code>.</p></dd>
 
 <dt><code>mu</code></dt>
 <dd><p>Per-fault magnitude weights \(\mu_i\) from Stage 2.</p></dd>
@@ -295,7 +270,7 @@ vectors used in the final inversion.</p></dd>
 <dt><code>phi_sense</code></dt>
 <dd><p>Per-fault \(\tanh\) sense confidence values
 from Stage 3. Positive values indicate consistent sense; negative
-values indicate corrected (flipped) senses.</p></dd>
+values indicate the opposite sense.</p></dd>
 
 <dt><code>w_robust</code></dt>
 <dd><p>Per-fault robust kernel weights \(w_i^{\text{rob}}\)
@@ -318,7 +293,9 @@ matrix in decreasing order.</p></dd>
 <dd><p>List of analytic uncertainty estimates from Stage 4
 (only when <code>run_stage4 = TRUE</code>), containing <code>Cov5</code>,
 <code>Cov_y6</code>, <code>eigval_gap</code>, <code>cov_eigvals</code>,
-<code>sigma1_unc_deg</code>, and <code>Phi_unc</code>.</p></dd>
+<code>sigma1_unc_deg</code> (standard error of the \(\sigma_1\) direction
+where it is largest, in degrees), and <code>Phi_unc</code> (standard error of
+\(\Phi\)).</p></dd>
 
 <dt><code>n_iter_total</code></dt>
 <dd><p>Total number of inner iterations performed
@@ -339,15 +316,14 @@ limitation of the classical inversion methods.</p>
 \(M_5 = \sum_i \omega_i \epsilon'_i \epsilon'^T_i\) in the 5D deviator
 subspace of the Yamaji-Sato sigma-space and returns its
 smallest-eigenvalue eigenvector as the initial stress estimate. When
-<code>robust = TRUE</code> and <code>init_median = TRUE</code>, the Weiszfeld
-algorithm on \(S^5\) is used instead, providing a starting point
-that is resistant to leverage points from badly oriented or erroneous
-fault data.</p>
+<code>robust = TRUE</code> and <code>init_median = TRUE</code>, the sum of absolute
+values \(\sum_i \omega_i |\epsilon'_i \cdot y|\) is minimised instead,
+providing a starting point that is resistant to erroneous fault data.</p>
 <p><strong>Stage 2 — Magnitude reweighting.</strong> Translates the Angelier (1990) and
 Mostafa (2005) upsilon (\(\upsilon_i\)) magnitude criterion into the
 sigma-space eigenproblem by replacing the global \(\lambda = \sqrt{3}/2\)
 with per-fault weights \(\mu_i = |\tau_i| / \lambda_{\max}\).
-Mechanically degenerate fault planes (those containing a principal stress
+Mechanically degenerate fault planes (those perpendicular to a principal stress
 axis, which produce near-zero shear traction) are automatically
 downweighted without requiring any explicit degeneracy test.
 Convergence is measured by the angular stress distance \(\Theta\) between
@@ -362,14 +338,15 @@ sense-agnostic, as in Hansen (2013), providing robustness when slip senses
 are uncertain or partially incorrect. As \(\gamma\) increases toward
 <code>gamma_max</code>, the method commits progressively to the predicted slip
 sense, recovering the accuracy of Angelier (1990) for reliable data.
-Faults whose predicted and recorded senses are inconsistent have their
-slip vectors flipped internally; the number of such corrections is reported
-in <code>n_flipped_sense</code>.</p>
+The weights use the absolute value of this term, so faults whose recorded
+sense is opposite to the predicted one keep their weight. Their number is
+reported in <code>n_flipped_sense</code>. The recorded senses only decide, by
+majority, between a tensor and its opposite.</p>
 <p><strong>Stage 4 — Analytic uncertainty.</strong> Propagates slip direction measurement
 noise (<code>sigma_alpha_deg</code>) through the eigenproblem via first-order
 perturbation theory, yielding a \(5 \times 5\) covariance matrix in
-sigma-space and approximate \(1\sigma\) confidence bounds on the
-principal stress axis orientations and \(\Phi\). This extends the
+sigma-space and approximate standard errors of the orientation of
+\(\sigma_1\) and of \(\Phi\). This extends the
 analytic covariance framework of Michael (1984) to the geometrically
 correct curved space of the 5-sphere. The eigenvalue gap
 \(\lambda_2 - \lambda_1\) of \(M_5\) serves as a condition number:
@@ -411,12 +388,16 @@ flag is purely diagnostic and does not alter the inversion result.</p>
     <p>Angelier, J. (1990). Inversion of field data in fault tectonics to obtain
 the regional stress. III. A new rapid direct inversion method by
 analytical means. <em>Geophys. J. Int.</em>, 103, 363-376.</p>
-<p>Hansen, J.A. (2013). Direct inversion of stress from sets of fault slip
-data with unknown slip sense. <em>J. Struct. Geol.</em>, 51, 54-65.</p>
+<p>Hansen, J. A. (2013). Direct inversion of stress, strain or strain rate
+including vorticity: A linear method of homogenous fault-slip data inversion
+independent of adopted hypothesis. <em>J. Struct. Geol.</em>, 51, 3-13.
+<a href="https://doi.org/10.1016/j.jsg.2013.03.014" class="external-link">doi:10.1016/j.jsg.2013.03.014</a></p>
 <p>Michael, A.J. (1984). Determination of stress from slip data: faults and
 folds. <em>J. Geophys. Res.</em>, 89, 11517-11526.</p>
-<p>Mostafa, M.E. (2005). Iterative linear inversion of stress tensor from
-fault-slip data. <em>J. Struct. Geol.</em>, 27, 930-940.</p>
+<p>Mostafa, M. E. (2005). Iterative direct inversion: An exact complementary
+solution for inverting fault-slip data to obtain palaeostresses.
+<em>Computers &amp; Geosciences</em>, 31(8), 1059-1070.
+<a href="https://doi.org/10.1016/j.cageo.2005.02.012" class="external-link">doi:10.1016/j.cageo.2005.02.012</a></p>
 <p>Pascal, C. (2022). <em>Paleostress Inversion Techniques</em>. Elsevier.</p>
 <p>Yamaji, A. &amp; Sato, K. (2006). Distances for the solutions of stress
 tensor inversion in relation to misfit angles that accompany the

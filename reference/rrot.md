@@ -1,32 +1,38 @@
 # Random Rotation Matrices
 
-Random sample of matrices in SO(3).
+Uniformly distributed random sample of rotation matrices in SO(3).
 
 ## Usage
 
 ``` r
-rrot(n)
+rrot(n = 100)
 ```
 
 ## Arguments
 
 - n:
 
-  integer. number of random samples to be generated
+  integer. Number of random samples to be generated.
 
 ## Value
 
 list of rotation matrices
 
+## Details
+
+The matrices follow from unit quaternions that are uniformly distributed
+on the four-dimensional unit sphere. Any vector that is rotated by such
+a matrix is uniformly distributed on the sphere.
+
 ## See also
 
-Other random:
+Other spherical distributions:
+[`fisher-bingham`](https://tobiste.github.io/structr/reference/fisher-bingham.md),
+[`kent`](https://tobiste.github.io/structr/reference/kent.md),
 [`rbing`](https://tobiste.github.io/structr/reference/rbing.md),
-[`rfb()`](https://tobiste.github.io/structr/reference/rfb.md),
-[`rkent()`](https://tobiste.github.io/structr/reference/rkent.md),
-[`runif.spherical()`](https://tobiste.github.io/structr/reference/runif.spherical.md),
-[`rwatson()`](https://tobiste.github.io/structr/reference/rwatson.md),
-[`vonmises-fisher`](https://tobiste.github.io/structr/reference/vonmises-fisher.md)
+[`uniform-spherical`](https://tobiste.github.io/structr/reference/uniform-spherical.md),
+[`vonmises-fisher`](https://tobiste.github.io/structr/reference/vonmises-fisher.md),
+[`watson`](https://tobiste.github.io/structr/reference/watson.md)
 
 ## Examples
 

@@ -17,7 +17,7 @@ stereo_stress_grid(sigma, n = 15, radius = NULL, ...)
 
 - n:
 
-  integer. The size of the grid of fault planes. `20` by default.
+  integer. The size of the grid of fault planes. `15` by default.
 
 - radius:
 

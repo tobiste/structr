@@ -104,25 +104,26 @@ of fault measurements are required, while Hansen's method requires at least 7.</
 
 
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
-<dd><p>optional parameters passed to <code><a href="confidence_ellipse.html">confidence_ellipse()</a></code></p></dd>
+<dd><p>optional parameters passed to <code><a href="confidence_ellipse.html">confidence_ellipse()</a></code>, e.g. <code>res</code></p></dd>
 
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>Additionally, this child functions appends the following list components:</p><dl><dt><code>principal_axes_CI</code></dt>
-<dd><p>list containing the confidesnce ellipses for the 3 principal stress vectors. See <code><a href="confidence_ellipse.html">confidence_ellipse()</a></code> for details.</p></dd>
+    <p>If <code>n_iter &gt; 0</code>, the list also contains bootstrap confidence limits
+(percentiles of the bootstrap replicates):</p><dl><dt><code>principal_axes_CI</code></dt>
+<dd><p>list containing the confidence ellipses for the 3 principal stress axes. See <code><a href="confidence_ellipse.html">confidence_ellipse()</a></code> for details.</p></dd>
 
 <dt><code>principal_vals_CI</code></dt>
-<dd><p>3-column vector containing the lower and upper margins of the confidence interval of the principal vals</p></dd>
+<dd><p>2 x 3 matrix containing the lower and upper limits of the principal values</p></dd>
 
 <dt><code>SHmax_CI</code></dt>
-<dd><p>numeric. Confidence interval of <code>SHmax</code> angle</p></dd>
+<dd><p>numeric. Confidence interval of the <code>SHmax</code> angle in degrees. The limits can be below 0 or above 180.</p></dd>
 
 <dt><code>R_CI</code>,<code>phi_CI</code>,<code>bott_CI</code></dt>
-<dd><p>Confidence interval for <code>R</code></p></dd>
+<dd><p>Confidence intervals of the stress shape ratios</p></dd>
 
-<dt><code>alpha_CI</code>,<code>beta_CI</code>,<code>theta_CI</code></dt>
-<dd><p>numeric. Confidence intervals of  <code>alpha</code>, <code>beta</code>, and <code>theta</code> angles</p></dd>
+<dt><code>alpha_CI</code>,<code>rup_CI</code></dt>
+<dd><p>Confidence intervals of the mean misfits (from the t-distribution, not bootstrapped)</p></dd>
 
 
 </dl></div>
@@ -169,7 +170,7 @@ Faults and folds. Journal of Geophysical Research: Solid Earth, 89(B13), 11517â€
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/invisible.html" class="external-link">invisible</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">lapply</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="va">nx</span><span class="op">)</span>, <span class="kw">function</span><span class="op">(</span><span class="va">i</span><span class="op">)</span> <span class="op">{</span></span></span>
 <span class="r-in"><span>  <span class="co"># inversion</span></span></span>
 <span class="r-in"><span>  <span class="va">x</span> <span class="op">&lt;-</span> <span class="va">angelier1990</span><span class="op">[[</span><span class="va">i</span><span class="op">]</span><span class="op">]</span></span></span>
-<span class="r-in"><span>  <span class="va">res</span> <span class="op">&lt;-</span> <span class="fu">slip_inversion_michael</span><span class="op">(</span><span class="va">x</span>, n_iter <span class="op">=</span> <span class="fl">100</span>, n <span class="op">=</span> <span class="fl">1000</span>, res <span class="op">=</span> <span class="fl">100</span><span class="op">)</span></span></span>
+<span class="r-in"><span>  <span class="va">res</span> <span class="op">&lt;-</span> <span class="fu">slip_inversion_michael</span><span class="op">(</span><span class="va">x</span>, n_iter <span class="op">=</span> <span class="fl">100</span>, res <span class="op">=</span> <span class="fl">100</span><span class="op">)</span></span></span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span>  <span class="co"># some stress shape</span></span></span>
 <span class="r-in"><span>  <span class="va">phi_val</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">res</span><span class="op">$</span><span class="va">phi_CI</span>, <span class="fl">2</span><span class="op">)</span></span></span>

@@ -1,4 +1,4 @@
-# Uncertainties of direction stress inversion after Yamaji and Sato (2006)
+# Uncertainties of direct stress inversion after Yamaji and Sato (2006)
 
 Bootstrap resampling to evaluate solution precision (Section 6). Yields
 B stress tensors from resampled datasets. The dispersion of these
@@ -25,7 +25,9 @@ slip_inversion_yamaji_sato_boot(
 
 - weights:
 
-  numeric. Weightings for the faults. Must have the same length as `x`
+  numeric. Weights of the squared misfits of the faults. Must have the
+  same length as `x`. Faults with weight 0 are ignored; missing weights
+  are replaced by the mean weight.
 
 - n_iter:
 
@@ -43,7 +45,8 @@ slip_inversion_yamaji_sato_boot(
 - ...:
 
   optional parameters passed to
-  [`confidence_ellipse()`](https://tobiste.github.io/structr/reference/confidence_ellipse.md)
+  [`confidence_ellipse()`](https://tobiste.github.io/structr/reference/confidence_ellipse.md),
+  e.g. `res`
 
 ## Value
 
@@ -89,7 +92,7 @@ par(mfrow = c(2, length(angelier1990) / 2))
 invisible(lapply(seq_len(nx), function(i) {
   # inversion
   x <- angelier1990[[i]]
-  res <- slip_inversion_yamaji_sato_boot(x, n_iter = 100, n = 1000, res = 100)
+  res <- slip_inversion_yamaji_sato_boot(x, n_iter = 100, res = 100)
 
   # some stress shape
   phi_val <- round(res$phi_CI, 2)
@@ -114,6 +117,7 @@ invisible(lapply(seq_len(nx), function(i) {
     ))
   )
 }))
+#> Warning: 24 of 50 faults slipped against the predicted shear traction. The result may be meaningless.
 
 dev.off()
 #> null device 

@@ -22,8 +22,8 @@ fisher_ftest(x, y, level = 0.95, na.rm = TRUE)
 
 - na.rm:
 
-  logical. Whether `NA` values should be removed before the computation
-  proceeds.
+  logical. Whether observations with `NA` values (also in `w`) should be
+  removed before the computation proceeds.
 
 ## Value
 

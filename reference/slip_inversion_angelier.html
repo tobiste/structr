@@ -88,11 +88,13 @@ the coordinates. Must have at least 4 fault measurements.</p></dd>
 
 
 <dt id="arg-weights">weights<a class="anchor" aria-label="anchor" href="#arg-weights"></a></dt>
-<dd><p>numeric. Weightings for the faults. Must have the same length as <code>x</code></p></dd>
+<dd><p>numeric. Weights of the squared misfits of the faults. Must have the
+same length as <code>x</code>. Faults with weight 0 are ignored; missing weights are replaced
+by the mean weight.</p></dd>
 
 
 <dt id="arg-max-iter">max_iter<a class="anchor" aria-label="anchor" href="#arg-max-iter"></a></dt>
-<dd><p>integer. Maximum iteration count (default <code>50</code>) for Mostafa (2005)
+<dd><p>integer. Maximum iteration count (default <code>100</code>) for Mostafa (2005)
 optimization. Set to <code>0</code> for no optimization.</p></dd>
 
 
@@ -110,41 +112,9 @@ optimization. Set to <code>0</code> for no optimization.</p></dd>
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>a named list with the following components:</p><dl><dt><code>sigma</code></dt>
-<dd><p><code>"ellipsoid"</code> object. Best-fit devitoric stress tensor in input coordinate frame</p></dd>
-
-<dt><code>principal_axes</code></dt>
-<dd><p><code>"Line"</code> objects. Orientation of the principal stress axes as unit vectors (max to min)</p></dd>
-
-<dt><code>tensor_params</code></dt>
-<dd><p>the four tensor parameters (Eq. 4.87)</p></dd>
-
-<dt><code>principal_vals</code></dt>
-<dd><p>eigenvalues of the stress tensor (\(\sigma_1 &gt;= \sigma_2 &gt;= \sigma_3\))</p></dd>
-
-<dt><code>stress_shape</code></dt>
-<dd><p>list Stress shape ratio. See <code><a href="stress_shape.html">stress_shape()</a></code>.</p></dd>
-
-<dt><code>misfit</code></dt>
-<dd><p>list. Misfit parameters. See <code><a href="slip_inversion_misfit.html">slip_inversion_misfit()</a></code>.</p></dd>
-
-<dt><code>SHmax</code></dt>
-<dd><p>numeric. Direction of maximum horizontal stress (in degrees)</p></dd>
-
-<dt><code>tau_mean</code></dt>
-<dd><p>numeric. Average resolved shear stress on each plane. Should be close to 1.</p></dd>
-
-<dt><code>stress_components</code></dt>
-<dd><p>matrix. The resolved shear and normal stresses, the slip and dilation tendency on each plane. See <code><a href="sigma-comp.html">sigma2shearnorm()</a></code> and <code><a href="sigma-comp.html">sigma2tendency()</a></code>.</p></dd>
-
-<dt><code>n_iter</code></dt>
-<dd><p>number of Mostafa iterations performed</p></dd>
-
-<dt><code>method</code></dt>
-<dd><p>character. The inversion method used, equal to <code>method</code> argument.</p></dd>
-
-
-</dl></div>
+    <p>Additionally, <code>tensor_params</code> (the four tensor parameters, Eq. 4.87) and <code>n_iter</code>
+(number of Mostafa iterations performed).</p>
+    </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
     <p>The reduced stress tensor (Eq. 4.87) is parameterised as:
@@ -155,12 +125,13 @@ $$T_R = \begin{bmatrix}
    \end{bmatrix}
    $$
 with two normalisation constraints (Pascal, 2022; Eqs 4.88–4.89):</p><ol><li><p>\(T_{11} + T_{22} + T_{33} = 0\)            (deviator)</p></li>
-<li><p>\(T_{11}^2 + T_{22}^2 + T_{33}^2 = 3/2\)   (fixes \(\lambda = \sqrt(3)/2\))</p></li>
+<li><p>\(T_{11}^2 + T_{22}^2 + T_{33}^2 = 3/2\)   (fixes \(\lambda = \sqrt{3}/2\))</p></li>
 </ol><p>The four unknowns are \(\psi\), \(d\), \(e\), \(f\).</p>
 <p>Minimisation function (Eq. 4.101):
-\(F_4 = \sum_i \upsilon_i^2\),  where \(\upsilon_i = \lambda * \hat{s}_i - \tau_i\)</p>
+\(F_4 = \sum_i w_i \upsilon_i^2\),  where \(\upsilon_i = \lambda * \hat{s}_i - \tau_i\)</p>
 <p>\(dF_4/d(d,e,f)\) = 0 yields a 3x3 linear system in (\(d\),\(e\),\(f\)) given \(\psi\).
-\(dF_4/d\psi = 0\) is nonlinear; solved here by grid search + Brent refinement.</p>
+\(dF_4/d\psi = 0\) is nonlinear; solved here by grid search over the full
+range of \(\psi\) from 0 to \(2\pi\) + Brent refinement.</p>
 <p>Mostafa (2005) replaces the global \(\lambda\) with per-fault \(\lambda_i\) equal to
 the shear traction magnitude on each plane and iterates until convergence.</p>
     </div>
@@ -170,9 +141,8 @@ the shear traction magnitude on each plane and iterates until convergence.</p>
 This could be done using <code><a href="scale_weights.html">scale_weights()</a></code> which scales the RUP values:</p>
 <p></p><div class="sourceCode r"><pre><code><span> <span class="co"># run a first inversion:</span></span>
 <span> <span class="va">first</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/slip_inversion_angelier.html">slip_inversion_angelier</a></span><span class="op">(</span><span class="va">x</span><span class="op">)</span></span>
-<span> <span class="va">first</span><span class="op">$</span></span>
 <span></span>
-<span> <span class="co"># in the</span></span>
+<span> <span class="co"># then use its misfits as weights:</span></span>
 <span> <span class="va">second</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/slip_inversion_angelier.html">slip_inversion_angelier</a></span><span class="op">(</span><span class="va">x</span>, weights <span class="op">=</span> <span class="fu"><a href="../reference/scale_weights.html">scale_weights</a></span><span class="op">(</span><span class="va">first</span><span class="op">$</span><span class="va">misfit</span><span class="op">$</span><span class="va">rup</span>, error_type <span class="op">=</span> <span class="st">'rup'</span><span class="op">)</span><span class="op">)</span></span>
 <span> <span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">second</span><span class="op">)</span></span></code></pre><p></p></div>
     </div>

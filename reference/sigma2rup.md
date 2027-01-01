@@ -22,7 +22,7 @@ sigma2rup(sigma, fault, lambda = sqrt(3)/2)
 
 - lambda:
 
-  numeric. The maximum shear stress. \\\sqrt(3)/2\\ by default.
+  numeric. The maximum shear stress. \\\sqrt{3}/2\\ by default.
 
 ## Value
 
@@ -40,7 +40,10 @@ poor otherwise.
 Angelier (1990) introduced the *ratio upsilon*, which is the ratio of
 \\\upsilon_i\\ to the largest shear stress on a fault \\i\\ expressed in
 percentage: \$\$\text{RUP} = \upsilon_i / \lambda \times 100\$\$ where
-\\\lambda = \frac{\sqrt{3}}{2}\\ is the maximum shear stress.
+\\\lambda = \frac{\sqrt{3}}{2}\\ is the maximum shear stress. This holds
+for principal values with \\\sigma_1^2 + \sigma_2^2 + \sigma_3^2 =
+3/2\\, so `sigma` is scaled accordingly. The result does not depend on
+the magnitude of `sigma`.
 
 ## References
 
@@ -66,10 +69,9 @@ Other stress-tensor:
 f <- angelier1990$TYM
 s <- reduced_stress(f)
 sigma2rup(s, f)
-#>  [1] 39.266859 22.364271 42.794333 14.800803 20.461318 64.718606 38.120249
-#>  [8] 18.789513 33.810029 26.242500 23.850645 35.834642 34.723973 22.583185
-#> [15] 17.643757 28.502268 21.267580 16.202854 51.018881 66.347714 36.709113
-#> [22] 50.411469 68.209016 34.135993 25.437568 50.886127 42.192872 53.871795
-#> [29]  9.421844 47.329481 30.113931 13.797249 27.532282 46.592528  9.067210
-#> [36] 20.237287 13.242937 19.749635
+#>  [1] 37.40413 19.79000 60.71113 37.38683 30.45499 76.83581 57.73366 22.27183
+#>  [9] 26.83868 21.58702 46.09966 17.73913 14.24919 36.71768 22.99023 33.64860
+#> [17] 21.69607 27.55758 63.21481 48.97186 26.03887 28.31533 77.16728 15.01955
+#> [25] 20.62469 65.11505 41.23036 40.02648 39.19269 37.39411 44.44226 27.37000
+#> [33] 40.98078 23.24439 34.86925 46.74801 34.85698 39.11279
 ```

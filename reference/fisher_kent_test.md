@@ -68,12 +68,12 @@ fisher_kent_test(x)
 #> 
 #>  Fisher vs Kent
 #> 
-#> statistic = 1.1283, df = 2, p-value = 0.5688
+#> statistic = 0.40908, df = 2, p-value = 0.815
 #> critical value (95% confidence level) = 5.9915
 #> null hypothesis rejected at the 95% confidence level: no
 #> further statistics:
-#>      kappa         r2 
-#> 1.00191994 0.05241588 
+#>     kappa        r2 
+#> 4.6177668 0.0194087 
 #> source: Kent (1982), eq. 5.5 
 #> 
 ```

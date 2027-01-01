@@ -84,7 +84,7 @@
       <img src="../logo.png" class="logo" alt=""><h1>Faults and Paleostress</h1>
 
       <p class="author">Tobias Stephan</p>
-      <p class="date">2026-12-31</p>
+      <p class="date">2027-01-01</p>
 
       <small class="dont-index">Source: <a href="https://github.com/tobiste/structr/blob/main/vignettes/paleostress.qmd" class="external-link"><code>vignettes/paleostress.qmd</code></a></small>
       <div class="d-none name"><code></code></div>
@@ -156,12 +156,12 @@
 <pre><code>$fvec
 Vector (Vec3) object (n = 1):
          x          y          z
- 0.4306083 -0.7432653  0.5119893
+ 0.4306074 -0.7432627  0.5119940
 
 $lvec
 Vector (Vec3) object (n = 1):
          x          y          z
--0.1752490  0.4876331  0.8552787
+-0.1752467  0.4876291  0.8552815
 
 $misfit
 [1] 0.02793105</code></pre>
@@ -173,7 +173,7 @@ $misfit
 <div class="cell-output cell-output-stdout">
 <pre><code>Pair object (n = 1):
 dip_direction           dip       azimuth        plunge
-    120.08572      59.20357     109.76778      58.79054 </code></pre>
+    120.08575      59.20326     109.76769      58.79085 </code></pre>
 </div>
 </div>
 <div>
@@ -329,7 +329,7 @@ Plane object (n = 3):
 <code class="sourceCode R"><span><span class="co"># Average resolved shear stress</span></span>
 <span><span class="va">inv_res</span><span class="op">$</span><span class="va">tau_mean</span></span></code></pre></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>[1] 0.9289024</code></pre>
+<pre><code>[1] 0.9181072</code></pre>
 </div>
 </div>
 <p>To check the accuracy of the solution, you can evaluate</p>
@@ -374,7 +374,9 @@ Plane object (n = 3):
 <code class="sourceCode R"><span><span class="co"># 95% confidence interval</span></span>
 <span><span class="va">inv_res</span><span class="op">$</span><span class="va">phi_CI</span></span></code></pre></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>[1] 0.05232139 0.13244959</code></pre>
+<pre><code>[1] 0.007497863 0.173223789
+attr(,"conf.level")
+[1] 0.95</code></pre>
 </div>
 </div>
 <p>The angle α is the angle between the tangential traction predicted by the best stress tensor and the slip vector. This deviation can be visualized in the stereoplot:</p>

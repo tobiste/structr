@@ -118,11 +118,18 @@ where the rows are the observations and the columns are the coordinates.</p></dd
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>output of applied cluster function</p>
+    <p>output of applied cluster function. The element <code>cluster</code> gives the cluster of each observation.</p>
+    </div>
+    <div class="section level2">
+    <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
+    <p><code>"kmeans"</code> and <code>"clara"</code> need coordinates instead of distances. They use the unit vectors
+\(\mathbf{x}\) for rays and vectors, and the products \(\mathbf{x} \mathbf{x}^\mathsf{T}\) for lines and planes
+(which are the same for \(\mathbf{x}\) and \(-\mathbf{x}\)). For pairs and faults, the coordinates are the
+distances to all other observations.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
-    <div class="dont-index"><p><code><a href="https://rdrr.io/r/stats/dist.html" class="external-link">dist()</a></code></p></div>
+    <div class="dont-index"><p><code><a href="sph-dist.html">sph_dist()</a></code></p></div>
     </div>
 
     <div class="section level2">
@@ -136,7 +143,14 @@ where the rows are the observations and the columns are the coordinates.</p></dd
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">x123</span>, col <span class="op">=</span> <span class="va">cl</span><span class="op">$</span><span class="va">cluster</span><span class="op">)</span></span></span>
 <span class="r-plt img"><img src="sph_cluster-1.png" alt="" width="1094" height="676"></span>
 <span class="r-in"><span></span></span>
-<span class="r-in"><span><span class="co"># sph_cluster(simongomez, k = 3)</span></span></span>
+<span class="r-in"><span><span class="fu">sph_cluster</span><span class="op">(</span><span class="va">simongomez</span>, k <span class="op">=</span> <span class="fl">3</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Call:</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> FUN(d = x)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Cluster method   : complete </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Number of objects: 80 </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 </code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

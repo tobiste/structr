@@ -62,7 +62,7 @@ A list with members
 
 [`watson_inference()`](https://tobiste.github.io/structr/reference/watson-inference.md)
 for confidence regions, and
-[`rwatson()`](https://tobiste.github.io/structr/reference/rwatson.md) to
+[`rwatson()`](https://tobiste.github.io/structr/reference/watson.md) to
 simulate a distribution.
 
 Other distribution-MLE:

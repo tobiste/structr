@@ -71,11 +71,20 @@ sph_cluster(
 
 ## Value
 
-output of applied cluster function
+output of applied cluster function. The element `cluster` gives the
+cluster of each observation.
+
+## Details
+
+`"kmeans"` and `"clara"` need coordinates instead of distances. They use
+the unit vectors \\\mathbf{x}\\ for rays and vectors, and the products
+\\\mathbf{x} \mathbf{x}^\mathsf{T}\\ for lines and planes (which are the
+same for \\\mathbf{x}\\ and \\-\mathbf{x}\\). For pairs and faults, the
+coordinates are the distances to all other observations.
 
 ## See also
 
-[`dist()`](https://rdrr.io/r/stats/dist.html)
+[`sph_dist()`](https://tobiste.github.io/structr/reference/sph-dist.md)
 
 ## Examples
 
@@ -89,5 +98,12 @@ cl <- sph_cluster(x123, k = 3)
 plot(x123, col = cl$cluster)
 
 
-# sph_cluster(simongomez, k = 3)
+sph_cluster(simongomez, k = 3)
+#> 
+#> Call:
+#> FUN(d = x)
+#> 
+#> Cluster method   : complete 
+#> Number of objects: 80 
+#> 
 ```

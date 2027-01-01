@@ -43,7 +43,8 @@ slip_inversion_hansen_boot(
 - ...:
 
   optional parameters passed to
-  [`confidence_ellipse()`](https://tobiste.github.io/structr/reference/confidence_ellipse.md)
+  [`confidence_ellipse()`](https://tobiste.github.io/structr/reference/confidence_ellipse.md),
+  e.g. `res`
 
 ## Value
 
@@ -61,7 +62,7 @@ Other hansen:
 
 ``` r
 set.seed(20250411)
-res <- slip_inversion_hansen_boot(osmundsen2010, n_iter = 100, n = 1000, res = 100)
+res <- slip_inversion_hansen_boot(osmundsen2010, n_iter = 100, res = 100)
 
 # some stress shape
 phi_val <- round(res$phi_CI, 2)

@@ -60,8 +60,8 @@ A list with members `$shape`, `$tBar`, `$rhs`, `$pvalue`.
 
 ## See also
 
-[`rwatson()`](https://tobiste.github.io/structr/reference/rwatson.md)
-for simulating a Watson distribution, and
+[`rwatson()`](https://tobiste.github.io/structr/reference/watson.md) for
+simulating a Watson distribution, and
 [`watson_MLE()`](https://tobiste.github.io/structr/reference/watson-mle.md)
 to estimate distribution parameters.
 
@@ -95,8 +95,8 @@ print(r)
 #>         t1))
 #>     1 - stats::pf(f, 2, 2 * n - 2)
 #> }
-#> <bytecode: 0x55f534753d08>
-#> <environment: 0x55f536892ae8>
+#> <bytecode: 0x562df807e4c0>
+#> <environment: 0x562dfa9f0430>
 #> 
 
 r$pvalue(Line(60, 10))

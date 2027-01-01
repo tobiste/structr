@@ -25,11 +25,13 @@ slip_inversion_angelier(
 
 - weights:
 
-  numeric. Weightings for the faults. Must have the same length as `x`
+  numeric. Weights of the squared misfits of the faults. Must have the
+  same length as `x`. Faults with weight 0 are ignored; missing weights
+  are replaced by the mean weight.
 
 - max_iter:
 
-  integer. Maximum iteration count (default `50`) for Mostafa (2005)
+  integer. Maximum iteration count (default `100`) for Mostafa (2005)
   optimization. Set to `0` for no optimization.
 
 - tol:
@@ -48,61 +50,8 @@ slip_inversion_angelier(
 
 ## Value
 
-a named list with the following components:
-
-- `sigma`:
-
-  `"ellipsoid"` object. Best-fit devitoric stress tensor in input
-  coordinate frame
-
-- `principal_axes`:
-
-  `"Line"` objects. Orientation of the principal stress axes as unit
-  vectors (max to min)
-
-- `tensor_params`:
-
-  the four tensor parameters (Eq. 4.87)
-
-- `principal_vals`:
-
-  eigenvalues of the stress tensor (\\\sigma_1 \>= \sigma_2 \>=
-  \sigma_3\\)
-
-- `stress_shape`:
-
-  list Stress shape ratio. See
-  [`stress_shape()`](https://tobiste.github.io/structr/reference/stress_shape.md).
-
-- `misfit`:
-
-  list. Misfit parameters. See
-  [`slip_inversion_misfit()`](https://tobiste.github.io/structr/reference/slip_inversion_misfit.md).
-
-- `SHmax`:
-
-  numeric. Direction of maximum horizontal stress (in degrees)
-
-- `tau_mean`:
-
-  numeric. Average resolved shear stress on each plane. Should be close
-  to 1.
-
-- `stress_components`:
-
-  matrix. The resolved shear and normal stresses, the slip and dilation
-  tendency on each plane. See
-  [`sigma2shearnorm()`](https://tobiste.github.io/structr/reference/sigma-comp.md)
-  and
-  [`sigma2tendency()`](https://tobiste.github.io/structr/reference/sigma-comp.md).
-
-- `n_iter`:
-
-  number of Mostafa iterations performed
-
-- `method`:
-
-  character. The inversion method used, equal to `method` argument.
+Additionally, `tensor_params` (the four tensor parameters, Eq. 4.87) and
+`n_iter` (number of Mostafa iterations performed).
 
 ## Details
 
@@ -114,16 +63,17 @@ constraints (Pascal, 2022; Eqs 4.88–4.89):
 1.  \\T\_{11} + T\_{22} + T\_{33} = 0\\ (deviator)
 
 2.  \\T\_{11}^2 + T\_{22}^2 + T\_{33}^2 = 3/2\\ (fixes \\\lambda =
-    \sqrt(3)/2\\)
+    \sqrt{3}/2\\)
 
 The four unknowns are \\\psi\\, \\d\\, \\e\\, \\f\\.
 
-Minimisation function (Eq. 4.101): \\F_4 = \sum_i \upsilon_i^2\\, where
-\\\upsilon_i = \lambda \* \hat{s}\_i - \tau_i\\
+Minimisation function (Eq. 4.101): \\F_4 = \sum_i w_i \upsilon_i^2\\,
+where \\\upsilon_i = \lambda \* \hat{s}\_i - \tau_i\\
 
 \\dF_4/d(d,e,f)\\ = 0 yields a 3x3 linear system in (\\d\\,\\e\\,\\f\\)
 given \\\psi\\. \\dF_4/d\psi = 0\\ is nonlinear; solved here by grid
-search + Brent refinement.
+search over the full range of \\\psi\\ from 0 to \\2\pi\\ + Brent
+refinement.
 
 Mostafa (2005) replaces the global \\\lambda\\ with per-fault
 \\\lambda_i\\ equal to the shear traction magnitude on each plane and
@@ -138,9 +88,8 @@ which scales the RUP values:
 
      # run a first inversion:
      first <- slip_inversion_angelier(x)
-     first$
 
-     # in the
+     # then use its misfits as weights:
      second <- slip_inversion_angelier(x, weights = scale_weights(first$misfit$rup, error_type = 'rup'))
      print(second)
 

@@ -70,19 +70,16 @@
 <span><span class="co"># Default S3 method</span></span>
 <span><span class="fu">antipode</span><span class="op">(</span><span class="va">x</span>, <span class="va">...</span><span class="op">)</span></span>
 <span></span>
-<span><span class="co"># S3 method for class 'Vec3'</span></span>
-<span><span class="fu">antipode</span><span class="op">(</span><span class="va">x</span>, <span class="va">...</span><span class="op">)</span></span>
-<span></span>
 <span><span class="co"># S3 method for class 'Line'</span></span>
-<span><span class="fu">antipode</span><span class="op">(</span><span class="va">x</span>, <span class="va">...</span><span class="op">)</span></span>
-<span></span>
-<span><span class="co"># S3 method for class 'Ray'</span></span>
 <span><span class="fu">antipode</span><span class="op">(</span><span class="va">x</span>, <span class="va">...</span><span class="op">)</span></span>
 <span></span>
 <span><span class="co"># S3 method for class 'Plane'</span></span>
 <span><span class="fu">antipode</span><span class="op">(</span><span class="va">x</span>, <span class="va">...</span><span class="op">)</span></span>
 <span></span>
 <span><span class="co"># S3 method for class 'Pair'</span></span>
+<span><span class="fu">antipode</span><span class="op">(</span><span class="va">x</span>, <span class="va">...</span><span class="op">)</span></span>
+<span></span>
+<span><span class="co"># S3 method for class 'Ray'</span></span>
 <span><span class="fu">antipode</span><span class="op">(</span><span class="va">x</span>, <span class="va">...</span><span class="op">)</span></span>
 <span></span>
 <span><span class="co"># S3 method for class 'Fault'</span></span>
@@ -101,6 +98,11 @@
 <dd><p>arguments passed to function call</p></dd>
 
 </dl></div>
+    <div class="section level2">
+    <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
+    <p>object of same class as <code>x</code>. Lines, planes, and pairs have no direction and are
+returned unchanged. The antipode of a <code>"Fault"</code> has the opposite slip, i.e. the opposite sense.</p>
+    </div>
 
     <div class="section level2">
     <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
@@ -112,6 +114,10 @@
 <span class="r-out co"><span class="r-pr">#&gt;</span> Ray object (n = 1):</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> azimuth  plunge </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>     300     -55 </span>
+<span class="r-in"><span><span class="fu"><a href="classes.html">Fault</a></span><span class="op">(</span><span class="fl">120</span>, <span class="fl">50</span>, <span class="fl">120</span>, <span class="fl">50</span>, sense <span class="op">=</span> <span class="fl">1</span><span class="op">)</span> <span class="op">|&gt;</span> <span class="fu">antipode</span><span class="op">(</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Fault object (n = 1):</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> dip_direction           dip       azimuth        plunge         sense </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>           120            50           120            50            -1 </span>
 </code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

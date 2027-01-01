@@ -77,7 +77,9 @@
 
 
 <dt id="arg-weights">weights<a class="anchor" aria-label="anchor" href="#arg-weights"></a></dt>
-<dd><p>numeric. Weightings for the faults. Must have the same length as <code>x</code></p></dd>
+<dd><p>numeric. Weights of the squared misfits of the faults. Must have the
+same length as <code>x</code>. Faults with weight 0 are ignored; missing weights are replaced
+by the mean weight.</p></dd>
 
 
 <dt id="arg-flip">flip<a class="anchor" aria-label="anchor" href="#arg-flip"></a></dt>
@@ -88,12 +90,6 @@
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>Same output as <code><a href="slip_inversion.html">slip_inversion()</a></code> plus</p><dl><dt><code>y</code></dt>
 <dd><p>6D unit y-vector on \(S^5\) representing the tensor</p></dd>
-
-<dt><code>alpha</code></dt>
-<dd><p>per-fault angular misfit (unsigned, 0-90°)</p></dd>
-
-<dt><code>mean_alpha</code></dt>
-<dd><p>mean angular misfit across all faults</p></dd>
 
 
 </dl></div>
@@ -122,8 +118,8 @@ solutions via a majority vote on \(\tau_i \cdot \text{slip}_i &gt; 0\) (positive
 <h3 id="distance-metrics">Distance metrics<a class="anchor" aria-label="anchor" href="#distance-metrics"></a></h3>
 
 
-<p><em>Angular stress distance</em> (or <em>Lode angle</em>) \(\Theta\) (Eq. 19): great-circle distance on \(S^5\),
-\(\Theta = \arccos{|y_1 \dot y_2|})\), range \([0, 90]\) deg for reduced tensors.</p>
+<p><em>Angular stress distance</em> \(\Theta\) (Eq. 19): great-circle distance on \(S^5\),
+\(\Theta = \arccos(y_1 \cdot y_2)\), range \([0, 180]\) deg.</p>
 <p><em>Orife-Lisle distance</em> \(D\) (Eq. 26): Euclidean chord on \(S^5\),
 \(D = 2 \sin(\Theta/2)\), range \([0, 2]\).</p>
 <p><em>Michael distance</em> \(D_M\) (Eq. 34): \(D_M = 1 - \cos(\Theta)\), range \([0, 2]\).</p>
@@ -183,6 +179,7 @@ Geophysical Journal International, 167(2), 933–942.
 <span class="r-in"><span>  <span class="fu"><a href="https://rdrr.io/r/graphics/legend.html" class="external-link">legend</a></span><span class="op">(</span><span class="st">"topleft"</span>, col <span class="op">=</span> <span class="fl">2</span><span class="op">:</span><span class="fl">4</span>, legend <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/colnames.html" class="external-link">rownames</a></span><span class="op">(</span><span class="va">res</span><span class="op">$</span><span class="va">principal_axes</span><span class="op">)</span>, pch <span class="op">=</span> <span class="fl">16</span><span class="op">)</span></span></span>
 <span class="r-in"><span>  <span class="fu"><a href="https://rdrr.io/r/graphics/title.html" class="external-link">title</a></span><span class="op">(</span>sub <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/bquote.html" class="external-link">bquote</a></span><span class="op">(</span><span class="va">Phi</span> <span class="op">==</span> <span class="fu">.</span><span class="op">(</span><span class="va">phi_val</span><span class="op">)</span> <span class="op">~</span> <span class="st">"|"</span> <span class="op">~</span> <span class="fu">bar</span><span class="op">(</span><span class="st">"RUP"</span><span class="op">)</span> <span class="op">==</span> <span class="fu">.</span><span class="op">(</span><span class="va">rup_val</span><span class="op">)</span> <span class="op">*</span> <span class="st">"%"</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="op">}</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-wrn co"><span class="r-pr">#&gt;</span> <span class="warning">Warning: </span>24 of 50 faults slipped against the predicted shear traction. The result may be meaningless.</span>
 <span class="r-plt img"><img src="slip_inversion_yamaji_sato-1.png" alt="" width="1094" height="676"></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/grDevices/dev.html" class="external-link">dev.off</a></span><span class="op">(</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> null device </span>

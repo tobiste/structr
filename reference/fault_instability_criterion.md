@@ -7,7 +7,7 @@ unstable fault is the optimally oriented fault for shear faulting.
 ## Usage
 
 ``` r
-fault_instability_criterion(fault, R, friction = 0.6)
+fault_instability_criterion(fault, sigma, friction = 0.6)
 ```
 
 ## Arguments
@@ -17,10 +17,10 @@ fault_instability_criterion(fault, R, friction = 0.6)
   `"Fault"` object where the rows are the observations, and the columns
   the coordinates.
 
-- R:
+- sigma:
 
-  numeric. Stress ratio after Gephart and Forsyth (1984): \\(\sigma_1 -
-  \sigma_2)/(\sigma_1 - \sigma_3)\\
+  symmetric 3x3 matrix. The (reduced) stress tensor. Its principal axes
+  and stress shape ratio are used.
 
 - friction:
 
@@ -63,14 +63,12 @@ Other stress-tensor:
 ``` r
 f <- angelier1990$TYM
 s <- reduced_stress(f)
-r <- stress_shape(s)
 
-fault_instability_criterion(f, r$R)
-#>  [1] 0.80583583 0.96786690 0.05589429 0.57145143 0.76778700 0.15189430
-#>  [7] 0.13812261 0.81158280 0.45559237 0.66081621 0.58543179 1.13776326
-#> [13] 0.87881003 0.41970424 0.63313399 0.96055789 0.97720506 0.88549935
-#> [19] 0.28601284 0.92598051 1.39315476 1.04755339 0.30091177 1.38021623
-#> [25] 1.04697429 0.70405761 0.64255950 0.59863018 0.46312371 1.08484041
-#> [31] 0.90212159 0.82693097 1.00838327 0.87372833 0.34157203 1.09388247
-#> [37] 0.22224539 0.19233285
+fault_instability_criterion(f, s)
+#>  [1] 0.9957996 0.9866843 0.8899230 0.9785953 0.9886370 0.7746219 0.9120706
+#>  [8] 0.9967418 0.9920859 0.9954530 0.9569120 0.9427821 0.9752938 0.9785956
+#> [15] 0.9984625 0.9767886 0.9853672 0.9875178 0.9210864 0.9805120 0.8960494
+#> [22] 0.8910706 0.8144245 0.8578541 0.9722044 0.8910358 0.9983976 0.9906069
+#> [29] 0.9719505 0.9725300 0.9596375 0.9906264 0.9577832 0.9142992 0.9835710
+#> [36] 0.9095393 0.9635892 0.9665509
 ```

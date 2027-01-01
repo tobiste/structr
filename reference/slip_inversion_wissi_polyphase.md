@@ -95,6 +95,7 @@ Other wissi:
 
 ``` r
 res <- slip_inversion_wissi_polyphase(angelier1990$KAM, sigma_K_deg = 15)
+#> Warning: 9 of 28 faults slipped against the predicted shear traction. The result may be meaningless.
 
 # check amount of clusters detected
 res$k_opt

@@ -17,7 +17,9 @@ slip_inversion_yamaji_sato(x, weights = NULL, flip = FALSE)
 
 - weights:
 
-  numeric. Weightings for the faults. Must have the same length as `x`
+  numeric. Weights of the squared misfits of the faults. Must have the
+  same length as `x`. Faults with weight 0 are ignored; missing weights
+  are replaced by the mean weight.
 
 - flip:
 
@@ -33,14 +35,6 @@ plus
 - `y`:
 
   6D unit y-vector on \\S^5\\ representing the tensor
-
-- `alpha`:
-
-  per-fault angular misfit (unsigned, 0-90°)
-
-- `mean_alpha`:
-
-  mean angular misfit across all faults
 
 ## Details
 
@@ -84,9 +78,8 @@ solutions via a majority vote on \\\tau_i \cdot \text{slip}\_i \> 0\\
 
 ### Distance metrics
 
-*Angular stress distance* (or *Lode angle*) \\\Theta\\ (Eq. 19):
-great-circle distance on \\S^5\\, \\\Theta = \arccos{\|y_1 \dot
-y_2\|})\\, range \\\[0, 90\]\\ deg for reduced tensors.
+*Angular stress distance* \\\Theta\\ (Eq. 19): great-circle distance on
+\\S^5\\, \\\Theta = \arccos(y_1 \cdot y_2)\\, range \\\[0, 180\]\\ deg.
 
 *Orife-Lisle distance* \\D\\ (Eq. 26): Euclidean chord on \\S^5\\, \\D =
 2 \sin(\Theta/2)\\, range \\\[0, 2\]\\.
@@ -150,6 +143,7 @@ invisible(lapply(seq_len(nx), function(i) {
   legend("topleft", col = 2:4, legend = rownames(res$principal_axes), pch = 16)
   title(sub = bquote(Phi == .(phi_val) ~ "|" ~ bar("RUP") == .(rup_val) * "%"))
 }))
+#> Warning: 24 of 50 faults slipped against the predicted shear traction. The result may be meaningless.
 
 dev.off()
 #> null device 

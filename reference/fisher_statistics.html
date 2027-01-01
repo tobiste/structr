@@ -81,7 +81,8 @@ rows are the observations and the columns are the coordinates.</p></dd>
 
 
 <dt id="arg-w">w<a class="anchor" aria-label="anchor" href="#arg-w"></a></dt>
-<dd><p>numeric. Optional weights for each observation.</p></dd>
+<dd><p>numeric. Optional weights, one for each observation. Only their ratios
+matter, i.e. <code>w</code> and <code>10 * w</code> give the same result.</p></dd>
 
 
 <dt id="arg-conf-level">conf.level<a class="anchor" aria-label="anchor" href="#arg-conf-level"></a></dt>
@@ -89,7 +90,7 @@ rows are the observations and the columns are the coordinates.</p></dd>
 
 
 <dt id="arg-na-rm">na.rm<a class="anchor" aria-label="anchor" href="#arg-na-rm"></a></dt>
-<dd><p>logical. Whether <code>NA</code> values should be removed before the computation proceeds.</p></dd>
+<dd><p>logical. Whether observations with <code>NA</code> values (also in <code>w</code>) should be removed before the computation proceeds.</p></dd>
 
 </dl></div>
     <div class="section level2">
@@ -99,16 +100,28 @@ rows are the observations and the columns are the coordinates.</p></dd>
 
 <dt><code>"k"</code></dt>
 <dd><p>estimated concentration parameter \(\kappa\) for the von Mises-Fisher
-distribution</p></dd>
+distribution. <code>Inf</code> if all vectors are identical.</p></dd>
 
 <dt><code>"csd"</code></dt>
-<dd><p>estimated angular standard deviation enclosing 63% of the orientation data. Angle is in degrees if <code>x</code> is a spherical object, and radians if otherwise.</p></dd>
+<dd><p>estimated angular standard deviation enclosing 63% of the orientation data (\(81^\circ / \sqrt{k}\)).</p></dd>
+
+<dt><code>"csd_2s"</code></dt>
+<dd><p>estimated angle enclosing 95% of the orientation data (\(140^\circ / \sqrt{k}\)).</p></dd>
 
 <dt><code>"alpha"</code></dt>
-<dd><p>Confidence limit for given <code>conf.level</code>. Angle is in degrees if <code>x</code> is a spherical object, and radians if otherwise.</p></dd>
+<dd><p>Confidence limit for given <code>conf.level</code>. If the data are too dispersed, the cone covers everything:
+90° for lines and planes, and 180° for rays and vectors.</p></dd>
 
 
-</dl></div>
+</dl><p>All angles are in radians if <code>x</code> is a <code>"Vec3"</code> object, and in degrees otherwise.</p>
+    </div>
+    <div class="section level2">
+    <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
+    <p>With the resultant length \(R\) of \(n\) unit vectors:
+$$k = \frac{n - 1}{n - R}, \quad
+\cos \alpha = 1 - \frac{n - R}{R} \left( \left( \frac{1}{1 - \text{conf.level}} \right)^{\frac{1}{n - 1}} - 1 \right)$$
+Lines and planes, and weights are treated as explained in <code><a href="stats.html">sph_mean()</a></code>.</p>
+    </div>
 
     <div class="section level2">
     <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>

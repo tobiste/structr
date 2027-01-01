@@ -153,16 +153,16 @@ lines_mean <- sph_mean(example_lines)
 print(lines_mean)
 #> Line object (n = 1):
 #>  azimuth   plunge 
-#> 68.51277 20.49587
+#> 69.50703 14.86385
 
 # Spherical arithmetic variance
 sph_var(example_lines)
-#> [1] 0.2168518
+#> [1] 0.05951076
 
 # Spherical standard deviation
 lines_sd <- sph_sd(example_lines)
 print(lines_sd)
-#> [1] 40.06063
+#> [1] 20.07072
 ```
 
 Here, the spherical arithmetic mean and variance are computed. These

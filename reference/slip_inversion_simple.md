@@ -7,8 +7,8 @@ than representing the actual geometry of the fault set. The idea of this
 algorithm is to cluster the fault data set to identify the conjugate set
 of faults and their the mean orientation Using the Wallace-Bott
 Hypothesis and Anderson's theory, it then calculates the orientation of
-the principal stresses, and uses the angles to the fault planes to
-derive the a best-fit stress shape parameter R.
+the principal stresses, and uses the slip directions to derive a
+best-fit stress shape parameter R (after Gephart and Forsyth, 1984).
 
 ## Usage
 
@@ -35,6 +35,28 @@ slip_inversion_simple(x, cluster_fun = stats::kmeans, n_grid = 1000L)
 ## Value
 
 list.
+
+- `principal_axes`:
+
+  principal stress axes as `"Line"` objects
+
+- `beta`, `beta_angles`:
+
+  mean and individual angles between the slip and the line on the plane
+  that is perpendicular to \\\sigma_2\\, in degrees
+
+- `theta`:
+
+  angles between the planes and \\\sigma_1\\, in degrees
+
+- `x_split`, `mean_planes`, `cluster`:
+
+  the faults of the two clusters, their means, and the cluster of each
+  fault
+
+- `R`:
+
+  stress shape ratio
 
 ## See also
 

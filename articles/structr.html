@@ -84,7 +84,7 @@
       <img src="../logo.png" class="logo" alt=""><h1>structr</h1>
 
       <p class="author">Tobias Stephan</p>
-      <p class="date">2026-12-31</p>
+      <p class="date">2027-01-01</p>
 
       <small class="dont-index">Source: <a href="https://github.com/tobiste/structr/blob/main/vignettes/structr.qmd" class="external-link"><code>vignettes/structr.qmd</code></a></small>
       <div class="d-none name"><code></code></div>
@@ -191,16 +191,16 @@
 <span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">lines_mean</span><span class="op">)</span></span>
 <span><span class="co">#&gt; Line object (n = 1):</span></span>
 <span><span class="co">#&gt;  azimuth   plunge </span></span>
-<span><span class="co">#&gt; 68.51277 20.49587</span></span>
+<span><span class="co">#&gt; 69.50703 14.86385</span></span>
 <span></span>
 <span><span class="co"># Spherical arithmetic variance</span></span>
 <span><span class="fu"><a href="../reference/stats.html">sph_var</a></span><span class="op">(</span><span class="va">example_lines</span><span class="op">)</span></span>
-<span><span class="co">#&gt; [1] 0.2168518</span></span>
+<span><span class="co">#&gt; [1] 0.05951076</span></span>
 <span></span>
 <span><span class="co"># Spherical standard deviation</span></span>
 <span><span class="va">lines_sd</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/stats.html">sph_sd</a></span><span class="op">(</span><span class="va">example_lines</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">lines_sd</span><span class="op">)</span></span>
-<span><span class="co">#&gt; [1] 40.06063</span></span></code></pre></div>
+<span><span class="co">#&gt; [1] 20.07072</span></span></code></pre></div>
 </div>
 <p>Here, the spherical arithmetic mean and variance are computed. These values conveniently describe the distribution if we assume a unimodal, rotationally symmetric distribution such as the von Mises-Fisher distribution, the analogue of the normal distribution for vectorial (ray-like) data; for axial (line-like) data, the Watson and Bingham distributions play this role. In many cases the geodesic mean and variance better describe the distribution of vectors. More details in the <a href="https://tobiste.github.io/structr/articles/Statistics.html">statistics tutorial</a>.</p>
 </section><section class="level2"><h2 id="orientation-tensor">Orientation tensor<a class="anchor" aria-label="anchor" href="#orientation-tensor"></a>

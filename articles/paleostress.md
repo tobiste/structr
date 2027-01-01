@@ -78,12 +78,12 @@ misfit_pair(p)
     $fvec
     Vector (Vec3) object (n = 1):
              x          y          z
-     0.4306083 -0.7432653  0.5119893
+     0.4306074 -0.7432627  0.5119940
 
     $lvec
     Vector (Vec3) object (n = 1):
              x          y          z
-    -0.1752490  0.4876331  0.8552787
+    -0.1752467  0.4876291  0.8552815
 
     $misfit
     [1] 0.02793105
@@ -95,7 +95,7 @@ correct_pair(p)
 
     Pair object (n = 1):
     dip_direction           dip       azimuth        plunge
-        120.08572      59.20357     109.76778      58.79054 
+        120.08575      59.20326     109.76769      58.79085 
 
 > **Note**
 >
@@ -289,7 +289,7 @@ inv_res$misfit$alpha_mean
 inv_res$tau_mean
 ```
 
-    [1] 0.9289024
+    [1] 0.9181072
 
 To check the accuracy of the solution, you can evaluate
 
@@ -344,7 +344,9 @@ inv_res$stress_shape$phi
 inv_res$phi_CI
 ```
 
-    [1] 0.05232139 0.13244959
+    [1] 0.007497863 0.173223789
+    attr(,"conf.level")
+    [1] 0.95
 
 The angle α is the angle between the tangential traction predicted by
 the best stress tensor and the slip vector. This deviation can be

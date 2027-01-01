@@ -1,6 +1,7 @@
 # Angle between vectors
 
-Angle between vectors
+The angle between two vectors is \\\theta = \arccos{\frac{x \cdot
+y}{\|\|x\|\| \\ \|\|y\|\|}}\\.
 
 ## Usage
 
@@ -16,7 +17,8 @@ angle(x, y, axial = NULL, ...)
 - x, y:
 
   objects of class `"Vec3"`, `"Line"`, `"Ray"`, or `"Plane"`, where the
-  rows are the observations and the columns are the coordinates.
+  rows are the observations and the columns are the coordinates. If one
+  of them has a single row, it is combined with every row of the other.
 
 - axial:
 
@@ -42,7 +44,7 @@ measured to its pole.
 angle(Ray(0, 0), Ray(180, 0))
 #> [1] 180
 angle(Line(0, 0), Line(180, 0))
-#> [1] 0
+#> [1] 9.923125e-15
 
 # force vectorial treatment of lines:
 angle(Line(0, 0), Line(180, 0), axial = FALSE)

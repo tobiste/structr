@@ -99,7 +99,7 @@ c(
   "Confidence angle" = lines_confangle
 )
 #>         Variance         63% cone Confidence angle 
-#>        0.1568745       32.5283448        6.6748765
+#>       0.04811222      17.84522983       4.13181394
 ```
 
 Summary stats can also be retrieved through
@@ -107,8 +107,8 @@ Summary stats can also be retrieved through
 ``` r
 
 summary(lines)
-#>         azimuth          plunge        variance        68% cone confidence cone 
-#>      68.5127690      20.4958671       0.2168518      38.4502642       4.7492331
+#>         azimuth          plunge        variance        63% cone confidence cone 
+#>     69.50703256     14.86385139      0.05951076     19.86611882      3.81143516
 ```
 
 Plotting a summary of the stats on an equal-area projection:

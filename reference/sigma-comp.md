@@ -1,9 +1,8 @@
 # Resolved Shear and Normal Stress
 
-[`sigma2stress()`](https://tobiste.github.io/structr/reference/sigma2stress.md)
-calculate normal and shear stress components, while `sigma2tendency()`
-computes the tendency for slip and dilatency for a given set of faults
-and a given stress tensor.
+`sigma2shearnorm()` calculates normal and shear stress components, while
+`sigma2tendency()` computes the tendency for slip and dilatency for a
+given set of faults and a given stress tensor.
 
 ## Usage
 

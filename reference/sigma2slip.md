@@ -19,7 +19,8 @@ sigma2slip(sigma, normals, tol = NULL)
 
 - normals:
 
-  object of class `"Plane"` of `"Vec3"`
+  object of class `"Plane"` or `"Vec3"` (poles, pointing into the
+  footwall)
 
 - tol:
 
@@ -32,7 +33,8 @@ list.
 
 - `slip_dirs`:
 
-  `Vec3` or `Ray` object of predicted slip direction vectors
+  Predicted slip directions of the hanging wall. `Ray` object for
+  planes, `Vec3` object for vectors
 
 - `tau_mag`:
 
@@ -41,8 +43,8 @@ list.
 
 - `degenerate`:
 
-  logical. `TRUE` where \\\|\tau\|\\ \< `tol` (plane contains a
-  principal stress axis — slip direction undefined)
+  logical. `TRUE` where \\\|\tau\|\\ \< `tol` (plane is perpendicular to
+  a principal stress axis: slip direction undefined)
 
 ## See also
 

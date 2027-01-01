@@ -7,16 +7,7 @@ Vector Rotation
 ``` r
 rotate(x, rotaxis, rotangle)
 
-# S3 method for class 'Vec3'
-rotate(x, rotaxis, rotangle)
-
-# S3 method for class 'Ray'
-rotate(x, rotaxis, rotangle)
-
-# S3 method for class 'Line'
-rotate(x, rotaxis, rotangle)
-
-# S3 method for class 'Plane'
+# S3 method for class 'spherical'
 rotate(x, rotaxis, rotangle)
 
 # S3 method for class 'Pair'
@@ -34,13 +25,17 @@ rotate(x, rotaxis, rotangle)
 - rotaxis:
 
   Axis of rotation given as object of class `"Vec3"`, `"Line"`, `"Ray"`,
-  or `"Plane"`.
+  or `"Plane"` (rotation about the pole). Can have any length. Either
+  one axis or one for each row of `x`.
 
 - rotangle:
 
-  Angle of rotation in radians for `"Vec3"` objects and in degrees for
-  `"Line"`, `"Ray"` and `"Plane"` objects. Right-hand-rule convention:
-  rotation is counterclockwise for positive angles.
+  numeric. Angle of rotation in radians if `rotaxis` is a `"Vec3"`
+  object, and in degrees if `rotaxis` is a `"Line"`, `"Ray"` or
+  `"Plane"` object (regardless of the class of `x`). Either one angle or
+  one for each row of `x`. If `x` has a single row, it is rotated by
+  every angle. Right-hand-rule convention: rotation is counterclockwise
+  for positive angles.
 
 ## Value
 
@@ -59,7 +54,15 @@ vec2 <- Vec3(0, 0, 1)
 rotate(vec1, vec2, pi / 2)
 #> Vector (Vec3) object (n = 1):
 #>            x            y            z 
-#> 6.123234e-17 1.000000e+00 0.000000e+00 
+#> 2.220446e-16 1.000000e+00 0.000000e+00 
+
+# rotate a line by several angles
+rotate(Line(120, 50), Line(10, 30), c(0, 45, 90))
+#> Line object (n = 3):
+#>       azimuth   plunge
+#> [1,] 120.0000 50.00000
+#> [2,] 210.5039 70.01332
+#> [3,] 270.0842 38.27335
 
 # rotate Fault data (sense of motion changes!)
 rotate(simongomez[1:5, ], Ray(90, 10), 80)

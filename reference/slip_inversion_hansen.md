@@ -5,8 +5,12 @@ using 9D parameter space using the method by Hansen (2013). It can be
 applied regardless whether the dynamic or the kinematic hypothesis is
 adopted; it can handle datasets representing two to seven degrees of
 freedom; and it is not dependent on the correct assessment of slip
-sense. If no vorticity is involved, the inversion can be done by using a
-6-dimensional parameter space only (`type = '6d'`).
+sense. The recorded senses only decide, by majority, between the result
+and its opposite (\\\sigma_1\\ and \\\sigma_3\\ swapped). For `"Pair"`
+objects, the slips are taken as hanging wall down (normal faulting). Use
+`flip = TRUE` if they are reverse faults. If no vorticity is involved,
+the inversion can be done by using a 6-dimensional parameter space only
+(`type = '6d'`).
 
 ## Usage
 
@@ -33,21 +37,20 @@ slip_inversion_hansen(x, flip = FALSE, type = c("9d", "6d"))
 ## Value
 
 list. See
-[`slip_inversion_michael()`](https://tobiste.github.io/structr/reference/slip_inversion_michael.md)
-for output description. If `type == '9d`, additional outputs are the
-second moment tensor `M`, the inverted slip tensor `Ti`, and its
+[`slip_inversion()`](https://tobiste.github.io/structr/reference/slip_inversion.md)
+for output description. If `type = '9d'`, the misfits refer to the slip
+predicted by the full (asymmetric) tensor `Ti`, and additional outputs
+are the second moment tensor `M`, the inverted slip tensor `Ti`, and its
 antisymmetrial part `Ta`, the vorticity axis (`"vorticity_axis"`, a
 `Vec3` object) and the magnitude of vorticity (`"vorticity_mag"`, a
 numeric).
-
-list
 
 ## Details
 
 ### Pole to the M-plane
 
 \$\$\mathbf{b} = \mathbf{n} \times \mathbf{v}\$\$ where \\\mathbf{n}\\
-is the upward unit normal to the fault plane and \\\mathbf{v}\\ is the
+is the downward unit normal to the fault plane and \\\mathbf{v}\\ is the
 unit slip vector.
 
 ### 9D f-poles
@@ -97,10 +100,8 @@ eigenvectors as columns.
 
 ### Normalise the antisymmetric part
 
-\$\$\hat{T}\_A = \hat{\dot{T}}\_A \odot
-\frac{\mathbf{T}\_S}{\hat{\dot{T}}\_S} \$\$
-
-where \\\odot\\ denotes element-wise multiplication and division.
+The antisymmetric part is scaled like the symmetric part: \$\$\hat{T}\_A
+= \frac{\hat{\dot{T}}\_A}{\lambda_1 - \lambda_3} \$\$
 
 ### Vorticity axis and magnitude
 
@@ -112,7 +113,7 @@ The unit vorticity axis in geographic coordinates: \$\$\mathbf{u}\_{xyz}
 = \frac{\overrightarrow{\omega}}{\| \overrightarrow{\omega} \|}\$\$
 
 The vorticity magnitude: \$\$\|\omega\| = 2 \| \overrightarrow{\omega}
-\|\$\$
+\|\$\$ It is returned with a negative sign.
 
 ## References
 
@@ -143,10 +144,10 @@ Other hansen:
 ``` r
 # Osmundsen et al. 2010 dataset
 ## 9D solution
-res <- slip_inversion_hansen(osmundsen2010, flip = TRUE)
+res <- slip_inversion_hansen(osmundsen2010)
 
 phi_val <- round(res$stress_shape$phi, 2)
-rup_val <- round(res$misfit$rup, 2)
+rup_val <- round(res$misfit$rup_mean, 2)
 w_val <- round(res$vorticity_mag, 2)
 
 stereoplot(title = "9D: Lofoten / Northern Norway\n(Osmundsen et al. 2010)", guides = FALSE)
@@ -163,10 +164,10 @@ title(sub = bquote(Phi == .(phi_val) ~ "|" ~ bar("RUP") == .(rup_val) * "%" ~
 
 
 ## 6D inversion
-res6 <- slip_inversion_hansen(osmundsen2010, flip = TRUE, type = "6d")
+res6 <- slip_inversion_hansen(osmundsen2010, type = "6d")
 
 phi6_val <- round(res6$stress_shape$phi, 2)
-rup6_val <- round(res6$misfit$rup, 2)
+rup6_val <- round(res6$misfit$rup_mean, 2)
 
 stereoplot(title = "6D: Lofoten / Northern Norway\n(Osmundsen et al. 2010)", guides = FALSE)
 stereo_shmax(res6$SHmax)
@@ -205,6 +206,7 @@ invisible(lapply(seq_len(nx), function(i) {
   legend("topleft", col = 2:4, legend = rownames(res$principal_axes), pch = 16)
   title(sub = bquote(Phi == .(phi_val) ~ "|" ~ bar("RUP") == .(rup_val) * "%"))
 }))
+#> Warning: 18 of 50 faults slipped against the predicted shear traction. The result may be meaningless.
 
 dev.off()
 #> null device 

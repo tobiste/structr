@@ -96,7 +96,8 @@ increases with the degree of difference between the datasets.</p>
 
 <dl><dt id="arg-x-y">x, y<a class="anchor" aria-label="anchor" href="#arg-x-y"></a></dt>
 <dd><p>objects of class <code>"Vec3"</code>, <code>"Line"</code>, <code>"Ray"</code>, or <code>"Plane"</code>, where the
-rows are the observations and the columns are the coordinates.</p></dd>
+rows are the observations and the columns are the coordinates. If one of them has
+a single row, it is combined with every row of the other.</p></dd>
 
 
 <dt id="arg-n-perm">n_perm<a class="anchor" aria-label="anchor" href="#arg-n-perm"></a></dt>
@@ -151,12 +152,12 @@ Ann. Statist. 7(5) 929-943, September, 1979. <a href="https://doi.org/10.1214/ao
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 	Wellner permutation test</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> statistic = 4.4945, p-value = 0.7952</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> critical value (95% confidence level) = 6.0501</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> statistic = 6.3332, p-value = 0.2118</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> critical value (95% confidence level) = 7.5352</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> null hypothesis rejected at the 95% confidence level: no</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> further statistics:</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>       n_perm   df_uniform    p_uniform </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1000.0000000    5.0000000    0.4806213 </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1000.0000000    5.0000000    0.2751335 </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> source: Wellner (1979), Ann. Statist. 7, 929-943 </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 </code></pre></div>

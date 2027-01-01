@@ -262,6 +262,10 @@
 - [`fault_instability_criterion()`](https://tobiste.github.io/structr/reference/fault_instability_criterion.md)
   : Fault Instability Criterion
 
+- [`dfb()`](https://tobiste.github.io/structr/reference/fisher-bingham.md)
+  [`rfb()`](https://tobiste.github.io/structr/reference/fisher-bingham.md)
+  : Spherical Fisher-Bingham Distribution
+
 - [`fisher_inference()`](https://tobiste.github.io/structr/reference/fisher-inference.md)
   : Confidence Region for the Fisher Distribution Mean.
 
@@ -346,6 +350,12 @@
 - [`inertia_tensor()`](https://tobiste.github.io/structr/reference/inertia.md)
   : Inertia Tensor
 
+- [`dkent()`](https://tobiste.github.io/structr/reference/kent.md)
+  [`pkent()`](https://tobiste.github.io/structr/reference/kent.md)
+  [`qkent()`](https://tobiste.github.io/structr/reference/kent.md)
+  [`rkent()`](https://tobiste.github.io/structr/reference/kent.md) :
+  Kent Distribution
+
 - [`lines(`*`<spherical>`*`)`](https://tobiste.github.io/structr/reference/lines.md)
   [`lines(`*`<Line>`*`)`](https://tobiste.github.io/structr/reference/lines.md)
   : Add Lines to a Plot
@@ -413,7 +423,10 @@
   : Rayleigh test of uniformity against a unimodal alternative in
   \\S^3\\
 
-- [`rbingham()`](https://tobiste.github.io/structr/reference/rbing.md)
+- [`dbingham()`](https://tobiste.github.io/structr/reference/rbing.md)
+  [`pbingham()`](https://tobiste.github.io/structr/reference/rbing.md)
+  [`qbingham()`](https://tobiste.github.io/structr/reference/rbing.md)
+  [`rbingham()`](https://tobiste.github.io/structr/reference/rbing.md)
   [`rbingham_eig()`](https://tobiste.github.io/structr/reference/rbing.md)
   : Bingham Distribution
 
@@ -425,15 +438,9 @@
   [`regression_greatcircle_gray()`](https://tobiste.github.io/structr/reference/regression-gray.md)
   : Least-Squares Small and Great Circle Fit for Spherical Data
 
-- [`rfb()`](https://tobiste.github.io/structr/reference/rfb.md) :
-  Spherical Fisher-Bingham Distribution
-
 - [`rhr2dd()`](https://tobiste.github.io/structr/reference/rhr.md)
   [`dd2rhr()`](https://tobiste.github.io/structr/reference/rhr.md) :
   Converts strike into dip direction using right-hand rule
-
-- [`rkent()`](https://tobiste.github.io/structr/reference/rkent.md) :
-  Kent Distribution
 
 - [`rotate()`](https://tobiste.github.io/structr/reference/rotate.md) :
   Vector Rotation
@@ -443,12 +450,6 @@
 
 - [`rrot()`](https://tobiste.github.io/structr/reference/rrot.md) :
   Random Rotation Matrices
-
-- [`runif.spherical()`](https://tobiste.github.io/structr/reference/runif.spherical.md)
-  : Uniformly Distributed Vectors on the Sphere
-
-- [`rwatson()`](https://tobiste.github.io/structr/reference/rwatson.md)
-  : Watson Distribution
 
 - [`sample_spherical()`](https://tobiste.github.io/structr/reference/sample_spherical.md)
   : Random Samples and Permutations of Spherical Objects
@@ -520,7 +521,7 @@
   : Direct inversion For Fault slip in \\S^5\\
 
 - [`slip_inversion_yamaji_sato_boot()`](https://tobiste.github.io/structr/reference/slip_inversion_yamaji_sato_boot.md)
-  : Uncertainties of direction stress inversion after Yamaji and Sato
+  : Uncertainties of direct stress inversion after Yamaji and Sato
   (2006)
 
 - [`sort_by(`*`<strabo>`*`)`](https://tobiste.github.io/structr/reference/sort_by.strabo.md)
@@ -681,6 +682,12 @@
 - [`text(`*`<spherical>`*`)`](https://tobiste.github.io/structr/reference/text.spherical.md)
   : Add Text to a Plot
 
+- [`dunif.spherical()`](https://tobiste.github.io/structr/reference/uniform-spherical.md)
+  [`punif.spherical()`](https://tobiste.github.io/structr/reference/uniform-spherical.md)
+  [`qunif.spherical()`](https://tobiste.github.io/structr/reference/uniform-spherical.md)
+  [`runif.spherical()`](https://tobiste.github.io/structr/reference/uniform-spherical.md)
+  : Uniform Distribution on the Sphere
+
 - [`variance_plot()`](https://tobiste.github.io/structr/reference/variance_plot.md)
   : Variance Plot
 
@@ -695,6 +702,15 @@
   [`vec3_to_plane()`](https://tobiste.github.io/structr/reference/vec3_to_spherical.md)
   : Convert Cartesian vectors to spherical coordinates
 
+- [`vector_length()`](https://tobiste.github.io/structr/reference/vecmath.md)
+  [`vector_norm()`](https://tobiste.github.io/structr/reference/vecmath.md)
+  [`crossprod(`*`<spherical>`*`)`](https://tobiste.github.io/structr/reference/vecmath.md)
+  [`dotprod()`](https://tobiste.github.io/structr/reference/vecmath.md)
+  [`project()`](https://tobiste.github.io/structr/reference/vecmath.md)
+  [`reject()`](https://tobiste.github.io/structr/reference/vecmath.md)
+  [`transform_linear()`](https://tobiste.github.io/structr/reference/vecmath.md)
+  : Vector Algebra
+
 - [`angle()`](https://tobiste.github.io/structr/reference/vector-angle.md)
   : Angle between vectors
 
@@ -708,8 +724,10 @@
 - [`vollmer()`](https://tobiste.github.io/structr/reference/vollmer.md)
   : Fabric Intensity and Shape of Orientation Tensor
 
-- [`rvmf()`](https://tobiste.github.io/structr/reference/vonmises-fisher.md)
-  [`dvmf()`](https://tobiste.github.io/structr/reference/vonmises-fisher.md)
+- [`dvmf()`](https://tobiste.github.io/structr/reference/vonmises-fisher.md)
+  [`pvmf()`](https://tobiste.github.io/structr/reference/vonmises-fisher.md)
+  [`qvmf()`](https://tobiste.github.io/structr/reference/vonmises-fisher.md)
+  [`rvmf()`](https://tobiste.github.io/structr/reference/vonmises-fisher.md)
   : von Mises-Fisher Distribution
 
 - [`flow_apophyses()`](https://tobiste.github.io/structr/reference/vorticity.md)
@@ -728,6 +746,12 @@
 
 - [`watson_MLE()`](https://tobiste.github.io/structr/reference/watson-mle.md)
   : Maximum Likelihood Estimation of the Watson Distribution Parameters.
+
+- [`dwatson()`](https://tobiste.github.io/structr/reference/watson.md)
+  [`pwatson()`](https://tobiste.github.io/structr/reference/watson.md)
+  [`qwatson()`](https://tobiste.github.io/structr/reference/watson.md)
+  [`rwatson()`](https://tobiste.github.io/structr/reference/watson.md) :
+  Watson Distribution
 
 - [`watson_symmetry_test()`](https://tobiste.github.io/structr/reference/watson_symmetry_test.md)
   : Tests of rotational symmetry of a Bingham distribution

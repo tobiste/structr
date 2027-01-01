@@ -33,6 +33,15 @@ rotate_to(x, b)
 
 objects of same class as `x`
 
+## Details
+
+The rotation is the shortest one from `a` to `b`. If either is a
+`"Line"` or `"Plane"`, they are axes and the rotation is never more than
+90 degrees, as in
+[`angle()`](https://tobiste.github.io/structr/reference/vector-angle.md).
+For opposite vectors, the rotation axis is not unique, and an arbitrary
+one is used.
+
 ## See also
 
 [`rotate()`](https://tobiste.github.io/structr/reference/rotate.md)

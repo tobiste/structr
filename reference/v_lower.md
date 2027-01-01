@@ -1,7 +1,7 @@
 # Antipodal Map Sending Upper-Hemisphere Rays to the Lower Hemisphere.
 
-Negates any vector with positive `z`-component. Used in lower-hemisphere
-plots.
+Negates any vector that points upward, i.e. with negative `z`-component
+(`z` is positive down). Used in lower-hemisphere plots.
 
 ## Usage
 
@@ -26,7 +26,7 @@ object of class `'Vec3'`
 v <- rbind(Vec3(1, 0, -1), Vec3(1, 0, 1))
 v_lower(v)
 #> Vector (Vec3) object (n = 2):
-#>       x y  z
-#> [1,]  1 0 -1
-#> [2,] -1 0 -1
+#>       x y z
+#> [1,] -1 0 1
+#> [2,]  1 0 1
 ```
