@@ -12,7 +12,8 @@ angle(x, y, axial, ...)
 }
 \arguments{
 \item{x, y}{objects of class \code{"Vec3"}, \code{"Line"}, \code{"Ray"}, or \code{"Plane"}, where the
-rows are the observations and the columns are the coordinates.}
+rows are the observations and the columns are the coordinates. If one of them has
+a single row, it is combined with every row of the other.}
 
 \item{axial}{logical. Whether the angle is measured between axial
 (\code{Line}, \code{Plane}) or vectorial (\code{Ray}, \code{Vec3}) data. Axial angles are
@@ -28,7 +29,7 @@ or \code{Plane}, otherwise in radians. For a \code{Plane}, the angle is measured
 to its pole.
 }
 \description{
-Angle between vectors
+The angle between two vectors is \eqn{\theta = \arccos{\frac{x \cdot y}{||x|| \, ||y||}}}.
 }
 \examples{
 angle(Ray(0, 0), Ray(180, 0))

@@ -9,7 +9,9 @@ slip_inversion_yamaji_sato(x, weights = NULL, flip = FALSE)
 \arguments{
 \item{x}{object of class \code{"Pair"} or \code{"Fault"} with at least 4 rows.}
 
-\item{weights}{numeric. Weightings for the faults. Must have the same length as \code{x}}
+\item{weights}{numeric. Weights of the squared misfits of the faults. Must have the
+same length as \code{x}. Faults with weight 0 are ignored; missing weights are replaced
+by the mean weight.}
 
 \item{flip}{logical. Flip if you want to have the negative stress tensor, i.e. sigma 1 and 3 will be flipped.}
 }
@@ -17,8 +19,6 @@ slip_inversion_yamaji_sato(x, weights = NULL, flip = FALSE)
 Same output as \code{\link[=slip_inversion]{slip_inversion()}} plus
 \describe{
 \item{\code{y}}{6D unit y-vector on \eqn{S^5} representing the tensor}
-\item{\code{alpha}}{per-fault angular misfit (unsigned, 0-90°)}
-\item{\code{mean_alpha}}{mean angular misfit across all faults}
 }
 }
 \description{
@@ -57,8 +57,8 @@ The sense condition (Eq. 5 / Eq. 10) selects between the two antipodal
 solutions via a majority vote on \eqn{\tau_i \cdot \text{slip}_i > 0} (positive work).
 \subsection{Distance metrics}{
 
-\emph{Angular stress distance} (or \emph{Lode angle}) \eqn{\Theta} (Eq. 19): great-circle distance on \eqn{S^5},
-\eqn{\Theta = \arccos{|y_1 \dot y_2|})}, range \eqn{[0, 90]} deg for reduced tensors.
+\emph{Angular stress distance} \eqn{\Theta} (Eq. 19): great-circle distance on \eqn{S^5},
+\eqn{\Theta = \arccos(y_1 \cdot y_2)}, range \eqn{[0, 180]} deg.
 
 \emph{Orife-Lisle distance} \eqn{D} (Eq. 26): Euclidean chord on \eqn{S^5},
 \eqn{D = 2 \sin(\Theta/2)}, range \eqn{[0, 2]}.

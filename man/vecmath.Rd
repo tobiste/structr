@@ -4,15 +4,13 @@
 \alias{vecmath}
 \alias{vector_length}
 \alias{vector_norm}
-\alias{crossprod.Vec3}
-\alias{crossprod.Line}
-\alias{crossprod.Ray}
+\alias{crossprod.spherical}
 \alias{crossprod.Plane}
 \alias{dotprod}
 \alias{project}
 \alias{project.spherical}
 \alias{reject}
-\alias{reject.default}
+\alias{reject.spherical}
 \alias{transform_linear}
 \title{Vector Algebra}
 \usage{
@@ -20,13 +18,7 @@ vector_length(x)
 
 vector_norm(x)
 
-\method{crossprod}{Vec3}(x, y = NULL, ...)
-
-\method{crossprod}{Line}(x, y = NULL, ...)
-
-\method{crossprod}{Ray}(x, y = NULL, ...)
-
-\method{crossprod}{Plane}(x, y = NULL, ...)
+\method{crossprod}{spherical}(x, y = NULL, ...)
 
 dotprod(x, y)
 
@@ -36,24 +28,27 @@ project(x, y)
 
 reject(x, y)
 
-\method{reject}{default}(x, y)
+\method{reject}{spherical}(x, y)
 
 transform_linear(x, A, norm = FALSE)
 }
 \arguments{
 \item{x, y}{objects of class \code{"Vec3"}, \code{"Line"}, \code{"Ray"}, or \code{"Plane"}, where the
-rows are the observations and the columns are the coordinates.}
+rows are the observations and the columns are the coordinates. If one of them has
+a single row, it is combined with every row of the other.}
 
 \item{...}{arguments passed to function call}
 
 \item{A}{numeric 3x3 matrix. Transformation matrix.}
 
-\item{norm}{logical. If \code{TRUE}, the transformed vectors are normalized to unit length.}
+\item{norm}{logical. If \code{TRUE}, the transformed vectors are normalized to unit length.
+Only relevant for \code{"Vec3"} objects.}
 }
 \value{
-objects of same class as \code{x}, i.e. one of \code{"Vec3"}, \code{"Line"}, \code{"Ray"} or
-\code{"Plane"}. \code{vector_length()} and \code{\%*\%} return a real number. \code{angle()}
-returns a numeric angle (in degrees, unless \code{x} is class \code{"Vec3"}).
+\code{crossprod()}, \code{project()}, \code{reject()}, and \code{transform_linear()} return an
+object of same class as \code{x}, i.e. one of \code{"Vec3"}, \code{"Line"}, \code{"Ray"} or
+\code{"Plane"}. \code{vector_norm()} returns a \code{"Vec3"} object. \code{vector_length()} and
+\code{dotprod()} return a real number.
 }
 \description{
 Vector Algebra
@@ -62,22 +57,27 @@ Vector Algebra
 \describe{
 \item{\code{vector_length()}}{the length of a vector: \eqn{||x|| = \sqrt{x_1^2 + x_2^2 + x_3^2}}}
 \item{\code{vector_norm()}}{the normalized vector: \eqn{\hat{x} = \frac{x}{||x||}}}
-\item{\code{crossprod()}}{the cross-product of two vectors, i.e. the vector perpendicular to the 2 vectors. If \code{y = NULL} is taken to be the sam,e vector as \code{x}: \deqn{x \times y = (x_2 y_3 - x_3 y_2, x_3 y_1 - x_1 y_3, x_1 y_2 - x_2 y_1)}}.
+\item{\code{crossprod()}}{the cross-product of two vectors, i.e. the vector perpendicular to the 2 vectors: \deqn{x \times y = (x_2 y_3 - x_3 y_2, x_3 y_1 - x_1 y_3, x_1 y_2 - x_2 y_1)} If \code{y = NULL}, it is taken to be the same vector as \code{x}, which gives the zero vector.}
 \item{\code{dotprod()}}{the dot product of two vectors: \eqn{x \cdot y = x_1 y_1 + x_2 y_2 + x_3 y_3}}
-\item{\code{angle()}}{angle between two vectors:  \eqn{\theta = \arccos{\frac{x \cdot y}{||x|| \, ||y||}}}}
-\item{\code{project()}}{projection of one vector onto the other (changes the vector length of second vector, unless their are unit vectors):
-\deqn{proj_y(x) = \frac{x \cdot y}{||y||^2} y}}
-\item{\code{transform_linear()}}{Linear transformation of a vector by a 3x3 matrix: \eqn{x' = A x}}
+\item{\code{project()}}{projection of \code{x} onto \code{y}: \deqn{proj_y(x) = \frac{x \cdot y}{||y||^2} y}}
+\item{\code{reject()}}{rejection of \code{x} from \code{y}, i.e. the part of \code{x} that is perpendicular to \code{y}: \deqn{x - proj_y(x)}}
+\item{\code{transform_linear()}}{Linear transformation of a vector by a 3x3 matrix: \eqn{x' = A x}. The pole \eqn{n} of a \code{"Plane"}
+does not deform like a line. It is transformed by \eqn{n' = (A^{-1})^T n}, so that lines within the plane stay within the
+plane. For rotations, both are the same.}
 }
 }
 \examples{
 vec1 <- Vec3(1, 0, 0)
-vec2 <- Vec3(0, 0, 1)
+vec2 <- Vec3(1, 0, 1)
 
-vector_length(vec1) # length of a vector
+vector_length(vec2) # length of a vector
+vector_norm(vec2) # normalized vector
 crossprod(vec1, vec2) # cross product
 dotprod(vec1, vec2) # dot product
 project(vec1, vec2) # projection of a vector
+reject(vec1, vec2) # rejection of a vector
 transform_linear(vec1, matrix(runif(9), 3, 3)) # linear transformation
 }
-\keyword{internal}
+\seealso{
+\code{\link[=angle]{angle()}} for the angle between vectors, \code{\link[=rotate]{rotate()}}
+}

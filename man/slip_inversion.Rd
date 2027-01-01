@@ -17,7 +17,7 @@ For Michael's, Angelier's, and Yamaji-Sato's methods, at least 4 rows
 of fault measurements are required, while Hansen's method requires at least 7.}
 
 \item{method}{character. The inversion algorithm, one of \code{"michael"} (the default)
-for a bootstrapped linear inversion after Micheal (1984), \code{"angelier"}
+for a bootstrapped linear inversion after Michael (1984), \code{"angelier"}
 for an iterative direct inversion after Angelier (1990) and Mostafa (2005),
 \code{"yamaji"} for direct inversion using the 5d parameter space after Yamaji and Sato (2006),
 \code{"hansen"} for direct inversion using the 9d parameter space after Hansen (2013), and
@@ -29,22 +29,25 @@ for an iterative direct inversion after Angelier (1990) and Mostafa (2005),
 \value{
 a named list with the following components:
 \describe{
-\item{\code{sigma}}{\code{"ellipsoid"} object. Best-fit devitoric stress tensor in input coordinate frame}
-\item{\code{principal_axes}}{\code{"Line"} objects. Orientation of the principal stress axes as unit vectors (max to min)}
-\item{\code{tensor_params}}{the four tensor parameters (Eq. 4.87)}
-\item{\code{principal_vals}}{eigenvalues of the stress tensor (\eqn{\sigma_1 >= \sigma_2 >= \sigma_3})}
-\item{\code{stress_shape}}{list Stress shape ratio. See \code{\link[=stress_shape]{stress_shape()}}.}
+\item{\code{sigma}}{\code{"ellipsoid"} object. Best-fit deviatoric stress tensor (x = north, y = east, z = down; compression is positive)}
+\item{\code{principal_axes}}{\code{"Line"} objects. Orientation of the principal stress axes (max to min)}
+\item{\code{principal_vals}}{eigenvalues of the stress tensor (\eqn{\sigma_1 \ge \sigma_2 \ge \sigma_3})}
+\item{\code{stress_shape}}{list. Stress shape ratio. See \code{\link[=stress_shape]{stress_shape()}}.}
+\item{\code{tau_mean}}{numeric. Average resolved shear stress on the planes, in the units of \code{sigma}. Michael's method assumes that it is 1 on each plane.}
 \item{\code{misfit}}{list. Misfit parameters. See \code{\link[=slip_inversion_misfit]{slip_inversion_misfit()}}.}
 \item{\code{SHmax}}{numeric. Direction of maximum horizontal stress (in degrees)}
-\item{\code{tau_mean}}{numeric. Average resolved shear stress on each plane. Should be close to 1.}
-\item{\code{stress_components}}{matrix. The resolved shear and normal stresses, the slip and dilation tendency on each plane. See \code{\link[=sigma2shearnorm]{sigma2shearnorm()}} and \code{\link[=sigma2tendency]{sigma2tendency()}}.}
-\item{\code{n_iter}}{number of Mostafa iterations performed}
-\item{\code{method}}{character. The inversion method used, equal to \code{method} argument.}
+\item{\code{method}}{character. The inversion method used.}
 }
+The methods scale \code{sigma} differently. Only the orientation of the principal axes and the
+stress shape can be compared.
 }
 \description{
-Convenience function for direction inversion of fault-slip data to
+Convenience function for direct inversion of fault-slip data to
 derive the reduced stress tensor.
+}
+\details{
+All methods warn if more than a quarter of the faults slipped against the
+shear traction predicted by the result.
 }
 \examples{
 set.seed(20250411)
@@ -57,7 +60,7 @@ invisible(lapply(seq_len(nx), function(i) {
   x <- angelier1990[[i]]
 
   # Inversion after Michael (1984)
-  res_michael <- slip_inversion(x, method = "michael", n_iter = 100, n = 100, res = 100)
+  res_michael <- slip_inversion(x, method = "michael", n_iter = 100, res = 100)
 
   # Inversion after Angelier (1990)
   res_angelier <- slip_inversion(x, method = "angelier")

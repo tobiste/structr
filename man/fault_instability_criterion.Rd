@@ -4,12 +4,13 @@
 \alias{fault_instability_criterion}
 \title{Fault Instability Criterion}
 \usage{
-fault_instability_criterion(fault, R, friction = 0.6)
+fault_instability_criterion(fault, sigma, friction = 0.6)
 }
 \arguments{
 \item{fault}{\code{"Fault"} object where the rows are the observations, and the columns the coordinates.}
 
-\item{R}{numeric. Stress ratio after Gephart and Forsyth (1984): \eqn{(\sigma_1 - \sigma_2)/(\sigma_1 - \sigma_3)}}
+\item{sigma}{symmetric 3x3 matrix. The (reduced) stress tensor. Its principal
+axes and stress shape ratio are used.}
 
 \item{friction}{numeric. Coefficient of friction (0.6 by default)}
 }
@@ -32,9 +33,8 @@ are the shear traction and effective normal traction along the analysed fault pl
 \examples{
 f <- angelier1990$TYM
 s <- reduced_stress(f)
-r <- stress_shape(s)
 
-fault_instability_criterion(f, r$R)
+fault_instability_criterion(f, s)
 }
 \references{
 Vavrycuk, V., Bouchaala, F. & Fischer, T., 2013. High-resolution

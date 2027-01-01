@@ -10,16 +10,16 @@ sigma2slip(sigma, normals, tol = NULL)
 \item{sigma}{matrix of object of class \code{"ellipsoid"}. 3x3 reduced stress tensor
 (as returned by \code{sigma} from \code{\link[=slip_inversion]{slip_inversion()}})}
 
-\item{normals}{object of class \code{"Plane"} of \code{"Vec3"}}
+\item{normals}{object of class \code{"Plane"} or \code{"Vec3"} (poles, pointing into the footwall)}
 
 \item{tol}{numeric. Convergence tolerance on max absolute change in TR elements between iterations. Defaults to \code{getOption("structr.tol")}.}
 }
 \value{
 list. \describe{
-\item{\code{slip_dirs}}{\code{Vec3} or \code{Ray} object of predicted slip direction vectors}
+\item{\code{slip_dirs}}{Predicted slip directions of the hanging wall. \code{Ray} object for planes, \code{Vec3} object for vectors}
 \item{\code{tau_mag}}{length-N vector of shear traction magnitudes \eqn{|\tau|} (unnormalised)}
-\item{\code{degenerate}}{logical. \code{TRUE} where \eqn{|\tau|} < \code{tol} (plane contains a
-principal stress axis — slip direction undefined)}
+\item{\code{degenerate}}{logical. \code{TRUE} where \eqn{|\tau|} < \code{tol} (plane is perpendicular to a
+principal stress axis: slip direction undefined)}
 }
 }
 \description{

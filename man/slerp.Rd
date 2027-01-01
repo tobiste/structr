@@ -3,35 +3,33 @@
 \name{slerp}
 \alias{slerp}
 \alias{slerp.default}
-\alias{slerp.Plane}
-\alias{slerp.Vec3}
-\alias{slerp.Line}
-\alias{slerp.Ray}
+\alias{slerp.spherical}
 \alias{slerp.Pair}
 \title{Spherical Linear Interpolation (Slerp)}
 \usage{
-slerp(x0, x1, t)
+slerp(x0, x1, t, ...)
 
-\method{slerp}{default}(x0, x1, t)
+\method{slerp}{default}(x0, x1, t, ...)
 
-\method{slerp}{Plane}(x0, x1, t)
+\method{slerp}{spherical}(x0, x1, t, axial = NULL, ...)
 
-\method{slerp}{Vec3}(x0, x1, t)
-
-\method{slerp}{Line}(x0, x1, t)
-
-\method{slerp}{Ray}(x0, x1, t)
-
-\method{slerp}{Pair}(x0, x1, t)
+\method{slerp}{Pair}(x0, x1, t, ...)
 }
 \arguments{
 \item{x0, x1}{objects of class \code{"Vec3"}, \code{"Line"}, \code{"Ray"}, or \code{"Plane"} for the first
-and the last points of the to be interpolated arc.}
+and the last points of the to be interpolated arc. Each must be a single vector.}
 
 \item{t}{numeric. Interpolation factor(s) (\verb{t = [0, 1]}).}
+
+\item{...}{not used.}
+
+\item{axial}{logical. If \code{TRUE}, \code{x0} and \code{x1} are axes and the path is the shorter way
+between them (never more than 90 degrees). If \code{FALSE}, the path connects the directed
+vectors (up to 180 degrees). By default (\code{NULL}), the path is axial if either is a \code{"Line"}
+or \code{"Plane"}, as in \code{\link[=angle]{angle()}} and \code{\link[=stereo_segment]{stereo_segment()}}.}
 }
 \value{
-object of class \code{x0}
+object of class \code{x0} with one row for each \code{t}
 }
 \description{
 Returns the spherical linear interpolation of points between two vectors
@@ -47,7 +45,7 @@ the interpolation factor (ranging from 0 to 1), i.e. the fraction along the
 geodesic path between \code{x0} and \code{x1} for which interpolated vector will be calculated.
 }
 \note{
-For non-unit vectors the interpolation is not uniform.
+For opposite vectors, the path is not unique. An arbitrary one is returned with a warning.
 }
 \examples{
 x0 <- Line(120, 7)

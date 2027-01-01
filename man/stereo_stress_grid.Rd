@@ -9,7 +9,7 @@ stereo_stress_grid(sigma, n = 15, radius = NULL, ...)
 \arguments{
 \item{sigma}{symmetric 3x3 matrix. The (reduced) stress tensor.}
 
-\item{n}{integer. The size of the grid of fault planes. \code{20} by default.}
+\item{n}{integer. The size of the grid of fault planes. \code{15} by default.}
 
 \item{radius}{numeric. Radius of circle. Defaults to \code{getOption("structr.radius")}.}
 

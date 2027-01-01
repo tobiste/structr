@@ -10,25 +10,35 @@ fisher_statistics(x, w = NULL, conf.level = 0.95, na.rm = TRUE)
 \item{x}{object of class \code{"Vec3"}, \code{"Line"}, \code{"Ray"}, or \code{"Plane"}, where the
 rows are the observations and the columns are the coordinates.}
 
-\item{w}{numeric. Optional weights for each observation.}
+\item{w}{numeric. Optional weights, one for each observation. Only their ratios
+matter, i.e. \code{w} and \code{10 * w} give the same result.}
 
 \item{conf.level}{numeric. Level of confidence.}
 
-\item{na.rm}{logical. Whether \code{NA} values should be removed before the computation proceeds.}
+\item{na.rm}{logical. Whether observations with \code{NA} values (also in \code{w}) should be removed before the computation proceeds.}
 }
 \value{
 list, with
 \describe{
 \item{\code{"mu"}}{Mean vector}
 \item{\code{"k"}}{estimated concentration parameter \eqn{\kappa} for the von Mises-Fisher
-distribution}
-\item{\code{"csd"}}{estimated angular standard deviation enclosing 63\% of the orientation data. Angle is in degrees if \code{x} is a spherical object, and radians if otherwise.}
-\item{\code{"alpha"}}{Confidence limit for given \code{conf.level}. Angle is in degrees if \code{x} is a spherical object, and radians if otherwise.}
+distribution. \code{Inf} if all vectors are identical.}
+\item{\code{"csd"}}{estimated angular standard deviation enclosing 63\% of the orientation data (\eqn{81^\circ / \sqrt{k}}).}
+\item{\code{"csd_2s"}}{estimated angle enclosing 95\% of the orientation data (\eqn{140^\circ / \sqrt{k}}).}
+\item{\code{"alpha"}}{Confidence limit for given \code{conf.level}. If the data are too dispersed, the cone covers everything:
+90° for lines and planes, and 180° for rays and vectors.}
 }
+All angles are in radians if \code{x} is a \code{"Vec3"} object, and in degrees otherwise.
 }
 \description{
 Estimates concentration parameter, angular standard deviation, and
 confidence limit.
+}
+\details{
+With the resultant length \eqn{R} of \eqn{n} unit vectors:
+\deqn{k = \frac{n - 1}{n - R}, \quad
+\cos \alpha = 1 - \frac{n - R}{R} \left( \left( \frac{1}{1 - \text{conf.level}} \right)^{\frac{1}{n - 1}} - 1 \right)}
+Lines and planes, and weights are treated as explained in \code{\link[=sph_mean]{sph_mean()}}.
 }
 \examples{
 set.seed(20250411)

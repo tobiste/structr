@@ -4,7 +4,7 @@
 \alias{slip_inversion_wissi_boot}
 \title{Bootstrap Uncertainty for a WISSI Result.}
 \usage{
-slip_inversion_wissi_boot(x, n_iter = 500L, seed = NULL, ...)
+slip_inversion_wissi_boot(x, n_iter = 500L, seed = NULL, weights = NULL, ...)
 }
 \arguments{
 \item{x}{object of class \code{"Pair"} or \code{"Fault"} with at least 4 rows.}
@@ -12,6 +12,10 @@ slip_inversion_wissi_boot(x, n_iter = 500L, seed = NULL, ...)
 \item{n_iter}{Number of bootstrap replicates. Default \code{500}.}
 
 \item{seed}{Optional RNG seed.}
+
+\item{weights}{numeric. Weights of the squared misfits of the faults. Must have the
+same length as \code{x}. Faults with weight 0 are ignored; missing weights are replaced
+by the mean weight.}
 
 \item{...}{Additional arguments passed to \code{\link[=slip_inversion_wissi]{slip_inversion_wissi()}}.}
 }
@@ -34,7 +38,7 @@ Theta-bar on \eqn{S^5} approximates the data noise level (Eq. 37: Theta ~ d-bar)
 res <- slip_inversion_wissi_boot(angelier1990$AVB, n_iter = 4)
 
 stereoplot()
-angelier(angelier1990$KAM, col = "grey")
+angelier(angelier1990$AVB, col = "grey")
 lines(res$optimal$principal_axes, res$sd, col = 2:4)
 points(res$optimal$principal_axes, pch = 16:18, cex = 2, col = 2:4)
 text(res$optimal$principal_axes,

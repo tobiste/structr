@@ -304,7 +304,7 @@ Ray <- function(x, plunge, sense = NULL) {
   azi_corr <- integer(length(sense)) # all zeros
   azi_corr[sense != 1L] <- 180L
   
-  cbind(azimuth + azi_corr, sense * plunge) |>
+  cbind((azimuth + azi_corr) %% 360, sense * plunge) |>
     as.Ray()
 }
 

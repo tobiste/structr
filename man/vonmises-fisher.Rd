@@ -2,70 +2,136 @@
 % Please edit documentation in R/sph_distributions.R
 \name{vonmises-fisher}
 \alias{vonmises-fisher}
-\alias{rvmf}
 \alias{dvmf}
+\alias{pvmf}
+\alias{qvmf}
+\alias{rvmf}
 \title{von Mises-Fisher Distribution}
 \source{
-Adapted from \code{\link[rotasym:r_vMF]{rotasym::r_vMF()}} and \code{\link[rotasym:d_vMF]{rotasym::d_vMF()}}, and
-\code{geologyGeometry} by Davis, J.R.
+Adapted from \code{\link[rotasym:r_vMF]{rotasym::r_vMF()}}, and \code{geologyGeometry} by Davis, J.R.
 }
 \usage{
+dvmf(x, mu = Vec3(1, 0, 0), k = 5, axial = NULL, log = FALSE)
+
+pvmf(
+  q,
+  mu = Vec3(1, 0, 0),
+  k = 5,
+  axial = NULL,
+  lower.tail = TRUE,
+  log.p = FALSE
+)
+
+qvmf(
+  p,
+  mu = Vec3(1, 0, 0),
+  k = 5,
+  axial = FALSE,
+  lower.tail = TRUE,
+  log.p = FALSE
+)
+
 rvmf(
   n = 100,
   mu = Vec3(1, 0, 0),
-  k = 1,
+  k = 5,
   method = c("fisher", "geologyGeometry", "rotasym")
 )
-
-dvmf(x, mu, k = 5)
 }
 \arguments{
-\item{n}{integer. number of random samples to be generated}
-
-\item{mu}{Mean vector. object of class \code{"Vec3"}, \code{"Line"}, \code{"Ray"}, or \code{"Plane"}, where the
-rows are the observations and the columns are the coordinates.}
-
-\item{k}{numeric. The concentration parameter (\eqn{\kappa}) of the von
-Mises-Fisher distribution}
-
-\item{method}{character. Algorithm to generate random vectors from a Fisher distribution.
-Either \code{"fisher"} (the default) for the Fisher, Lewis and Wilcox (1981) algorithm, \code{"geologyGeometry"} to pick the \code{rayFisher()} algorithm  from the \emph{geologyGeometry} code compilation, or
-\code{"rotasym"} to pick the \code{\link[rotasym:r_vMF]{rotasym::r_vMF()}} algorithm from the \emph{rotasym} package after Wood (1994).}
-
 \item{x}{object of class \code{"Vec3"}, \code{"Line"}, \code{"Ray"}, or \code{"Plane"}, where the
 rows are the observations and the columns are the coordinates.}
+
+\item{mu}{Mean direction. Object of class \code{"Vec3"}, \code{"Line"}, \code{"Ray"}, or
+\code{"Plane"} with a single row.}
+
+\item{k}{numeric. The concentration parameter (\eqn{\kappa \ge 0}). The
+distribution is uniform for \code{k = 0}.}
+
+\item{axial}{logical. Whether the data are axes, i.e. a vector and its opposite
+are the same observation. By default (\code{NULL}), \code{TRUE} if \code{x} or \code{q} is a \code{"Line"}
+or a \code{"Plane"}, and \code{FALSE} otherwise.}
+
+\item{log, log.p}{logical. If \code{TRUE}, densities or probabilities are given as logarithms.}
+
+\item{q}{angles from \code{mu} (numeric, in radians if \code{mu} is a \code{"Vec3"}, otherwise
+in degrees), or an object of class \code{"Vec3"}, \code{"Line"}, \code{"Ray"}, or \code{"Plane"},
+whose angles from \code{mu} are used.}
+
+\item{lower.tail}{logical. If \code{TRUE} (the default), probabilities are
+\eqn{P(\Theta \le q)}, otherwise \eqn{P(\Theta > q)}.}
+
+\item{p}{numeric. Vector of probabilities.}
+
+\item{n}{integer. Number of random samples to be generated.}
+
+\item{method}{character. Algorithm to generate random vectors from a Fisher distribution.
+Either \code{"fisher"} (the default) for the Fisher, Lewis and Willcox (1981) algorithm,
+\code{"geologyGeometry"} to pick the \code{rayFisher()} algorithm from the \emph{geologyGeometry}
+code compilation, or \code{"rotasym"} to pick the \code{\link[rotasym:r_vMF]{rotasym::r_vMF()}} algorithm from
+the \emph{rotasym} package after Wood (1994).}
+}
+\value{
+\code{dvmf()} and \code{pvmf()} give numeric vectors. \code{qvmf()} gives angles in radians
+if \code{mu} is a \code{"Vec3"}, and in degrees otherwise. \code{rvmf()} gives an object of
+class \code{"Vec3"} or \code{"Plane"} if \code{mu} has this class, and \code{"Ray"} otherwise,
+because the vectors are directed.
 }
 \description{
-Density and random generation for the spherical normal distribution with mean
-and concentration parameter (\eqn{\kappa}). Sometimes called the \emph{Fisher distribution},
+Density, distribution function, quantile function and random generation for
+the spherical normal distribution with mean direction \code{mu} and concentration
+parameter \code{k} (\eqn{\kappa}). Sometimes called the \emph{Fisher distribution},
 or the \emph{von Mises-Arnold-Fisher} distribution.
+}
+\details{
+The density with respect to the surface area of the unit sphere is
+\deqn{f(x) = \frac{\kappa}{4 \pi \sinh \kappa} \exp(\kappa \mu^T x)}
+All densities in this package integrate to 1 over the \emph{whole} sphere, also for
+axes. The uniform distribution has the density \eqn{1 / (4 \pi)}.
+
+There is no natural order of the points on a sphere. The distribution function
+\code{pvmf()} and the quantile function \code{qvmf()} therefore describe the angle
+\eqn{\Theta} between a random vector and \code{mu}:
+\deqn{P(\Theta \le \theta) = \frac{1 - \exp(-\kappa (1 - \cos \theta))}{1 - \exp(-2 \kappa)}}
+Hence \code{qvmf(0.95, mu, k)} is the radius of the cone around \code{mu} that contains
+95\% of the vectors. This is not the confidence cone of the mean direction.
+
+For axes, \code{dvmf()} is the mean of the densities of the two ends, and the
+angle is at most 90 degrees.
 }
 \examples{
 set.seed(20250411)
-x <- rvmf(100, mu = Ray(120, 50), k = 5)
+mu <- Ray(120, 50)
+x <- rvmf(100, mu = mu, k = 5)
 contour(x)
 points(x)
 
-dx <- dvmf(x, mu = Ray(120, 50))
+dx <- dvmf(x, mu = mu, k = 5)
 head(dx)
-
 plot(x, col = assign_col(dx))
+
+# cone around the mean that contains half of the vectors
+qvmf(0.5, mu = mu, k = 5)
+mean(pvmf(x, mu = mu, k = 5) <= 0.5)
 }
 \references{
-Fisher, N. I., Lewis, T., & Wilcox, M. E. (1981). Tests of discordancy
-for samples from Fisher's distribution on the sphere. Appl. Statist. 30, 230–237.
+Fisher, N. I., Lewis, T., & Willcox, M. E. (1981). Tests of discordancy
+for samples from Fisher's distribution on the sphere. Appl. Statist. 30, 230--237.
 \doi{10.2307/2346346}
 
-Wood, A. T. A. (1994) Simulation of the von Mises Fisher distribution. Commun. Stat.
-Simulat., 23(1):157–164. \doi{10.1080/03610919408813161}
+Jupp, P. E., & Mardia, K. V. (1989). A unified view of the theory of
+directional statistics, 1975-1988. Int. Stat. Rev. 57, 261--294.
+
+Wood, A. T. A. (1994). Simulation of the von Mises Fisher distribution. Commun. Stat.
+Simulat., 23(1), 157--164. \doi{10.1080/03610919408813161}
 }
 \seealso{
-Other random:
+Other spherical distributions:
+\code{\link{fisher-bingham}},
+\code{\link{kent}},
 \code{\link{rbing}},
-\code{\link[=rfb]{rfb()}},
-\code{\link[=rkent]{rkent()}},
 \code{\link[=rrot]{rrot()}},
-\code{\link[=runif.spherical]{runif.spherical()}},
-\code{\link[=rwatson]{rwatson()}}
+\code{\link{uniform-spherical}},
+\code{\link{watson}}
 }
-\concept{random}
+\concept{spherical distributions}

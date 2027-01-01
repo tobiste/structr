@@ -23,7 +23,8 @@ wellner(x, y, n_perm, level)
 }
 \arguments{
 \item{x, y}{objects of class \code{"Vec3"}, \code{"Line"}, \code{"Ray"}, or \code{"Plane"}, where the
-rows are the observations and the columns are the coordinates.}
+rows are the observations and the columns are the coordinates. If one of them has
+a single row, it is combined with every row of the other.}
 
 \item{n_perm}{integer. Number of permutations.}
 

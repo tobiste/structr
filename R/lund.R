@@ -35,99 +35,35 @@
 #' cbind(R, SH = SH(S1, S2, S3, R = R))
 SH <- function(S1, S2, S3, R, tol = NULL, ortho.tol = 0.005) {
   tol <- tol %||% getOption("structr.tol")
-
-  # Convert to unit vectors
-  all_rad <- all(is.Vec3(S1), is.Vec3(S2), is.Vec3(S3))
-
-  S1 <- Vec3(S1) |> vnorm()
-  S2 <- Vec3(S2) |> vnorm()
-  S3 <- Vec3(S3) |> vnorm()
-
-  n <- nrow(S1)
-  stopifnot(n == nrow(S2), n == nrow(S3))
-
-  # Check orthogonality
-  ortho.tol <- deg2rad(ortho.tol)
-  if (dotprod(S1, S2) > ortho.tol) stop("S1 and S2 are not orthogonal.")
-  if (dotprod(S1, S3) > ortho.tol) stop("S1 and S3 are not orthogonal.")
-  if (dotprod(S2, S3) > ortho.tol) stop("S2 and S3 are not orthogonal.")
-
-  # Check R validity
-  if (length(R) == 1 & n > 1) {
-    R <- rep(R, n)
+  all_rad <- is.Vec3(S1) && is.Vec3(S2) && is.Vec3(S3)
+  
+  unit <- function(S) {
+    v <- matrix(as.numeric(unclass(Vec3(S))), ncol = 3L)
+    v / sqrt(rowSums(v^2))
   }
-
-  S1 <- unclass(S1)
-  S2 <- unclass(S2)
-  S3 <- unclass(S3)
-
+  S1 <- unit(S1)
+  S2 <- unit(S2)
+  S3 <- unit(S3)
+  stopifnot(nrow(S1) == nrow(S2), nrow(S1) == nrow(S3))
+  
+  orthogonal <- function(a, b) all(abs(rowSums(a * b)) <= deg2rad(ortho.tol))
+  if (!orthogonal(S1, S2)) stop("S1 and S2 are not orthogonal.")
+  if (!orthogonal(S1, S3)) stop("S1 and S3 are not orthogonal.")
+  if (!orthogonal(S2, S3)) stop("S2 and S3 are not orthogonal.")
   if (!is.numeric(R) || any(R < 0) || any(R > 1)) stop("SH(): R must be between 0 and 1.")
-
-  # Calculate the denominator and numerator in Eq. 11
-  X <- S1[, 1] * S1[, 1] - S1[, 2] * S1[, 2] + (1 - R) * (S2[, 1] * S2[, 1] - S2[, 2] * S2[, 2])
-  Y <- 2 * (S1[, 1] * S1[, 2] + (1 - R) * (S2[, 1] * S2[, 2]))
-  # print 'SH: X %f Y %f' % (X,Y)
-
-  # Is the denominator (X here) from Eq. 11 in Lund and Townend (2007) zero?
-
-  alpha <- vapply(seq_along(R), function(i) {
-    if (abs(X[i]) < tol) {
-      # print 'SH: X = 0 R = %.2f' % R
-      # If so, the first term in Eq. 10 is zero and we are left with the
-      # second term, which must equal zero for a stationary point.
-      # The second term is zero either if
-      # s1Ns1E + (1-R)*s2Ns2E = 0   (A)
-      # or if
-      # cos(2*alpha) = 0            (B)
-      # If (A) holds, the direction of SH is undefined since Eq. 10 is zero
-      # irrespective of the value of alpha. We therefore check for (A) first.
-      # If (A) holds, R = 1 + s1Ns1E/s2Ns2E unless s2Ns2E = 0, in which case
-      # s1Ns1E also has to be zero for (A) to hold.
-
-      if (abs(S2[i, 1] * S2[i, 2]) < tol) {
-        # s2Ns2E = 0
-        # print 'SH: s2Ns2E = 0'
-
-        # print 'SH: s1Ns1E = s2Ns2E = 0 => SH undefined'
-        if (abs(S1[i, 1] * S1[i, 2]) < tol) NA_real_ else pi / 4
-      } else {
-        # print 'SH: R fits => SH undefined'
-        if (abs(R[i] - (1 + S1[i, 1] * S1[i, 2] / S2[i, 1] * S2[i, 2])) < tol) NA_real_ else pi / 4
-      }
-    } else {
-      # The denominator is non-zero
-      # print 'SH: X != 0 Denominator non-zero'
-      # alpha <- atan(Y / X) / 2
-      atan2(Y[i], X[i]) / 2
-    }
-  }, FUN.VALUE = numeric(n))
-
-
-  # Have we found a minimum or maximum? Use 2nd derivative to find out.
-  # A negative 2nd derivative indicates a maximum, which is what we want.
-  # print X,Y,alpha
-  dev2 <- -2 * X * cos(2 * alpha) - 2 * Y * sin(2 * alpha)
-  # print 'SH: dev2 %f' % (dev2)
-
-  # We found a minimum. Add 90 degrees to get the maximum.
-  # if (dev2 > 0) alpha <- alpha + pi / 2
-  alpha <- ifelse(dev2 > 0, alpha + pi / 2, alpha)
-
-  # The resulting direction of SH is given as [0,180[ degrees.
-
-  # if (alpha < 0) {
-  #   alpha <- alpha + pi
-  # }
-  # if (alpha > pi | abs(alpha - pi) < tol) {
-  #   alpha <- alpha - pi
-  # }
-  alpha <- alpha %% pi
-
-  # Return angle in radians only if all principles axes were given as Cartesian vectors
-  if (!all_rad) alpha <- rad2deg(alpha)
-
-
-  return(unname(alpha))
+  
+  # Numerator and denominator in Eq. 11. The normal stress in the horizontal
+  # direction alpha varies with X * cos(2 * alpha) + Y * sin(2 * alpha), which has
+  # its maximum at atan2(Y, X) / 2.
+  X <- S1[, 1]^2 - S1[, 2]^2 + (1 - R) * (S2[, 1]^2 - S2[, 2]^2)
+  Y <- 2 * (S1[, 1] * S1[, 2] + (1 - R) * S2[, 1] * S2[, 2])
+  alpha <- (atan2(Y, X) / 2) %% pi
+  
+  # The horizontal stress is the same in all directions
+  alpha[abs(X) < tol & abs(Y) < tol] <- NA_real_
+  
+  # Radians only if all principal axes were given as Cartesian vectors
+  if (all_rad) alpha else rad2deg(alpha)
 }
 
 #' Direction of maximum horizontal stress from the stress tensor (full knowledge)
@@ -158,23 +94,11 @@ SH <- function(S1, S2, S3, R, tol = NULL, ortho.tol = 0.005) {
 #' S <- cbind(S1, S2, S3) * cbind(rep(3, 3), rep(2, 3), rep(1, 3)) / 3
 #' SH_from_tensor(S)
 SH_from_tensor <- function(S) {
-  SM <- eigen(S %*% t(S), symmetric = TRUE)
-  S1 <- SM$values[1]
-  S2 <- SM$values[2]
-  S3 <- SM$values[3]
-
+  mag <- sqrt(colSums(S^2)) # magnitudes of the principal stresses
   SH(
-    as.Vec3(S[, 1]),
-    as.Vec3(S[, 2]),
-    as.Vec3(S[, 3]),
-    R = (S1 - S2) / (S1 - S3)
+    as.Vec3(t(S[, 1])), as.Vec3(t(S[, 2])), as.Vec3(t(S[, 3])),
+    R = (mag[1] - mag[2]) / (mag[1] - mag[3])
   ) |>
-    rad2deg()
-
-  # Y <- 2 * (S1 * S[1, 1] * S[2, 1] + S2 * S[1, 2] * S[2, 2] + S3 * S[1, 3] * S[2, 3])
-  # X <- S1 * (S[1, 1]^2 - S[2, 1]^2) + S2 * (S[1, 2]^2 - S[2, 2]^2) + S3 * (S[1, 3]^2 - S[2, 3]^2)
-  #
-  # # alpha0 <- rad2deg(atan(Y / X) / 2)
-  # alpha <- rad2deg(atan2(Y, X) / 2) %% 180
-  # return(alpha)
+    rad2deg() |>
+    unname()
 }

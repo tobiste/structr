@@ -2,49 +2,113 @@
 % Please edit documentation in R/sph_distributions.R
 \name{rbing}
 \alias{rbing}
+\alias{dbingham}
+\alias{pbingham}
+\alias{qbingham}
 \alias{rbingham}
 \alias{rbingham_eig}
 \title{Bingham Distribution}
 \usage{
-rbingham(n, A, .class = c("Vec3", "Line", "Ray", "Plane"))
+dbingham(x, A, log = FALSE)
 
-rbingham_eig(n, eigenvalues, .class = c("Vec3", "Line", "Ray", "Plane"))
+pbingham(
+  q,
+  A,
+  .class = c("Vec3", "Line", "Ray", "Plane"),
+  lower.tail = TRUE,
+  log.p = FALSE
+)
+
+qbingham(
+  p,
+  A,
+  .class = c("Vec3", "Line", "Ray", "Plane"),
+  lower.tail = TRUE,
+  log.p = FALSE
+)
+
+rbingham(n = 100, A, .class = c("Vec3", "Line", "Ray", "Plane"))
+
+rbingham_eig(n = 100, eigenvalues, .class = c("Vec3", "Line", "Ray", "Plane"))
 }
 \arguments{
-\item{n}{integer. number of random samples to be generated}
+\item{x}{object of class \code{"Vec3"}, \code{"Line"}, \code{"Ray"}, or \code{"Plane"}, where the
+rows are the observations and the columns are the coordinates.}
 
-\item{A}{symmetric matrix}
+\item{A}{symmetric 3x3 matrix, or a vector of its diagonal elements, as \code{eigenvalues}.}
 
-\item{.class}{character.}
+\item{log, log.p}{logical. If \code{TRUE}, densities or probabilities are given as logarithms.}
 
-\item{eigenvalues}{numeric, three-element vector. Eigenvalues of the diagonal symmetric matrix of the Bingham distribution.}
+\item{q}{angles from the mode (numeric, in radians if \code{.class} is \code{"Vec3"}, otherwise
+in degrees), or an object of class \code{"Vec3"}, \code{"Line"}, \code{"Ray"}, or \code{"Plane"},
+whose angles from the mode are used.}
+
+\item{.class}{character. Class of the random vectors, or the class that
+defines the unit of the angles (radians for \code{"Vec3"}, degrees otherwise).}
+
+\item{lower.tail}{logical. If \code{TRUE} (the default), probabilities are
+\eqn{P(\Theta \le q)}, otherwise \eqn{P(\Theta > q)}.}
+
+\item{p}{numeric. Vector of probabilities.}
+
+\item{n}{integer. Number of random samples to be generated.}
+
+\item{eigenvalues}{numeric, three-element vector. Eigenvalues of the diagonal
+symmetric matrix of the Bingham distribution, in the order of the coordinate axes (north,
+east, down). A missing third value is 0.}
 }
 \value{
-A spherical object of class \code{.class} and length \code{n}
+\code{dbingham()} and \code{pbingham()} give numeric vectors, \code{qbingham()} gives angles.
+\code{rbingham()} and \code{rbingham_eig()} give a spherical object of class \code{.class} and length \code{n}.
 }
 \description{
-Simulation of random values from a Bingham distribution with any given symmetric matrix A.
+Density, distribution function, quantile function and random generation for
+the Bingham distribution of axes with any given symmetric matrix A.
+}
+\details{
+The density with respect to the surface area of the unit sphere is
+\deqn{f(x) = C^{-1} \exp(-x^T A x)}
+with the same sign of \code{A} as in \code{\link[=bingham_MLE]{bingham_MLE()}}. Jupp and Mardia (1989, eq. 2.8)
+use \eqn{+x^T A x}, i.e. their matrix is \eqn{-A}. The axes cluster around the eigenvector
+with the \emph{smallest} eigenvalue, which is the mode, and avoid the eigenvector with the
+largest eigenvalue. Adding the same number to all eigenvalues changes nothing.
+
+\code{pbingham()} and \code{qbingham()} describe the angle (at most 90 degrees)
+between a random axis and the mode, in any direction from the mode. They are computed by
+numerical integration. If the two smallest eigenvalues are equal, the density is
+the same along a great circle, and the angle is measured from an arbitrary axis on it.
 }
 \examples{
+set.seed(20250411)
 a <- cov(iris[, 1:3])
 r <- rbingham(100, a, "Line")
 contour(r)
 points(r)
+head(dbingham(r, a))
 
 re <- rbingham_eig(100, c(100, 1, 0), "Line")
 contour(re)
 points(re)
+
+# half of the axes are closer to the mode than this angle (in degrees)
+qbingham(0.5, c(100, 1, 0), "Line")
 }
 \references{
-Fallaize C. J. and Kypraios T. (2016). Exact bayesian inference for the Bingham distribution. Statistics and Computing, 26(1): 349–360. \url{http://arxiv.org/pdf/1401.2894v1.pdf}
+Fallaize C. J. and Kypraios T. (2016). Exact Bayesian inference for the Bingham distribution.
+Statistics and Computing, 26(1), 349--360. \url{https://arxiv.org/abs/1401.2894}
+
+Jupp, P. E., & Mardia, K. V. (1989). A unified view of the theory of
+directional statistics, 1975-1988. Int. Stat. Rev. 57, 261--294.
 }
 \seealso{
-Other random:
-\code{\link[=rfb]{rfb()}},
-\code{\link[=rkent]{rkent()}},
+\code{\link[=bingham_MLE]{bingham_MLE()}} to estimate the parameters
+
+Other spherical distributions:
+\code{\link{fisher-bingham}},
+\code{\link{kent}},
 \code{\link[=rrot]{rrot()}},
-\code{\link[=runif.spherical]{runif.spherical()}},
-\code{\link[=rwatson]{rwatson()}},
-\code{\link{vonmises-fisher}}
+\code{\link{uniform-spherical}},
+\code{\link{vonmises-fisher}},
+\code{\link{watson}}
 }
-\concept{random}
+\concept{spherical distributions}

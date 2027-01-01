@@ -14,7 +14,8 @@ rows are the observations and the columns are the Cartesian coordinates.}
 object of class \code{'Vec3'}
 }
 \description{
-Negates any vector with positive \code{z}-component. Used in lower-hemisphere plots.
+Negates any vector that points upward, i.e. with negative \code{z}-component (\code{z} is positive
+down). Used in lower-hemisphere plots.
 }
 \examples{
 v <- rbind(Vec3(1, 0, -1), Vec3(1, 0, 1))

@@ -36,11 +36,11 @@ Stress shape (\eqn{R} or \eqn{\phi}) ratio after Gephart & Forsyth (1984):
 \deqn{R = (\sigma_1 - \sigma_2)/(\sigma_1 - \sigma_3)}
 Values ranging from 0 to 1, with 0 being \eqn{\sigma_1 = \sigma_2} and 1 being \eqn{\sigma_2 = \sigma_3}.
 
-Stress shape ratio (\eqn{R}) after Bott (1959):
-\deqn{\R = (\sigma_3 - \sigma_1)/(\sigma_2 - \sigma_1)}
-Values range between \eqn{-\infty} and \eqn{+\infty}.
+Stress shape ratio (\eqn{R_B}) after Bott (1959):
+\deqn{R_B = (\sigma_3 - \sigma_1)/(\sigma_2 - \sigma_1) = 1/R}
+Values range from 1 to \eqn{+\infty}.
 
-Generalized stress shape ratio (\eqn{A_\phi}) after Angelier (Simpson 1997):
+Generalized stress shape ratio (\eqn{A_\phi}) after Simpson (1997):
 \deqn{A_\phi = (n + 0.5) + (-1)^n * (\phi - 0.5)}
 where \eqn{n} equals the number of principal stresses larger than the vertical stress.
 Values range from 0 to 1 for normal, 1 to 2 for strike-slip, and 2 to 3 for reverse faults.

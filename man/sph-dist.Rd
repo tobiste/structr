@@ -4,61 +4,39 @@
 \alias{sph-dist}
 \alias{sph_dist}
 \alias{sph_dist.default}
-\alias{sph_dist.Vec3}
-\alias{sph_dist.Line}
-\alias{sph_dist.Ray}
-\alias{sph_dist.Plane}
 \alias{sph_dist.Pair}
 \title{Angular Distance Matrix for Orientation Vectors}
 \usage{
 sph_dist(x, ...)
 
-\method{sph_dist}{default}(x, ...)
+\method{sph_dist}{default}(x, axial = .is_axis(x), ...)
 
-\method{sph_dist}{Vec3}(x, ...)
-
-\method{sph_dist}{Line}(x, ...)
-
-\method{sph_dist}{Ray}(x, ...)
-
-\method{sph_dist}{Plane}(x, ...)
-
-\method{sph_dist}{Pair}(x, ...)
+\method{sph_dist}{Pair}(x, group = NULL, ...)
 }
 \arguments{
 \item{x}{object of class \code{"Vec3"}, \code{"Line"}, \code{"Ray"}, \code{"Plane"}, \code{"Pair"}, or \code{"Fault"},
 where the rows are the observations and the columns are the coordinates.}
 
-\item{...}{optional parameters passed to \code{\link[stats:as.dist]{stats::as.dist()}}}
+\item{...}{optional parameters passed to \code{\link[stats:as.dist]{stats::as.dist()}}, i.e. \code{diag} and \code{upper}}
+
+\item{axial}{logical. Whether \eqn{\mathbf{x}} and \eqn{-\mathbf{x}} are the same, i.e. distances are
+never more than 90°. By default, \code{TRUE} for lines and planes, and \code{FALSE} for rays and vectors, as in \code{\link[=angle]{angle()}}.}
+
+\item{group}{Symmetry group of the pairs or faults, see \code{\link[=symmetry_group]{symmetry_group()}}. The distance is the
+smallest one between equivalent orientations. By default, \code{"line_in_plane"} for pairs (four equivalent rotations)
+and \code{"ray_in_plane"} for faults (two equivalent rotations), as in \code{\link[=geodesic_mean_pair]{geodesic_mean_pair()}}. Use \code{"trivial"} to ignore the symmetry.}
 }
 \value{
-\code{dist} returns an object of class \code{"dist"}.
-
-  The lower triangle of the distance matrix stored by columns in a
-  vector, say \code{do}. If \code{n} is the number of
-  observations, i.e., \code{n <- attr(do, "Size")}, then
-  for \eqn{i < j \le n}, the dissimilarity between (row) i and j is
-  \code{do[n*(i-1) - i*(i-1)/2 + j-i]}.
-  The length of the vector is \eqn{n*(n-1)/2}, i.e., of order \eqn{n^2}.
-
-  The object has the following attributes (besides \code{"class"} equal
-  to \code{"dist"}):
-  \item{Size}{integer, the number of observations in the dataset.}
-  \item{Labels}{optionally, contains the labels, if any, of the
-    observations of the dataset.}
-  \item{Diag, Upper}{logicals corresponding to the arguments \code{diag}
-    and \code{upper} above, specifying how the object should be printed.}
-  \item{call}{optionally, the \code{\link{call}} used to create the
-    object.}
-  \item{method}{optionally, the distance method used; resulting from
-    \code{dist()}, the (\code{\link{match.arg}()}ed) \code{method}
-    argument.}
+object of class \code{\link[stats:dist]{stats::dist()}}. The distances are in radians for all classes of \code{x}.
 }
 \description{
-This function computes and returns the distance matrix computed by using the
-Cosine similarity to compute the distances between the rows of a data matrix.
+This function computes and returns the matrix of the angles between the rows of a data matrix.
 }
 \examples{
 set.seed(20250411)
-sph_dist(rvmf(100, mu = Line(90, 0), k = 20))
+sph_dist(rvmf(10, mu = Line(90, 0), k = 20))
+
+# faults, with and without their symmetry
+sph_dist(simongomez[1:5, ])
+sph_dist(simongomez[1:5, ], group = "trivial")
 }

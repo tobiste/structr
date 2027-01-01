@@ -18,16 +18,17 @@ of fault measurements are required, while Hansen's method requires at least 7.}
 
 \item{flip}{logical. Flip if you want to have the negative stress tensor, i.e. sigma 1 and 3 will be flipped.}
 
-\item{...}{optional parameters passed to \code{\link[=confidence_ellipse]{confidence_ellipse()}}}
+\item{...}{optional parameters passed to \code{\link[=confidence_ellipse]{confidence_ellipse()}}, e.g. \code{res}}
 }
 \value{
-Additionally, this child functions appends the following list components:
+If \code{n_iter > 0}, the list also contains bootstrap confidence limits
+(percentiles of the bootstrap replicates):
 \describe{
-\item{\code{principal_axes_CI}}{list containing the confidesnce ellipses for the 3 principal stress vectors. See \code{\link[=confidence_ellipse]{confidence_ellipse()}} for details.}
-\item{\code{principal_vals_CI}}{3-column vector containing the lower and upper margins of the confidence interval of the principal vals}
-\item{\code{SHmax_CI}}{numeric. Confidence interval of \code{SHmax} angle}
-\item{\code{R_CI},\code{phi_CI},\code{bott_CI}}{Confidence interval for \code{R}}
-\item{\code{alpha_CI},\code{beta_CI},\code{theta_CI}}{numeric. Confidence intervals of  \code{alpha}, \code{beta}, and \code{theta} angles}
+\item{\code{principal_axes_CI}}{list containing the confidence ellipses for the 3 principal stress axes. See \code{\link[=confidence_ellipse]{confidence_ellipse()}} for details.}
+\item{\code{principal_vals_CI}}{2 x 3 matrix containing the lower and upper limits of the principal values}
+\item{\code{SHmax_CI}}{numeric. Confidence interval of the \code{SHmax} angle in degrees. The limits can be below 0 or above 180.}
+\item{\code{R_CI},\code{phi_CI},\code{bott_CI}}{Confidence intervals of the stress shape ratios}
+\item{\code{alpha_CI},\code{rup_CI}}{Confidence intervals of the mean misfits (from the t-distribution, not bootstrapped)}
 }
 }
 \description{
@@ -57,7 +58,7 @@ par(mfrow = c(2, nx / 2))
 invisible(lapply(seq_len(nx), function(i) {
   # inversion
   x <- angelier1990[[i]]
-  res <- slip_inversion_michael(x, n_iter = 100, n = 1000, res = 100)
+  res <- slip_inversion_michael(x, n_iter = 100, res = 100)
 
   # some stress shape
   phi_val <- round(res$phi_CI, 2)

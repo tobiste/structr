@@ -25,6 +25,11 @@ objects of same class as \code{x}
 Helper function to rotate a vector from one orientation to an target
 orientation by finding the rotation axis and angle.
 }
+\details{
+The rotation is the shortest one from \code{a} to \code{b}. If either is a \code{"Line"} or \code{"Plane"},
+they are axes and the rotation is never more than 90 degrees, as in \code{\link[=angle]{angle()}}. For opposite
+vectors, the rotation axis is not unique, and an arbitrary one is used.
+}
 \examples{
 veca <- Vec3(1, 0, 0)
 vecb <- Vec3(0, 0, 1)

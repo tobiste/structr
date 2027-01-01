@@ -15,7 +15,13 @@ as second input outputs and vector \code{cluster}. The default is \code{\link[st
 \item{n_grid}{integer. Number to optimize grid search for stress shape parameter R}
 }
 \value{
-list.
+list. \describe{
+\item{\code{principal_axes}}{principal stress axes as \code{"Line"} objects}
+\item{\code{beta}, \code{beta_angles}}{mean and individual angles between the slip and the line on the plane that is perpendicular to \eqn{\sigma_2}, in degrees}
+\item{\code{theta}}{angles between the planes and \eqn{\sigma_1}, in degrees}
+\item{\code{x_split}, \code{mean_planes}, \code{cluster}}{the faults of the two clusters, their means, and the cluster of each fault}
+\item{\code{R}}{stress shape ratio}
+}
 }
 \description{
 Measurements of fault-slip data are often scattered due to measurement
@@ -26,7 +32,8 @@ the fault set. The idea of this algorithm is to cluster the fault data set to
 identify the conjugate set of
 faults and their the mean orientation Using the Wallace-Bott Hypothesis
 and Anderson's theory, it then calculates the orientation of the principal stresses,
-and uses the angles to the fault planes to derive the a best-fit stress shape parameter R.
+and uses the slip directions to derive a best-fit stress shape parameter R
+(after Gephart and Forsyth, 1984).
 }
 \examples{
 set.seed(20250411)

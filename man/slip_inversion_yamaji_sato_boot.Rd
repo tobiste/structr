@@ -2,7 +2,7 @@
 % Please edit documentation in R/stress_inversion_yamaji.R
 \name{slip_inversion_yamaji_sato_boot}
 \alias{slip_inversion_yamaji_sato_boot}
-\title{Uncertainties of direction stress inversion after Yamaji and Sato (2006)}
+\title{Uncertainties of direct stress inversion after Yamaji and Sato (2006)}
 \usage{
 slip_inversion_yamaji_sato_boot(
   x,
@@ -16,7 +16,9 @@ slip_inversion_yamaji_sato_boot(
 \arguments{
 \item{x}{object of class \code{"Pair"} or \code{"Fault"} with at least 4 rows.}
 
-\item{weights}{numeric. Weightings for the faults. Must have the same length as \code{x}}
+\item{weights}{numeric. Weights of the squared misfits of the faults. Must have the
+same length as \code{x}. Faults with weight 0 are ignored; missing weights are replaced
+by the mean weight.}
 
 \item{n_iter}{integer. Number of bootstrap replicates (100 by default)}
 
@@ -24,7 +26,7 @@ slip_inversion_yamaji_sato_boot(
 
 \item{flip}{logical. Flip if you want to have the negative stress tensor, i.e. sigma 1 and 3 will be flipped.}
 
-\item{...}{optional parameters passed to \code{\link[=confidence_ellipse]{confidence_ellipse()}}}
+\item{...}{optional parameters passed to \code{\link[=confidence_ellipse]{confidence_ellipse()}}, e.g. \code{res}}
 }
 \value{
 List identical to \code{\link[=slip_inversion_michael]{slip_inversion_michael()}} and additional list entries:
@@ -52,7 +54,7 @@ par(mfrow = c(2, length(angelier1990) / 2))
 invisible(lapply(seq_len(nx), function(i) {
   # inversion
   x <- angelier1990[[i]]
-  res <- slip_inversion_yamaji_sato_boot(x, n_iter = 100, n = 1000, res = 100)
+  res <- slip_inversion_yamaji_sato_boot(x, n_iter = 100, res = 100)
 
   # some stress shape
   phi_val <- round(res$phi_CI, 2)

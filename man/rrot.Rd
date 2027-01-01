@@ -4,16 +4,21 @@
 \alias{rrot}
 \title{Random Rotation Matrices}
 \usage{
-rrot(n)
+rrot(n = 100)
 }
 \arguments{
-\item{n}{integer. number of random samples to be generated}
+\item{n}{integer. Number of random samples to be generated.}
 }
 \value{
 list of rotation matrices
 }
 \description{
-Random sample of matrices in SO(3).
+Uniformly distributed random sample of rotation matrices in SO(3).
+}
+\details{
+The matrices follow from unit quaternions that are uniformly distributed on the
+four-dimensional unit sphere. Any vector that is rotated by such a matrix
+is uniformly distributed on the sphere.
 }
 \examples{
 set.seed(20250411)
@@ -29,12 +34,12 @@ rp <- do.call(rbind, args = rp) |>
 plot(rp)
 }
 \seealso{
-Other random:
+Other spherical distributions:
+\code{\link{fisher-bingham}},
+\code{\link{kent}},
 \code{\link{rbing}},
-\code{\link[=rfb]{rfb()}},
-\code{\link[=rkent]{rkent()}},
-\code{\link[=runif.spherical]{runif.spherical()}},
-\code{\link[=rwatson]{rwatson()}},
-\code{\link{vonmises-fisher}}
+\code{\link{uniform-spherical}},
+\code{\link{vonmises-fisher}},
+\code{\link{watson}}
 }
-\concept{random}
+\concept{spherical distributions}

@@ -2,22 +2,13 @@
 % Please edit documentation in R/vector_math.R
 \name{rotate}
 \alias{rotate}
-\alias{rotate.Vec3}
-\alias{rotate.Ray}
-\alias{rotate.Line}
-\alias{rotate.Plane}
+\alias{rotate.spherical}
 \alias{rotate.Pair}
 \title{Vector Rotation}
 \usage{
 rotate(x, rotaxis, rotangle)
 
-\method{rotate}{Vec3}(x, rotaxis, rotangle)
-
-\method{rotate}{Ray}(x, rotaxis, rotangle)
-
-\method{rotate}{Line}(x, rotaxis, rotangle)
-
-\method{rotate}{Plane}(x, rotaxis, rotangle)
+\method{rotate}{spherical}(x, rotaxis, rotangle)
 
 \method{rotate}{Pair}(x, rotaxis, rotangle)
 }
@@ -25,9 +16,12 @@ rotate(x, rotaxis, rotangle)
 \item{x}{object of class \code{"Vec3"}, \code{"Line"}, \code{"Ray"}, \code{"Plane"}, \code{"Pair"}, or \code{"Fault"},
 where the rows are the observations and the columns are the coordinates.}
 
-\item{rotaxis}{Axis of rotation given as object of class \code{"Vec3"}, \code{"Line"}, \code{"Ray"}, or \code{"Plane"}.}
+\item{rotaxis}{Axis of rotation given as object of class \code{"Vec3"}, \code{"Line"}, \code{"Ray"}, or \code{"Plane"}
+(rotation about the pole). Can have any length. Either one axis or one for each row of \code{x}.}
 
-\item{rotangle}{Angle of rotation in radians for \code{"Vec3"} objects and in degrees for \code{"Line"}, \code{"Ray"} and \code{"Plane"} objects.
+\item{rotangle}{numeric. Angle of rotation in radians if \code{rotaxis} is a \code{"Vec3"} object, and in
+degrees if \code{rotaxis} is a \code{"Line"}, \code{"Ray"} or \code{"Plane"} object (regardless of the class of \code{x}).
+Either one angle or one for each row of \code{x}. If \code{x} has a single row, it is rotated by every angle.
 Right-hand-rule convention: rotation is counterclockwise for positive angles.}
 }
 \value{
@@ -40,6 +34,9 @@ Vector Rotation
 vec1 <- Vec3(1, 0, 0)
 vec2 <- Vec3(0, 0, 1)
 rotate(vec1, vec2, pi / 2)
+
+# rotate a line by several angles
+rotate(Line(120, 50), Line(10, 30), c(0, 45, 90))
 
 # rotate Fault data (sense of motion changes!)
 rotate(simongomez[1:5, ], Ray(90, 10), 80)

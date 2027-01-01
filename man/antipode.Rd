@@ -3,11 +3,10 @@
 \name{antipode}
 \alias{antipode}
 \alias{antipode.default}
-\alias{antipode.Vec3}
 \alias{antipode.Line}
-\alias{antipode.Ray}
 \alias{antipode.Plane}
 \alias{antipode.Pair}
+\alias{antipode.Ray}
 \alias{antipode.Fault}
 \title{Antipode Vector}
 \usage{
@@ -15,15 +14,13 @@ antipode(x, ...)
 
 \method{antipode}{default}(x, ...)
 
-\method{antipode}{Vec3}(x, ...)
-
 \method{antipode}{Line}(x, ...)
-
-\method{antipode}{Ray}(x, ...)
 
 \method{antipode}{Plane}(x, ...)
 
 \method{antipode}{Pair}(x, ...)
+
+\method{antipode}{Ray}(x, ...)
 
 \method{antipode}{Fault}(x, ...)
 }
@@ -32,10 +29,15 @@ antipode(x, ...)
 
 \item{...}{arguments passed to function call}
 }
+\value{
+object of same class as \code{x}. Lines, planes, and pairs have no direction and are
+returned unchanged. The antipode of a \code{"Fault"} has the opposite slip, i.e. the opposite sense.
+}
 \description{
 Returns the opposite vector
 }
 \examples{
 Line(120, 55) |> antipode()
 Ray(120, 55) |> antipode()
+Fault(120, 50, 120, 50, sense = 1) |> antipode()
 }

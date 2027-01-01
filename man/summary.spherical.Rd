@@ -4,21 +4,31 @@
 \alias{summary.spherical}
 \title{Summary Statistics}
 \usage{
-\method{summary}{spherical}(object, ...)
+\method{summary}{spherical}(object, w = NULL, alpha = 0.05, na.rm = TRUE, ...)
 }
 \arguments{
 \item{object}{object of class \code{"Vec3"}, \code{"Line"}, \code{"Ray"}, or \code{"Plane"}, where the
 rows are the observations and the columns are the coordinates.}
 
-\item{...}{parameters passed to \code{\link[=sph_mean]{sph_mean()}}, \code{\link[=sph_var]{sph_var()}}, \code{\link[=delta]{delta()}}, and \code{\link[=sph_confidence_angle]{sph_confidence_angle()}}}
+\item{w}{numeric. Optional weights, one for each observation. Only their ratios
+matter, i.e. \code{w} and \code{10 * w} give the same result.}
+
+\item{alpha}{numeric. Significance level for the confidence angle (default is 0.05 for a 95\% confidence angle).}
+
+\item{na.rm}{logical. Whether observations with \code{NA} values (also in \code{w}) should be removed before the computation proceeds.}
+
+\item{...}{not used}
 }
 \value{
 named vector
 }
 \description{
-Calculates the arithmetic mean, variance, 68\% cone, and the confidence cone around the mean.
+Calculates the arithmetic mean, variance, 63\% cone, and the confidence cone around the mean.
 }
 \examples{
 set.seed(20250411)
-summary(rvmf(100, mu = Line(90, 20), k = 20))
+summary(rvmf(100, mu = Ray(90, 20), k = 20))
+}
+\seealso{
+\code{\link[=sph_mean]{sph_mean()}}, \code{\link[=sph_var]{sph_var()}}, \code{\link[=delta]{delta()}}, and \code{\link[=sph_confidence_angle]{sph_confidence_angle()}}
 }

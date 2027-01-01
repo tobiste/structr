@@ -12,31 +12,30 @@
 \alias{estimate_k}
 \title{Statistical Estimators of the Distribution of a Set of Vectors}
 \usage{
-sph_mean(x, na.rm = TRUE, ...)
+sph_mean(x, w = NULL, na.rm = TRUE)
 
-sph_sd(x, ...)
+sph_sd(x, w = NULL, na.rm = TRUE)
 
-sph_var(x, ...)
+sph_var(x, w = NULL, na.rm = TRUE)
 
 sph_confidence_angle(x, w = NULL, alpha = 0.05, na.rm = TRUE)
 
-rdegree(x, w = NULL, na.rm = FALSE)
+rdegree(x, w = NULL, na.rm = TRUE)
 
-sd_error(x, w = NULL, na.rm = FALSE)
+sd_error(x, w = NULL, na.rm = TRUE)
 
 delta(x, w = NULL, na.rm = TRUE)
 
-estimate_k(x, w = NULL, na.rm = FALSE, p = 3L)
+estimate_k(x, w = NULL, na.rm = TRUE, p = 3L)
 }
 \arguments{
 \item{x}{object of class \code{"Vec3"}, \code{"Line"}, \code{"Ray"}, or \code{"Plane"}, where the
 rows are the observations and the columns are the coordinates.}
 
-\item{na.rm}{logical. Whether \code{NA} values should be removed before the computation proceeds.}
+\item{w}{numeric. Optional weights, one for each observation. Only their ratios
+matter, i.e. \code{w} and \code{10 * w} give the same result.}
 
-\item{...}{arguments passed to function call}
-
-\item{w}{numeric. Optional weights for each observation.}
+\item{na.rm}{logical. Whether observations with \code{NA} values (also in \code{w}) should be removed before the computation proceeds.}
 
 \item{alpha}{numeric. Significance level for the confidence angle (default is 0.05 for a 95\% confidence angle).}
 
@@ -46,44 +45,54 @@ rows are the observations and the columns are the coordinates.}
 Statistical Estimators of the Distribution of a Set of Vectors
 }
 \details{
-These statistical estimators are based on the resultant vector of a set of \eqn{n} vectors \eqn{x_1, \ldots, x_n} (Mardia 1972). The resultant vector is given by
-\deqn{\bar{\mathbf{x}} = \sum_{i=1}^{n} \mathbf{x}_i}
+These statistical estimators are based on the mean resultant vector of a set of \eqn{n} unit vectors \eqn{x_1, \ldots, x_n}
+\deqn{\bar{\mathbf{x}} = \frac{1}{n} \sum_{i=1}^{n} \mathbf{x}_i}
+and its length, the mean resultant length
+\deqn{\bar{R} = ||\bar{\mathbf{x}}|| = \sqrt{\bar{x}^2 + \bar{y}^2 + \bar{z}^2}}
 
-The mean resultant is defined as
-\deqn{\bar{\mathbf{R}} = ||\bar{\mathbf{x}}|| = \sqrt{x_x^2 + x_y^2 + x_z^2}}
+\code{"Vec3"} objects are normalized to unit length. To weight them by their length, use \code{w = vector_length(x)}.
+
+\strong{Lines and planes} are axes, i.e. \eqn{\mathbf{x}} and \eqn{-\mathbf{x}} are the same observation. The signs are chosen so that
+the resultant is as long as possible. Hence, almost horizontal lines that plunge in opposite directions do not cancel out.
+For axes, \eqn{\bar{R}} is never less than 0.5, and the estimators are only meaningful if the data are concentrated about one axis.
+Otherwise, use \code{\link[=projected_mean]{projected_mean()}}, \code{\link[=bingham_statistics]{bingham_statistics()}} or \code{\link[=bingham_ellipse]{bingham_ellipse()}}. To treat lines as
+directed, convert them using \code{\link[=Ray]{Ray()}} or \code{\link[=Vec3]{Vec3()}}.
+
+\strong{Weights:} the mean resultant is \eqn{\sum w_i \mathbf{x}_i / \sum w_i}, and \eqn{n} is the effective
+sample size \eqn{(\sum w_i)^2 / \sum w_i^2}, which is the number of observations if all weights are equal.
 
 \code{sph_mean} returns the spherical mean of a set of vectors
-(object of class of \code{x}), that is the maximum likelihood estimate of the mean direction given by the arithmetic mean of the vector components normalized by the mean resultant vector:
-\deqn{\mu = \frac{\bar{\mathbf{x}}}{\bar{\mathbf{R}}}}
+(object of class of \code{x}), that is the maximum likelihood estimate of the mean direction of a von Mises-Fisher distribution:
+\deqn{\mu = \frac{\bar{\mathbf{x}}}{\bar{R}}}
 
 \code{sph_var} returns the spherical variance (numeric).
-\deqn{S = 1 - \bar{\mathbf{R}}}
+\deqn{S = 1 - \bar{R}}
 
 \code{sph_sd} returns the spherical standard deviation (numeric) given as the half
-apical angle of a cone about the mean vector. In degrees if \code{x} is a
-\code{"Plane"} or \code{"Line"}, or in radians if otherwise.
-\deqn{s = \sqrt{\log(1 / \bar{\mathbf{R}}^2))}}
+apical angle of a cone about the mean vector. In radians if \code{x} is a \code{"Vec3"} object, and in degrees otherwise.
+\deqn{s = \sqrt{\log(1 / \bar{R}^2)}}
 
 \code{delta} returns the half apical angle of the cone containing ~63\% of the data
-(in degrees if \code{x} is a \code{"Plane"} or \code{"Line"}, or in radians
-if otherwise). For enough large sample it approaches the angular standard
-deviation (\code{"csd"}) of the Fisher statistics.
-\deqn{\delta = \arccos(\bar{\mathbf{R}})}
+(in radians if \code{x} is a \code{"Vec3"} object, and in degrees otherwise). For concentrated data, it approaches the angular standard
+deviation (\code{"csd"}) of \code{\link[=fisher_statistics]{fisher_statistics()}}.
+\deqn{\delta = \arccos(\bar{R})}
 
-\code{rdegree} returns the degree of preferred orientation of vectors, range: (0, 1).
-\deqn{r = \frac{2 \bar{\mathbf{R}} - n}{n}}
+\code{rdegree} returns the degree of preferred orientation. It ranges from 0 (uniform distribution) to 1 (identical) for lines and planes.
+For rays and vectors, it is negative if \eqn{\bar{R} < 0.5}.
+\deqn{r = \frac{2 R - n}{n} = 2 \bar{R} - 1}
+where \eqn{R = n \bar{R}} is the resultant length.
 
-\code{sd_error} returns the spherical standard error (numeric). If the number of
-data is less than 25, if will print a additional message, that the output
-value might not be a good estimator.
-\deqn{\text{SDE} = \sqrt{\frac{1 - \frac{1}{n} \sum_{i=1}^{n} (\mu \cdot x_i)^2}{n \bar{\mathbf{R}}^2}}}
+\code{sd_error} returns the spherical standard error (numeric), in radians if \code{x} is a \code{"Vec3"} object, and in degrees otherwise.
+A warning is given if \eqn{n < 25}, because the value might not be a good estimator.
+\deqn{\text{SDE} = \sqrt{\frac{1 - \frac{1}{n} \sum_{i=1}^{n} (\mu \cdot \mathbf{x}_i)^2}{n \bar{R}^2}}}
 
-\code{sph_confidence_angle} returns the half-apical angle \eqn{q} of a cone about the
-mean \eqn{\mu} (in degrees if \code{x} is a \code{"Plane"} or \code{"Line"}, or in radians
-if otherwise). The \eqn{100(1-\alpha)\%} confidence interval is than given by \eqn{\mu \pm q}.
+\code{sph_confidence_angle} returns the half-apical angle \eqn{q} of the \eqn{100(1-\alpha)\%} confidence cone about the
+mean \eqn{\mu} (in radians if \code{x} is a \code{"Vec3"} object, and in degrees otherwise). It assumes a large sample from a distribution that is
+symmetric about its mean direction.
 \deqn{q = \arcsin(\sqrt{-\log(\alpha)} \cdot \text{SDE})}
+If the data are so dispersed that \eqn{q} does not exist, the cone covers everything: 90° for lines and planes, and 180° for rays and vectors.
 
-\code{estimate_k} returns the estimated concentration of the von Mises-Fisher distribution \eqn{\hat{\kappa}} (after Sra, 2011).
+\code{estimate_k} returns the estimated concentration of the von Mises-Fisher distribution \eqn{\hat{\kappa}}, using the approximation by Banerjee et al. (2005).
 \deqn{\hat{\kappa} = \frac{\bar{R}(p - \bar{R}^2)}{1 - \bar{R}^2}}
 where \eqn{p} is the dimension of the data (3 for spherical data).
 }
@@ -99,19 +108,29 @@ sd_error(x)
 sph_confidence_angle(x)
 estimate_k(x)
 
-#' weights:
+# weights:
 x2 <- Line(c(0, 0), c(0, 90))
 sph_mean(x2)
 sph_mean(x2, w = c(1, 2))
 sph_var(x2)
 sph_var(x2, w = c(1, 2))
+
+# lines are axes, rays are directed:
+sph_mean(Line(c(0, 180), c(5, 5)))
+sph_mean(Ray(c(0, 180), c(5, 5)))
 }
 \references{
-Mardia, Kanti; Jupp, P. E. (1999). Directional Statistics. John Wiley & Sons Ltd. ISBN 978-0-471-95333-3.
+Banerjee, A., Dhillon, I. S., Ghosh, J., & Sra, S. (2005). Clustering on the unit hypersphere using von Mises-Fisher distributions.
+Journal of Machine Learning Research, 6, 1345–1382.
 
-Sra, S. A short note on parameter approximation for von Mises-Fisher distributions: and a fast implementation of I s (x). Comput Stat 27, 177–190 (2012). https://doi.org/10.1007/s00180-011-0232-x
+Fisher, N. I., Lewis, T., & Embleton, B. J. J. (1987). Statistical Analysis of Spherical Data. Cambridge University Press.
+
+Jupp, P. E., & Mardia, K. V. (1989). A unified view of the theory of directional statistics, 1975-1988.
+International Statistical Review, 57(3), 261–294.
+
+Mardia, K. V., & Jupp, P. E. (1999). Directional Statistics. John Wiley & Sons Ltd. ISBN 978-0-471-95333-3.
 }
 \seealso{
-\code{\link[=projected_mean]{projected_mean()}} for projected mean, \code{\link[=geodesic_mean_line]{geodesic_mean_line()}} and \code{\link[=geodesic_mean_pair]{geodesic_mean_pair()}} for the geodesic mean of lines and pairs, respectively.
+\code{\link[=projected_mean]{projected_mean()}} for projected mean, \code{\link[=geodesic_mean_line]{geodesic_mean_line()}} and \code{\link[=geodesic_mean_pair]{geodesic_mean_pair()}} for the geodesic mean of lines and pairs, respectively,
 or \code{\link[=geodesic_mean]{geodesic_mean()}} and \code{\link[=geodesic_var]{geodesic_var()}} as a convenience wrapper for all spherical data types.
 }

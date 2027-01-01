@@ -26,7 +26,7 @@ sigma 1 and 3 will be flipped.}
 
 \item{conf.level}{numeric. Confidence level of the interval (0.95 by default)}
 
-\item{...}{optional parameters passed to \code{\link[=confidence_ellipse]{confidence_ellipse()}}}
+\item{...}{optional parameters passed to \code{\link[=confidence_ellipse]{confidence_ellipse()}}, e.g. \code{res}}
 }
 \value{
 See \code{\link[=slip_inversion_hansen]{slip_inversion_hansen()}} and \code{\link[=slip_inversion_michael]{slip_inversion_michael()}}
@@ -36,7 +36,7 @@ Fault-slip inversion method after Hansen (2013) with bootstrapped confidence int
 }
 \examples{
 set.seed(20250411)
-res <- slip_inversion_hansen_boot(osmundsen2010, n_iter = 100, n = 1000, res = 100)
+res <- slip_inversion_hansen_boot(osmundsen2010, n_iter = 100, res = 100)
 
 # some stress shape
 phi_val <- round(res$phi_CI, 2)

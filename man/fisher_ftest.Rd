@@ -12,7 +12,7 @@ rows are the observations and the columns are the coordinates.}
 
 \item{level}{numeric. Confidence level (\eqn{1-\alpha}). Default is \code{0.95}}
 
-\item{na.rm}{logical. Whether \code{NA} values should be removed before the computation proceeds.}
+\item{na.rm}{logical. Whether observations with \code{NA} values (also in \code{w}) should be removed before the computation proceeds.}
 }
 \value{
 object of class \code{"Test"}

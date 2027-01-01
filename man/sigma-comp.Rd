@@ -22,7 +22,7 @@ sigma2tendency(sigma, fault, friction = 0.6)
 for each fault in \code{fault}.
 }
 \description{
-\code{sigma2stress()} calculate normal and shear stress components, while
+\code{sigma2shearnorm()} calculates normal and shear stress components, while
 \code{sigma2tendency()} computes the tendency for slip and dilatency for a given set
 of faults and a given stress tensor.
 }

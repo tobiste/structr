@@ -10,7 +10,7 @@ reduced_stress(fault, method = c("michael", "angelier"))
 \item{fault}{\code{"Fault"} object where the rows are the observations, and the columns the coordinates.}
 
 \item{method}{character. The inversion algorithm, one of \code{"michael"} (the default)
-for a bootstrapped linear inversion after Micheal (1984), \code{"angelier"}
+for a bootstrapped linear inversion after Michael (1984), \code{"angelier"}
 for an iterative direct inversion after Angelier (1990) and Mostafa (2005),
 \code{"yamaji"} for direct inversion using the 5d parameter space after Yamaji and Sato (2006),
 \code{"hansen"} for direct inversion using the 9d parameter space after Hansen (2013), and

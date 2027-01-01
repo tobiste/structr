@@ -4,7 +4,10 @@
 #' 9D parameter space using the method by Hansen (2013). It can be applied
 #' regardless whether the dynamic or the kinematic hypothesis is adopted;
 #' it can handle datasets representing two to seven degrees of freedom; and it
-#' is not dependent on the correct assessment of slip sense.
+#' is not dependent on the correct assessment of slip sense. The recorded senses
+#' only decide, by majority, between the result and its opposite (\eqn{\sigma_1} and \eqn{\sigma_3} swapped).
+#' For `"Pair"` objects, the slips are taken as hanging wall down (normal faulting). Use `flip = TRUE`
+#' if they are reverse faults.
 #' If no vorticity is involved, the inversion can be done by using a 6-dimensional
 #' parameter space only (`type = '6d'`).
 #'
@@ -13,10 +16,9 @@
 #' sigma 1 and 3 will be flipped.
 #' @param type character. Inversion method, either `"9d"` (the default) for using the
 #' 9-dimensional or `"6d"` for the 6-dimensional parameter space.
-# #' @inheritParams slip_inversion_michael
 #'
-#' @returns list. See [slip_inversion_michael()] for output description.
-#' If `type == '9d`, additional outputs are
+#' @returns list. See [slip_inversion()] for output description.
+#' If `type = '9d'`, the misfits refer to the slip predicted by the full (asymmetric) tensor `Ti`, and additional outputs are
 #' the second moment tensor `M`, the inverted slip tensor `Ti`, and its antisymmetrial part `Ta`,
 #' the vorticity axis (`"vorticity_axis"`, a `Vec3` object) and the magnitude of
 #' vorticity (`"vorticity_mag"`, a numeric).
@@ -24,7 +26,7 @@
 #' @details
 #' ## Pole to the M-plane
 #' \deqn{\mathbf{b} = \mathbf{n} \times \mathbf{v}}
-#' where \eqn{\mathbf{n}} is the upward unit normal to the fault plane and \eqn{\mathbf{v}}
+#' where \eqn{\mathbf{n}} is the downward unit normal to the fault plane and \eqn{\mathbf{v}}
 #'  is the unit slip vector.
 #'
 #' ## 9D f-poles
@@ -74,9 +76,8 @@
 #'
 #'  ## Normalise the antisymmetric part
 #'
-#'  \deqn{\hat{T}_A = \hat{\dot{T}}_A \odot \frac{\mathbf{T}_S}{\hat{\dot{T}}_S} }
-#'
-#'  where \eqn{\odot} denotes element-wise multiplication and division.
+#'  The antisymmetric part is scaled like the symmetric part:
+#'  \deqn{\hat{T}_A = \frac{\hat{\dot{T}}_A}{\lambda_1 - \lambda_3} }
 #'
 #'  ## Vorticity axis and magnitude
 #'
@@ -93,6 +94,7 @@
 #'
 #'  The vorticity magnitude:
 #'  \deqn{|\omega| = 2 | \overrightarrow{\omega} |}
+#'  It is returned with a negative sign.
 #'
 #' @references
 #' Hansen, J. A. (2013). Direct inversion of stress, strain or strain rate
@@ -100,7 +102,6 @@
 #' independent of adopted hypothesis. Journal of Structural Geology, 51, 3–13.
 #' \doi{10.1016/j.jsg.2013.03.014}
 #'
-#' @returns list
 #' @export
 #'
 #' @family stress-inversion
@@ -110,10 +111,10 @@
 #' @examples
 #' # Osmundsen et al. 2010 dataset
 #' ## 9D solution
-#' res <- slip_inversion_hansen(osmundsen2010, flip = TRUE)
+#' res <- slip_inversion_hansen(osmundsen2010)
 #'
 #' phi_val <- round(res$stress_shape$phi, 2)
-#' rup_val <- round(res$misfit$rup, 2)
+#' rup_val <- round(res$misfit$rup_mean, 2)
 #' w_val <- round(res$vorticity_mag, 2)
 #'
 #' stereoplot(title = "9D: Lofoten / Northern Norway\n(Osmundsen et al. 2010)", guides = FALSE)
@@ -129,10 +130,10 @@
 #'   "|" ~ omega == .(w_val)))
 #'
 #' ## 6D inversion
-#' res6 <- slip_inversion_hansen(osmundsen2010, flip = TRUE, type = "6d")
+#' res6 <- slip_inversion_hansen(osmundsen2010, type = "6d")
 #'
 #' phi6_val <- round(res6$stress_shape$phi, 2)
-#' rup6_val <- round(res6$misfit$rup, 2)
+#' rup6_val <- round(res6$misfit$rup_mean, 2)
 #'
 #' stereoplot(title = "6D: Lofoten / Northern Norway\n(Osmundsen et al. 2010)", guides = FALSE)
 #' stereo_shmax(res6$SHmax)
@@ -172,178 +173,73 @@
 #' }))
 #' dev.off()
 slip_inversion_hansen <- function(x, flip = FALSE, type = c("9d", "6d")) {
-  tsign <- if (flip) -1 else 1
   type <- match.arg(type)
-
-  stopifnot(is.Pair(x))
-  normals <- Vec3(Plane(x))
-  slips <- if (is.Fault(x)) Ray(x) else Line(x)
-  slips <- Vec3(slips)
-
-  n <- nrow(normals)
-  if (n < 7L) {
-    warning(
-      "Fewer than 7 fault-slip measurements: solution may be ",
-      "underdetermined."
-    )
+  v <- .fault_vectors(x, min_n = 2L, need_sense = FALSE)
+  if (nrow(x) < 7L) {
+    warning("Fewer than 7 fault-slip measurements: solution may be underdetermined.")
   }
-
-  # 1. Compute poles to M-planes and f-poles  (Eqs. 14, 19)
-  # n_vec = fault plane normal  (n in paper)
-  # b_vec = pole to M-plane     (b in paper) = n x v  (Fig. 1)
-  # f-pole (bf, Eq. 19): bf = [b1n1, b1n2, b1n3, b2n1, ..., b3n3] / |.|
-  b <- crossprod(normals, slips)
-
-  n1 <- normals[, 1]
-  n2 <- normals[, 2]
-  n3 <- normals[, 3]
-
-  b1 <- b[, 1]
-  b2 <- b[, 2]
-  b3 <- b[, 3]
-
-  if (type == "9d") {
-    f <- cbind(
-      b1 * n1, b1 * n2, b1 * n3,
-      b2 * n1, b2 * n2, b2 * n3,
-      b3 * n1, b3 * n2, b3 * n3
-    )
-    f <- f / sqrt(rowSums(f * f))
-
-    # 2. Second moment tensor  (Eq. 21)
-    M <- crossprod(f)
-
-    # 3. Eigen-decomposition; second eigenvector = best estimate of the slip vector
-    #    (Eq. 20)
-    eM <- eigen(M, symmetric = TRUE)
-    MSort <- order(Re(eM$values)) # ascending
-    val_M <- Re(eM$values)[MSort]
-    vec_M <- t(Re(eM$vectors))[MSort, ] # rows = eigenvectors
-
-    s <- vec_M[2, ] # second eigenvector in ascending rank
-
-    # 4. Build inverted slip tensor; symmetric + antisymmetric decomposition
-    #    (Eqs. 8–10; algorithm steps 6–7)
-    T_mat <- matrix(s, 3, 3, byrow = TRUE) * tsign
-    Ts <- (T_mat + t(T_mat)) / 2 # b_T_hat_S
-    Ta <- (T_mat - t(T_mat)) / 2 # b_T_hat_A
-
-
-    # 5. Principal axes and shape ratio from symmetric part  (Eqs. 2–5)
-    eTs <- eigen(Ts, symmetric = TRUE)
-    val_Ts <- eTs$values
-    vec_Ts <- eTs$vectors
-
-    phi <- (val_Ts[2] - val_Ts[3]) / (val_Ts[1] - val_Ts[3])
-
-    # Reconstruct reduced symmetric tensor T_S = V D V^T  (Eq. 5)
-    # V has eigenvectors as columns = t(vec_Ts)
-    # Norm <- t(vec_Ts) %*% diag(c(nval_Ts[1], nval_Ts[2], 0)) %*% vec_Ts
-
-    # Because the diagonal is (1, phi, 0), the Eq. is actually equivalent to:
-    v1 <- vec_Ts[, 1]
-    v2 <- vec_Ts[, 2]
-    Norm <- tcrossprod(v1) + phi * tcrossprod(v2)
-
-    # 6. Vorticity axis and magnitude  (Eqs. 12–13, 22)
-    # Normalise antisymmetric part: b_T_A = b_T_hat_A * (T_S / b_T_hat_S)
-    ratio <- Norm / Ts
-    ratio[Ts == 0 & Norm == 0] <- 0 # guard 0/0 -> 0
-    Ta <- Ta * ratio
-
-    # Axial vector of T_A (Eq. 10)
-    w <- as.Vec3(c(Ta[3, 2], Ta[1, 3], Ta[2, 1]))
-    w_xyz <- vnorm(w)
-    w_mag <- -2 * vlength(w)
-
-    # Enforce downward-pointing convention
-    # if (nw[3] >= 0) nw <- -nw else wlen <- -wlen
-  } else {
-    # --- 6D f-pole (Eq. 15): f = [b1n1, b2n2, b3n3, b1n2+b2n1, ...] ---
-    f6 <- cbind(
-      b1 * n1,
-      b2 * n2,
-      b3 * n3,
-      b1 * n2 + b2 * n1,
-      b2 * n3 + b3 * n2,
-      b1 * n3 + b3 * n1
-    )
-    f6 <- f6 / sqrt(rowSums(f6 * f6))
-
-    M6 <- crossprod(f6)
-
-    eM6 <- eigen(M6, symmetric = TRUE)
-    M6Sort <- order(eM6$values)
-    val_M6 <- eM6$values[M6Sort]
-    vec_M6 <- t(eM6$vectors)[M6Sort, ]
-
-    s6 <- vec_M6[2, ] # second eigenvector in ascending rank (Eq. 16)
-
-
-    # 6D: symmetric by construction (Eq. 16)
-    T6_mat <- matrix(
-      c(
-        s6[1], s6[4], s6[6],
-        s6[4], s6[2], s6[5],
-        s6[6], s6[5], s6[3]
-      ),
-      nrow = 3,
-      byrow = TRUE
-    )
-    Ts <- T6_mat * tsign
-
-    eT6 <- eigen(Ts, symmetric = TRUE)
-    val_Ts <- eT6$values
-    vec_Ts <- eT6$vectors
+  
+  fit <- .hansen(v$n, v$s, type)
+  Ti <- if (flip) -fit$Ti else fit$Ti
+  sigma <- (Ti + t(Ti)) / 2
+  method <- paste0("hansen (", type, ")")
+  
+  if (type == "6d") {
+    return(.inversion_result(sigma, x, method = method, M = fit$M, flip = flip))
   }
-
-  principal_axes <- as.Vec3(t(vec_Ts))
-  rownames(principal_axes) <- names(val_Ts) <- c("sigma1", "sigma2", "sigma3")
-
-  # 8.
-  stress_shape <- stress_shape(Ts)
-
-  # --- Step 4: Per-fault diagnostics ---
-  misfit <- slip_inversion_misfit(Ts, x)
-
-  # Angle between slip planes and sigma 1
-  theta <- vapply(seq_len(n), function(i) {
-    angle(Plane(x[i, ]), principal_axes[1, ])
-  }, numeric(1))
-
-  # Theoretically resolved shear stress on plane
-  sigma_s_mean <- mean(abs(shear_stress(val_Ts[1], val_Ts[3], theta)))
-
-  SHmax <- SH(principal_axes[1, ], principal_axes[2, ], principal_axes[3, ], R = stress_shape$R)
-
-
-  # 9 results
-
-  res <- list(
-    stress_tensor = as.ellipsoid(Ts),
-    principal_axes = Line(principal_axes),
-    principal_vals = val_Ts,
-    # principal_faults = pfaults,
-    stress_shape = stress_shape,
-    tau_mean = sigma_s_mean,
-    # stress_components = cbind(shearnorm, tendency),
-    misfit = misfit,
-    SHmax = SHmax
+  
+  w <- .hansen_vorticity(Ti)
+  .inversion_result(sigma, x,
+                    method = method,
+                    vorticity_mag = -2 * sqrt(sum(w^2)),
+                    vorticity_axis = as.Vec3(matrix(w, 1L)),
+                    M = fit$M,
+                    Ti = Ti,
+                    Ta = (Ti - t(Ti)) / 2,
+                    slip_tensor = Ti,
+                    flip = flip
   )
+}
 
-  if (type == "9d") {
-    append(res, list(
-      vorticity_mag = w_mag,
-      vorticity_axis = w,
-      M = M,
-      Ti = T_mat,
-      # Ts = Ts,
-      Ta = Ta,
-      method = "hansen (9d)"
-    ))
-  } else {
-    append(res, list(M = M6, method = "hansen (6d)"))
+# Second moment tensor M (Eq. 21) and inverted slip tensor Ti (Eqs. 16, 20)
+.hansen <- function(n, s, type) {
+  b <- .cross_rows(n, s) # poles to the M-planes
+  
+  f <- if (type == "9d") { # Eq. 19
+    cbind(b[, 1] * n, b[, 2] * n, b[, 3] * n)
+  } else { # Eq. 15
+    cbind(
+      b * n,
+      b[, 1] * n[, 2] + b[, 2] * n[, 1],
+      b[, 2] * n[, 3] + b[, 3] * n[, 2],
+      b[, 1] * n[, 3] + b[, 3] * n[, 1]
+    )
   }
+  f <- f / sqrt(rowSums(f^2))
+  M <- base::crossprod(f)
+  
+  # The lowest eigenvalue of M is always 0 and belongs to the isotropic tensor,
+  # because b is normal to n. Without it, the second eigenvector is the lowest one
+  # that remains. This also holds for perfect data, where both eigenvalues are 0.
+  iso <- if (type == "9d") as.vector(diag(3)) else c(1, 1, 1, 0, 0, 0)
+  K <- qr.Q(qr(iso), complete = TRUE)[, -1]
+  t2 <- drop(K %*% eigen(base::crossprod(K, M %*% K), symmetric = TRUE)$vectors[, ncol(K)])
+  
+  Ti <- if (type == "9d") {
+    matrix(t2, 3L, byrow = TRUE)
+  } else {
+    .sym3(t2[1], t2[2], t2[3], xy = t2[4], yz = t2[5], xz = t2[6])
+  }
+  # The sign of an eigenvector is arbitrary: the slip senses decide
+  list(M = M, Ti = Ti * .sense_sign(Ti, n, s))
+}
+
+# Axial vector of the antisymmetric part, for the reduced tensor with
+# sigma1 - sigma3 = 1 (Eqs. 10, 12)
+.hansen_vorticity <- function(Ti) {
+  vals <- eigen((Ti + t(Ti)) / 2, symmetric = TRUE, only.values = TRUE)$values
+  Ta <- (Ti - t(Ti)) / 2 / (vals[1] - vals[3])
+  c(Ta[3, 2], Ta[1, 3], Ta[2, 1])
 }
 
 #' 9D Direct Inversion for Fault Slip Including Vorticity with Confidence Intervals
@@ -359,7 +255,7 @@ slip_inversion_hansen <- function(x, flip = FALSE, type = c("9d", "6d")) {
 #'
 #' @examples
 #' set.seed(20250411)
-#' res <- slip_inversion_hansen_boot(osmundsen2010, n_iter = 100, n = 1000, res = 100)
+#' res <- slip_inversion_hansen_boot(osmundsen2010, n_iter = 100, res = 100)
 #'
 #' # some stress shape
 #' phi_val <- round(res$phi_CI, 2)
@@ -385,129 +281,35 @@ slip_inversion_hansen <- function(x, flip = FALSE, type = c("9d", "6d")) {
 #'
 #' dev.off()
 slip_inversion_hansen_boot <- function(
-  x,
-  # friction = 0.6,
-  flip = FALSE,
-  type = c("9d", "6d"),
-  n_iter = 100L,
-  conf.level = 0.95,
-  ...
+    x,
+    flip = FALSE,
+    type = c("9d", "6d"),
+    n_iter = 100L,
+    conf.level = 0.95,
+    ...
 ) {
   type <- match.arg(type)
-  best.fit <- slip_inversion_hansen(x, flip = flip, type = type)
-
+  best <- slip_inversion_hansen(x, flip = flip, type = type)
   if (n_iter == 0) {
-    return(best.fit)
-  } else {
-    normals <- unclass(Vec3(Plane(x)))
-    slips <- if (is.Fault(x)) Ray(x) else Line(x)
-    slips <- unclass(Vec3(slips))
-
-    nx <- nrow(normals)
-
-    tsign <- if (flip) -1 else 1
-
-    # bootstrap results
-    res_boot <- future.apply::future_lapply(seq_len(n_iter), function(i) {
-      idx <- sample.int(nx, replace = TRUE)
-      x_sample <- x[idx, ]
-      res <- slip_inversion_hansen(x[idx, ], flip = flip, type = type)
-      sigma <- res$stress_tensor
-      w <- res$vorticity_axis
-      list(sigma = sigma, w = w)
-    }, future.seed = TRUE)
-
-    tau_boot <- lapply(res_boot, function(x) x$sigma)
-
-    princ_boot <- lapply(tau_boot, sigma2stress)
-
-
-    # calculate confidence intervals from bootstrap results
-    sigma_vec1 <- do.call(rbind, lapply(princ_boot, function(x) {
-      x$axes[1, ]
-    })) |>
-      confidence_ellipse(alpha = 1 - conf.level, ...)
-
-    sigma_vec2 <- do.call(rbind, lapply(princ_boot, function(x) {
-      x$axes[2, ]
-    })) |>
-      confidence_ellipse(alpha = 1 - conf.level, ...)
-
-    sigma_vec3 <- do.call(rbind, lapply(princ_boot, function(x) {
-      x$axes[3, ]
-    })) |>
-      confidence_ellipse(alpha = 1 - conf.level, ...)
-
-
-    # Vorticity
-    if (type == "9d") {
-      vort_boot <- lapply(res_boot, function(x) x$w)
-      vorticity_mag <- do.call(rbind, lapply(vort_boot, function(x) {
-        -2 * vlength(x)
-      })) |>
-        stats::t.test(conf.level = conf.level)
-
-      vort_vec3 <- do.call(rbind, vort_boot) |>
-        confidence_ellipse(alpha = 1 - conf.level, ...)
-    }
-
-    params_boot <- lapply(tau_boot, stress_shape)
-
-    R_boot <- vapply(params_boot, function(x) {
-      x$R
-    }, FUN.VALUE = numeric(1)) |>
-      stats::t.test(conf.level = conf.level)
-
-    phi_boot <- 1 - rev(R_boot$conf.int)
-
-
-    bott_boot <- vapply(params_boot, function(x) {
-      x$bott
-    }, FUN.VALUE = numeric(1)) |>
-      stats::t.test(conf.level = conf.level)
-
-    sigma_boot0 <- vapply(princ_boot, function(x) {
-      x$vals
-    }, FUN.VALUE = numeric(3)) |>
-      t()
-    sigma_boot <- sapply(1:3, function(col) {
-      sigma_boot_col <- stats::t.test(sigma_boot0[, col], conf.level = conf.level)
-      sigma_boot_col$conf.int
-    })
-    colnames(sigma_boot) <- names(best.fit$principal_vals)
-    attr(sigma_boot, "conf.level") <- conf.level
-
-
-    alpha_CI <- stats::t.test(best.fit$misfit$alpha, conf.level = conf.level)
-    rup_CI <- stats::t.test(best.fit$misfit$rup, conf.level = conf.level)
-
-    SHmax_CI <- vapply(tau_boot, function(x) {
-      phi <- stress_shape(x)$phi
-      principal_axes <- sigma2stress(x)$axes
-      SH(principal_axes[1, ], principal_axes[2, ], principal_axes[3, ], R = phi)
-    }, FUN.VALUE = numeric(1)) |>
-      stats::t.test(conf.level = conf.level)
-
-    res <- append(best.fit, list(
-      principal_axes_CI = list(sigma1 = sigma_vec1, sigma2 = sigma_vec2, sigma3 = sigma_vec3),
-      principal_vals_CI = sigma_boot,
-      SHmax_CI = SHmax_CI$conf.int,
-      R_CI = R_boot$conf.int,
-      phi_CI = phi_boot,
-      bott_CI = bott_boot$conf.int,
-      alpha_CI = alpha_CI$conf.int,
-      rup_CI = rup_CI$conf.int
-    ))
-
-    if (type == "9d") {
-      append(res, list(
-        vorticity_mag_CI = vorticity_mag$conf.int,
-        vorticity_axis_CI = vort_vec3
-      ))
-    } else {
-      res
-    }
+    return(best)
   }
+  
+  v <- .fault_vectors(x, min_n = 2L, need_sense = FALSE)
+  tsign <- if (flip) -1 else 1
+  Ti <- .boot_inversion(nrow(x), n_iter, function(i) {
+    tsign * .hansen(v$n[i, ], v$s[i, ], type)$Ti
+  })
+  
+  res <- append(best, .inversion_ci(best, lapply(Ti, function(m) (m + t(m)) / 2), conf.level, ...))
+  if (type == "6d") {
+    return(res)
+  }
+  
+  w <- t(vapply(Ti, .hansen_vorticity, numeric(3L)))
+  append(res, list(
+    vorticity_mag_CI = .quantile_ci(-2 * sqrt(rowSums(w^2)), conf.level),
+    vorticity_axis_CI = confidence_ellipse(as.Vec3(w), alpha = 1 - conf.level, bootstrap = FALSE, ...)
+  ))
 }
 
 #' Convert Hansen's vorticity parameter to the kinematic vorticity number.
@@ -540,8 +342,6 @@ slip_inversion_hansen_boot <- function(
 #' 
 #' @examples
 #' vorticity_hansen(0.87, phi = c(1, 0.5, 0))
-vorticity_hansen <- function(omega, phi = log(Y/Z) / log(X/Z), X = NULL, Y = NULL, Z = NULL){
-  abs(omega) / (
-    sqrt(2) * sqrt((1 + phi^2 - (1-phi)^2)/2)
-  )
+vorticity_hansen <- function(omega, phi = log(Y / Z) / log(X / Z), X = NULL, Y = NULL, Z = NULL) {
+  abs(omega) / sqrt(2 * (1 + phi^2 - (1 + phi)^2 / 3))
 }

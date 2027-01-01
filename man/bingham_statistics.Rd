@@ -14,9 +14,10 @@ bingham_statistics(x, w = NULL, na.rm = TRUE)
 \item{x}{object of class \code{"Vec3"}, \code{"Line"}, \code{"Ray"}, or \code{"Plane"}, where the
 rows are the observations and the columns are the coordinates.}
 
-\item{w}{numeric. Optional weights for each observation.}
+\item{w}{numeric. Optional weights, one for each observation. Only their ratios
+matter, i.e. \code{w} and \code{10 * w} give the same result.}
 
-\item{na.rm}{logical. Whether \code{NA} values should be removed before the computation proceeds.}
+\item{na.rm}{logical. Whether observations with \code{NA} values (also in \code{w}) should be removed before the computation proceeds.}
 }
 \value{
 list
@@ -39,15 +40,12 @@ The concentrations and confidence angles follow from the eigenvalues
 k_\text{min} = \frac{1 + \lambda_1}{2 \lambda_2}, \quad
 \alpha_{95} = \frac{140^\circ}{\sqrt{k n}}}
 The confidence angles hold for concentrated data only and are too small for
-dispersed data. Use \code{\link[=bingham_ellipse]{bingham_ellipse()}} for the latter.
+dispersed data. Use \code{\link[=bingham_ellipse]{bingham_ellipse()}} for the latter. If there are weights, \eqn{n} is the effective
+sample size, see \code{\link[=sph_mean]{sph_mean()}}.
 }
 \examples{
 set.seed(1234)
 x <- rfb(100, mu = Line(120, 50), k = 15, A = diag(c(-5, 0, 5)))
-
-stereoplot()
-stereo_point(x)
-
 bingham_statistics(x)
 }
 \seealso{

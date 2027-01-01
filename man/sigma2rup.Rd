@@ -11,7 +11,7 @@ sigma2rup(sigma, fault, lambda = sqrt(3)/2)
 
 \item{fault}{\code{"Fault"} object where the rows are the observations, and the columns the coordinates.}
 
-\item{lambda}{numeric. The maximum shear stress. \eqn{\sqrt(3)/2} by default.}
+\item{lambda}{numeric. The maximum shear stress. \eqn{\sqrt{3}/2} by default.}
 }
 \value{
 numeric. The per-fault "ratio upsilon" (RUP) parameter in percent.
@@ -30,7 +30,9 @@ if 50\%<RUP\eqn{\le} 75\%, and poor otherwise.
 Angelier (1990) introduced the \emph{ratio upsilon}, which is the ratio of \eqn{\upsilon_i} to the largest shear stress on a fault \eqn{i}
 expressed in percentage:
 \deqn{\text{RUP} = \upsilon_i / \lambda \times 100}
-where \eqn{\lambda = \frac{\sqrt{3}}{2}} is the maximum shear stress.
+where \eqn{\lambda = \frac{\sqrt{3}}{2}} is the maximum shear stress. This holds for
+principal values with \eqn{\sigma_1^2 + \sigma_2^2 + \sigma_3^2 = 3/2}, so \code{sigma} is scaled
+accordingly. The result does not depend on the magnitude of \code{sigma}.
 }
 \examples{
 f <- angelier1990$TYM

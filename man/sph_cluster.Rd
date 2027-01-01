@@ -31,10 +31,16 @@ where the rows are the observations and the columns are the coordinates.}
 \item{...}{optional arguments passed to cluster algorithm.}
 }
 \value{
-output of applied cluster function
+output of applied cluster function. The element \code{cluster} gives the cluster of each observation.
 }
 \description{
 Finds \code{k} groups of clusters using the angular distance matrix
+}
+\details{
+\code{"kmeans"} and \code{"clara"} need coordinates instead of distances. They use the unit vectors
+\eqn{\mathbf{x}} for rays and vectors, and the products \eqn{\mathbf{x} \mathbf{x}^\mathsf{T}} for lines and planes
+(which are the same for \eqn{\mathbf{x}} and \eqn{-\mathbf{x}}). For pairs and faults, the coordinates are the
+distances to all other observations.
 }
 \examples{
 set.seed(20250411)
@@ -45,8 +51,8 @@ x123 <- rbind(x1, x2, x3)
 cl <- sph_cluster(x123, k = 3)
 plot(x123, col = cl$cluster)
 
-# sph_cluster(simongomez, k = 3)
+sph_cluster(simongomez, k = 3)
 }
 \seealso{
-\code{\link[=dist]{dist()}}
+\code{\link[=sph_dist]{sph_dist()}}
 }

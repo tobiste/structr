@@ -17,9 +17,11 @@ slip_inversion_angelier(
 \item{x}{\code{"Fault"} object where the rows are the observations, and the columns
 the coordinates. Must have at least 4 fault measurements.}
 
-\item{weights}{numeric. Weightings for the faults. Must have the same length as \code{x}}
+\item{weights}{numeric. Weights of the squared misfits of the faults. Must have the
+same length as \code{x}. Faults with weight 0 are ignored; missing weights are replaced
+by the mean weight.}
 
-\item{max_iter}{integer. Maximum iteration count (default \code{50}) for Mostafa (2005)
+\item{max_iter}{integer. Maximum iteration count (default \code{100}) for Mostafa (2005)
 optimization. Set to \code{0} for no optimization.}
 
 \item{tol}{numeric. Convergence tolerance on max absolute change in TR elements between iterations. Defaults to \code{getOption("structr.tol")}.}
@@ -29,20 +31,8 @@ optimization. Set to \code{0} for no optimization.}
 \item{flip}{logical. Flip if you want to have the negative stress tensor, i.e. sigma 1 and 3 will be flipped.}
 }
 \value{
-a named list with the following components:
-\describe{
-\item{\code{sigma}}{\code{"ellipsoid"} object. Best-fit devitoric stress tensor in input coordinate frame}
-\item{\code{principal_axes}}{\code{"Line"} objects. Orientation of the principal stress axes as unit vectors (max to min)}
-\item{\code{tensor_params}}{the four tensor parameters (Eq. 4.87)}
-\item{\code{principal_vals}}{eigenvalues of the stress tensor (\eqn{\sigma_1 >= \sigma_2 >= \sigma_3})}
-\item{\code{stress_shape}}{list Stress shape ratio. See \code{\link[=stress_shape]{stress_shape()}}.}
-\item{\code{misfit}}{list. Misfit parameters. See \code{\link[=slip_inversion_misfit]{slip_inversion_misfit()}}.}
-\item{\code{SHmax}}{numeric. Direction of maximum horizontal stress (in degrees)}
-\item{\code{tau_mean}}{numeric. Average resolved shear stress on each plane. Should be close to 1.}
-\item{\code{stress_components}}{matrix. The resolved shear and normal stresses, the slip and dilation tendency on each plane. See \code{\link[=sigma2shearnorm]{sigma2shearnorm()}} and \code{\link[=sigma2tendency]{sigma2tendency()}}.}
-\item{\code{n_iter}}{number of Mostafa iterations performed}
-\item{\code{method}}{character. The inversion method used, equal to \code{method} argument.}
-}
+Additionally, \code{tensor_params} (the four tensor parameters, Eq. 4.87) and \code{n_iter}
+(number of Mostafa iterations performed).
 }
 \description{
 Direct inversion after the algorithm of Angelier (1990) with
@@ -59,16 +49,17 @@ The reduced stress tensor (Eq. 4.87) is parameterised as:
 with two normalisation constraints (Pascal, 2022; Eqs 4.88–4.89):
 \enumerate{
 \item \eqn{T_{11} + T_{22} + T_{33} = 0}            (deviator)
-\item \eqn{T_{11}^2 + T_{22}^2 + T_{33}^2 = 3/2}   (fixes \eqn{\lambda = \sqrt(3)/2})
+\item \eqn{T_{11}^2 + T_{22}^2 + T_{33}^2 = 3/2}   (fixes \eqn{\lambda = \sqrt{3}/2})
 }
 
 The four unknowns are \eqn{\psi}, \eqn{d}, \eqn{e}, \eqn{f}.
 
 Minimisation function (Eq. 4.101):
-\eqn{F_4 = \sum_i \upsilon_i^2},  where \eqn{\upsilon_i = \lambda * \hat{s}_i - \tau_i}
+\eqn{F_4 = \sum_i w_i \upsilon_i^2},  where \eqn{\upsilon_i = \lambda * \hat{s}_i - \tau_i}
 
 \eqn{dF_4/d(d,e,f)} = 0 yields a 3x3 linear system in (\eqn{d},\eqn{e},\eqn{f}) given \eqn{\psi}.
-\eqn{dF_4/d\psi = 0} is nonlinear; solved here by grid search + Brent refinement.
+\eqn{dF_4/d\psi = 0} is nonlinear; solved here by grid search over the full
+range of \eqn{\psi} from 0 to \eqn{2\pi} + Brent refinement.
 
 Mostafa (2005) replaces the global \eqn{\lambda} with per-fault \eqn{\lambda_i} equal to
 the shear traction magnitude on each plane and iterates until convergence.
@@ -79,9 +70,8 @@ This could be done using \code{\link[=scale_weights]{scale_weights()}} which sca
 
 \if{html}{\out{<div class="sourceCode r">}}\preformatted{ # run a first inversion:
  first <- slip_inversion_angelier(x)
- first$
 
- # in the
+ # then use its misfits as weights:
  second <- slip_inversion_angelier(x, weights = scale_weights(first$misfit$rup, error_type = 'rup'))
  print(second)
 }\if{html}{\out{</div>}}
