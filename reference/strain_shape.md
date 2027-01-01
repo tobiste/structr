@@ -1,7 +1,7 @@
-# Principal Stretches, Strain and Shape Parameters based on the Orientation Tensor.
+# Principal Stretches, Strain and Shape Parameters based on the Orientation Tensor
 
 Principal Stretches, Strain and Shape Parameters based on the
-Orientation Tensor.
+Orientation Tensor
 
 ## Usage
 
@@ -11,25 +11,13 @@ principal_stretch(x, ...)
 # Default S3 method
 principal_stretch(x, ...)
 
-# S3 method for class 'Vec3'
+# S3 method for class 'spherical'
 principal_stretch(x, ...)
 
-# S3 method for class 'Line'
+# S3 method for class 'defgrad'
 principal_stretch(x, ...)
 
-# S3 method for class 'Ray'
-principal_stretch(x, ...)
-
-# S3 method for class 'Plane'
-principal_stretch(x, ...)
-
-# S3 method for class 'ortensor'
-principal_stretch(x, ...)
-
-# S3 method for class 'ellipsoid'
-principal_stretch(x, ...)
-
-principal_strain(x)
+principal_strain(x, ...)
 
 shape_params(x, ...)
 
@@ -39,10 +27,10 @@ shape_params(x, ...)
 # S3 method for class 'spherical'
 shape_params(x, ...)
 
-# S3 method for class 'ortensor'
+# S3 method for class 'ellipsoid'
 shape_params(x, ...)
 
-# S3 method for class 'ellipsoid'
+# S3 method for class 'defgrad'
 shape_params(x, ...)
 ```
 
@@ -50,9 +38,9 @@ shape_params(x, ...)
 
 - x:
 
-  object of class `"ortensor"`, `"ellipsoid"`, or `"Vec3"`, `"Line"`,
-  `"Ray"`, `"Plane"`, `"Pair"`, or `"Fault"` where the rows are the
-  observations and the columns are the coordinates.
+  object of class `"ortensor"`, `"ellipsoid"`, `"defgrad"`, or `"Vec3"`,
+  `"Line"`, `"Ray"`, `"Plane"`, `"Pair"`, or `"Fault"` where the rows
+  are the observations and the columns are the coordinates.
 
 - ...:
 
@@ -61,55 +49,74 @@ shape_params(x, ...)
 
 ## Value
 
-list
+`principal_stretch()` and `principal_strain()` return a numeric vector
+in decreasing order, `shape_params()` a list.
 
 ## Details
 
+The principal stretches are the square roots of the eigenvalues of the
+tensor. For a deformation gradient (`"defgrad"`), they are those of its
+strain ellipsoid. Pairs and faults need the shifted tensor (the default,
+see
+[`ortensor()`](https://tobiste.github.io/structr/reference/ortensor.md)).
+
+`shape_params()` returns a list with:
+
 - `stretch_ratios`:
 
-  Sqrt of eigenvalue ratios
+  ratios of the principal stretches
 
 - `strain_ratios`:
 
-  Log of stretch ratios
+  natural logarithms of the stretch ratios
 
 - `Flinn`:
 
-  Flinn strain intensity
+  strain symmetry `k` and intensity `d`, see
+  [`flinn()`](https://tobiste.github.io/structr/reference/ellipsoid-params.md)
 
 - `Ramsay`:
 
-  strain symmetry (Ramsay, 1983)
+  strain intensity and symmetry (Ramsay, 1983)
 
 - `Woodcock`:
 
-  Woodcock shape
+  Strength \\\ln(S_1/S_3)\\ and shape \\\ln(S_1/S_2)/\ln(S_2/S_3)\\
+  (Woodcock, 1977). \\S_i\\ are the eigenvalues of the orientation
+  tensor, as in
+  [`vollmer()`](https://tobiste.github.io/structr/reference/vollmer.md)
+  and
+  [`woodcock_plot()`](https://tobiste.github.io/structr/reference/woodcock_plot.md),
+  but the principal stretches of an `"ellipsoid"`
 
-- `Waterson_intensity`:
+- `Watterson_intensity`:
 
   strain intensity (Watterson, 1968)
 
 - `Lisle_intensity`:
 
-  Intensity index (Lisle, 1985)
+  Intensity index (Lisle, 1985), from 0 to 5, calculated from the
+  eigenvalues divided by their sum
 
 - `Nadai`:
 
   natural octahedral unit strain and shear (Nadai, 1963)
 
-- `lode`:
+- `Lode`:
 
   Lode parameter (Lode, 1926)
 
 - `kind`:
 
-  Descriptive type of ellipsoid: `"O"` - isotrope, `"L"` - L-tectonite,
-  `"LLS"` - oblate L-tectonite, `"S"` - S-tectonite, `"SSL"` - prolate
-  S-tectonite
+  Descriptive type of ellipsoid: `"O"` - isotropic, `"L"` - L-tectonite
+  (Lode parameter below -0.75), `"LLS"` - L \> S tectonite (below
+  -0.15), `"LS"` - LS-tectonite, `"SSL"` - S \> L tectonite (above
+  0.15), `"S"` - S-tectonite (above 0.75)
 
 - `MAD`:
 
-  maximum angular deviation (Kirschvink, 1980)
+  maximum angular deviation in degrees (Kirschvink, 1980), of the line
+  for clusters, and of the plane for girdles
 
 - `Jelinek`:
 
@@ -218,7 +225,7 @@ shape_params(x)
 #> 
 #> $Woodcock
 #>  strength     shape 
-#>  1.500463 59.438813 
+#>  3.000927 59.438813 
 #> 
 #> $Watterson_intensity
 #> [1] 4.398959

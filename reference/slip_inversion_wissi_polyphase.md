@@ -1,9 +1,8 @@
-# Polyphase Stress Inversion via Spectral Clustering on \\S^5\\ (Stage 5).
+# Separation of Stress Phases
 
-Identifies `k` stress phases automatically using the *eigengap
-heuristic*, then runs
-[`slip_inversion_wissi()`](https://tobiste.github.io/structr/reference/slip_inversion_wissi.md)
-on each phase subset.
+Divides faults that slipped under different stress states into groups,
+and inverts each group with
+[`slip_inversion_wissi()`](https://tobiste.github.io/structr/reference/slip_inversion_wissi.md).
 
 ## Usage
 
@@ -11,8 +10,9 @@ on each phase subset.
 slip_inversion_wissi_polyphase(
   x,
   weights = NULL,
+  k = NULL,
   k_max = 4L,
-  sigma_K_deg = 30,
+  n_start = 200L,
   seed = NULL,
   ...
 )
@@ -30,32 +30,33 @@ slip_inversion_wissi_polyphase(
 
 - weights:
 
-  Optional length-`N` numeric vector of non-negative data quality
-  weights. `NA` values are replaced with the observed mean before
-  scaling (neutral imputation). The vector is normalised internally so
-  that `mean(weights) = 1`, meaning only the ratios between weights
-  matter. Use
+  numeric. Optional quality weights of the faults, one for each row of
+  `x`. Only the ratios between the weights matter. Missing weights are
+  replaced by the mean. Use
   [`scale_weights()`](https://tobiste.github.io/structr/reference/scale_weights.md)
-  to construct weights from field quality ranks, measurement errors, and
-  prior RUP values. Default: uniform weights.
+  to construct weights from field quality ranks, measurement errors, or
+  RUP values of a previous inversion.
+
+- k:
+
+  integer. Number of phases. If `NULL` (the default), it is estimated.
 
 - k_max:
 
-  Maximum number of phases to consider. Default `4`.
+  integer. Maximum number of phases to consider if `k` is `NULL`.
 
-- sigma_K_deg:
+- n_start:
 
-  Affinity bandwidth in degrees of angular stress distance. Faults
-  within this distance are considered similar. Default `30.` Increase to
-  merge nearby phases, decrease to split them.
+  integer. Number of random starts for each number of phases. Small
+  numbers may miss the best solution.
 
 - seed:
 
-  Optional RNG seed for k-means reproducibility.
+  integer. Optional seed of the random number generator.
 
 - ...:
 
-  Additional arguments passed to
+  arguments passed to
   [`slip_inversion_wissi()`](https://tobiste.github.io/structr/reference/slip_inversion_wissi.md)
   for each phase.
 
@@ -65,25 +66,41 @@ A named list with:
 
 - `assignment`:
 
-  integer vector of length N (phase label 1..k per fault)
+  integer. The phase of each fault. The first phase is the largest one.
 
 - `k_opt`:
 
-  number of phases identified
+  number of phases
 
-- `gaps`:
+- `bic`:
 
-  Laplacian eigenvalue gaps (*eigengap* criterion)
+  BIC for each number of phases. `NA` if there are too few faults.
 
 - `phase_results`:
 
-  list of `k`
+  list of the
   [`slip_inversion_wissi()`](https://tobiste.github.io/structr/reference/slip_inversion_wissi.md)
-  results, one per phase
+  results, one for each phase
 
-- `D_mat`:
+## Details
 
-  N x N pairwise ASD matrix between fault poles (degrees)
+The algorithm works like k-means clustering, but the centers are stress
+tensors: each fault is assigned to the tensor with the smallest misfit
+\\\|\lambda \hat{s}\_i - \tau_i\|\\, then the tensor of each group is
+determined again, until the groups do not change. The best of `n_start`
+random starts is used. Each phase needs at least 5 faults.
+
+The number of phases has the smallest Bayesian information criterion
+(BIC). It is calculated from a von Mises distribution of the angles
+between slip and shear traction, with 4 parameters for each tensor. If
+the values in `bic` differ by less than about 2, the data do not decide
+between these numbers of phases, and `k` should be chosen from field
+evidence.
+
+A fault can fit several stress states. Therefore, the assignment of
+single faults is uncertain, even if the number of phases and the tensors
+are correct. Check the result against field evidence, such as
+cross-cutting striations.
 
 ## See also
 
@@ -94,36 +111,35 @@ Other wissi:
 ## Examples
 
 ``` r
-res <- slip_inversion_wissi_polyphase(angelier1990$KAM, sigma_K_deg = 15)
-#> Warning: 9 of 28 faults slipped against the predicted shear traction. The result may be meaningless.
+set.seed(20250411)
 
-# check amount of clusters detected
+# Mix normal faults with reverse faults (normal faults with the opposite sense)
+reverse <- angelier1990$MD1
+reverse[, 5] <- -reverse[, 5]
+x <- rbind(angelier1990$TYM, reverse)
+
+res <- slip_inversion_wissi_polyphase(x)
+res$bic
+#>        1        2        3        4 
+#> 201.8175 155.9196 181.5054 229.8487 
 res$k_opt
-#> [1] 3
-
+#> [1] 2
+table(res$assignment, rep(c("TYM", "MD1 reversed"), c(nrow(angelier1990$TYM), nrow(reverse))))
+#>    
+#>     MD1 reversed TYM
+#>   1            0  37
+#>   2           20   1
 
 # plot the results in lambert projection:
-cols <- assign_col_d(seq_len(res$k_opt)) #'
-par(mfrow = c(1, 2))
-
+cols <- assign_col_d(seq_len(res$k_opt))
 stereoplot()
-angelier(angelier1990$KAM, col = assign_col_d(res$assignment))
-legend("topleft", title = "Phases", fill = cols, legend = 1:3)
-
-
-stereoplot()
-angelier(angelier1990$KAM, col = "grey")
+angelier(x, col = cols[res$assignment])
 for (k in seq_len(res$k_opt)) {
-  res_k <- res$phase_results[[k]]
-  points(res_k$principal_axes, col = cols[k], pch = 16:18, cex = 2)
+  points(res$phase_results[[k]]$principal_axes, col = cols[k], pch = 16:18, cex = 2)
 }
+legend("topleft", title = "Phases", fill = cols, legend = seq_len(res$k_opt))
 legend("topright",
   title = "Principal axes", pch = 16:18, col = "black",
   legend = c("S1", "S2", "S3")
 )
-
-
-dev.off()
-#> null device 
-#>           1 
 ```

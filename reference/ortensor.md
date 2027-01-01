@@ -1,7 +1,7 @@
 # Orientation Tensor
 
 3D orientation tensor, which characterize data distribution using
-eigenvalue method. See (Watson 1966, Scheidegger 1965).
+eigenvalue method. See (Watson 1966, Scheidegger 1964).
 
 ## Usage
 
@@ -10,29 +10,23 @@ is.ortensor(object)
 
 as.ortensor(object)
 
-ortensor(x, norm, w, shift)
+ortensor(x, ...)
 
-# S3 method for class 'Vec3'
-ortensor(x, norm = TRUE, w = NULL, shift = NULL)
+# Default S3 method
+ortensor(x, norm = TRUE, w = NULL, ...)
 
-# S3 method for class 'Line'
-ortensor(x, norm = TRUE, w = NULL, shift = NULL)
-
-# S3 method for class 'Ray'
-ortensor(x, norm = TRUE, w = NULL, shift = NULL)
-
-# S3 method for class 'Plane'
-ortensor(x, norm = TRUE, w = NULL, shift = NULL)
+# S3 method for class 'spherical'
+ortensor(x, norm = TRUE, w = NULL, ...)
 
 # S3 method for class 'Pair'
-ortensor(x, norm = TRUE, w = NULL, shift = TRUE)
+ortensor(x, norm = TRUE, w = NULL, shift = TRUE, ...)
 ```
 
 ## Arguments
 
 - object:
 
-  3x3 matrix
+  square matrix
 
 - x:
 
@@ -40,13 +34,18 @@ ortensor(x, norm = TRUE, w = NULL, shift = TRUE)
   `"Fault"`, where the rows are the observations and the columns are the
   coordinates.
 
+- ...:
+
+  arguments passed to methods
+
 - norm:
 
-  logical. Whether the tensor should be normalized or not.
+  logical. Whether the tensor is divided by the sum of the weights (the
+  default), so that its eigenvalues add up to 1.
 
 - w:
 
-  numeric. weightings
+  numeric. Optional non-negative weights, one for each observation.
 
 - shift:
 
@@ -69,7 +68,14 @@ ortensor(x, norm = TRUE, w = NULL, shift = TRUE)
 Let \\(x_1, y_1, z_1), \ldots, (x_n, y_n, z_n)\\ be a collection of unit
 vectors or axes, and define the *orientation matrix* \$\$\mathbf{T} =
 \frac{1}{n} \sum\_{i=1}^{n} (x_i, y_i, z_i)^\mathsf{T} (x_i, y_i,
-z_i)\$\$
+z_i)\$\$ With weights \\w_i\\, each summand is multiplied by \\w_i\\,
+and \\n\\ is \\\sum w_i\\. Observations with missing coordinates or
+weights are ignored.
+
+For `"Pair"` and `"Fault"` objects, the tensor is the difference between
+the orientation tensors of the lines and of the poles (Lisle 1989). Its
+eigenvalues range from -1 to 1. The shifted tensor \\(\mathbf{T} +
+\mathbf{E}) / 3\\ has non-negative eigenvalues that add up to 1.
 
 ## References
 

@@ -89,12 +89,14 @@ It can be used to represents either ellipsoid objects or finite strain ellipsoid
 
 
 <dl><dt id="arg-x">x<a class="anchor" aria-label="anchor" href="#arg-x"></a></dt>
-<dd><p>Either a matrix or a <code>"defgrad"</code> object</p></dd>
+<dd><p>Either a symmetric matrix (the ellipsoid tensor) or a <code>"defgrad"</code>
+object. The product of two <code>"defgrad"</code> objects is a plain matrix: convert it
+with <code><a href="defgrad.html">as.defgrad()</a></code> first.</p></dd>
 
 
 <dt id="arg-left">left<a class="anchor" aria-label="anchor" href="#arg-left"></a></dt>
 <dd><p>logical. <code>TRUE</code>  for left Cauchy–Green deformation tensor (or
-Finger deformation tensor, the default), <code>FALSE</code> for for right Cauchy–Green deformation tensor (or Green’s deformation tensor)</p></dd>
+Finger deformation tensor, the default), <code>FALSE</code> for right Cauchy–Green deformation tensor (or Green’s deformation tensor)</p></dd>
 
 
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>

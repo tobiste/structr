@@ -70,16 +70,7 @@
 <span><span class="co"># Default S3 method</span></span>
 <span><span class="fu">projected_mean</span><span class="op">(</span><span class="va">x</span>, <span class="va">...</span><span class="op">)</span></span>
 <span></span>
-<span><span class="co"># S3 method for class 'Vec3'</span></span>
-<span><span class="fu">projected_mean</span><span class="op">(</span><span class="va">x</span>, w <span class="op">=</span> <span class="cn">NULL</span>, <span class="va">...</span><span class="op">)</span></span>
-<span></span>
-<span><span class="co"># S3 method for class 'Ray'</span></span>
-<span><span class="fu">projected_mean</span><span class="op">(</span><span class="va">x</span>, w <span class="op">=</span> <span class="cn">NULL</span>, <span class="va">...</span><span class="op">)</span></span>
-<span></span>
-<span><span class="co"># S3 method for class 'Line'</span></span>
-<span><span class="fu">projected_mean</span><span class="op">(</span><span class="va">x</span>, w <span class="op">=</span> <span class="cn">NULL</span>, <span class="va">...</span><span class="op">)</span></span>
-<span></span>
-<span><span class="co"># S3 method for class 'Plane'</span></span>
+<span><span class="co"># S3 method for class 'spherical'</span></span>
 <span><span class="fu">projected_mean</span><span class="op">(</span><span class="va">x</span>, w <span class="op">=</span> <span class="cn">NULL</span>, <span class="va">...</span><span class="op">)</span></span>
 <span></span>
 <span><span class="co"># S3 method for class 'Pair'</span></span>
@@ -91,8 +82,8 @@
 
 
 <dl><dt id="arg-x">x<a class="anchor" aria-label="anchor" href="#arg-x"></a></dt>
-<dd><p>object of class <code>"Vec3"</code>, <code>"Line"</code>, <code>"Ray"</code>, <code>"Plane"</code>, <code>"Pair"</code>, or
-<code>"Fault"</code></p></dd>
+<dd><p>object of class <code>"Vec3"</code>, <code>"Line"</code>, <code>"Ray"</code>, <code>"Plane"</code>, <code>"Pair"</code>,
+<code>"Fault"</code>, or <code>"ortensor"</code></p></dd>
 
 
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
@@ -111,14 +102,14 @@ and <code>"Fault"</code> objects.</p></dd>
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p><code>"Vec3"</code>, <code>"Ray"</code>, <code>"Pair"</code>, and <code>"Fault"</code> objects give an object of
-the same class. <code>"Line"</code> and <code>"Plane"</code> objects give a <code>"Line"</code> (for planes,
-the mean pole).</p>
+    <p>object of the same class as <code>x</code>. If <code>x</code> is an <code>"ortensor"</code>, a vector with
+the Cartesian coordinates.</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
     <p><strong>Lines and planes:</strong> the eigenvector with the largest eigenvalue of the
-3 x 3 orientation tensor, also called <em>principal axis</em>.</p>
+3 x 3 orientation tensor, also called <em>principal axis</em>. For planes, this is
+the mean pole, returned as a plane.</p>
 <p><strong>Vectors and rays:</strong> the same axis, pointing to the side of the resultant
 vector. (The sign of an eigenvector is arbitrary.)</p>
 <p><strong>Pairs and faults:</strong> each observation is a rotation, given by a unit
@@ -168,7 +159,7 @@ three-dimensional orientational data. Journal of Structural Geology, 96,
 <span class="r-in"><span><span class="fu">projected_mean</span><span class="op">(</span><span class="va">angelier1990</span><span class="op">$</span><span class="va">TYM</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Fault object (n = 1):</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> dip_direction           dip       azimuth        plunge         sense </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>    326.595202     88.948172     56.463247      7.149729     -1.000000 </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     101.95606      68.44698     119.40780      67.50859       1.00000 </span>
 </code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

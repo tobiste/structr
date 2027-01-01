@@ -95,8 +95,8 @@ print(r)
 #>         t1))
 #>     1 - stats::pf(f, 2, 2 * n - 2)
 #> }
-#> <bytecode: 0x562df807e4c0>
-#> <environment: 0x562dfa9f0430>
+#> <bytecode: 0x5579e010a0b0>
+#> <environment: 0x5579e01f76f0>
 #> 
 
 r$pvalue(Line(60, 10))

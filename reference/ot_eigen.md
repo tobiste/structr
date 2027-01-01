@@ -44,7 +44,10 @@ list containing
 
 - `vectors`:
 
-  Eigenvectors in coordinate system of `x`
+  Eigenvectors, one in each row: a `"Vec3"` object if `x` is `"Vec3"`, a
+  matrix if `x` is an `"ortensor"`, and a `"Line"` object otherwise (for
+  planes, these are the axes of the poles). The sign of an eigenvector
+  is arbitrary.
 
 ## See also
 

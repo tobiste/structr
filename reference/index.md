@@ -511,11 +511,10 @@
   : Weighted Iterative Sigma-Space Inversion (WISSI)
 
 - [`slip_inversion_wissi_boot()`](https://tobiste.github.io/structr/reference/slip_inversion_wissi_boot.md)
-  : Bootstrap Uncertainty for a WISSI Result.
+  : Bootstrap Uncertainty for a WISSI Result
 
 - [`slip_inversion_wissi_polyphase()`](https://tobiste.github.io/structr/reference/slip_inversion_wissi_polyphase.md)
-  : Polyphase Stress Inversion via Spectral Clustering on \\S^5\\ (Stage
-  5).
+  : Separation of Stress Phases
 
 - [`slip_inversion_yamaji_sato()`](https://tobiste.github.io/structr/reference/slip_inversion_yamaji_sato.md)
   : Direct inversion For Fault slip in \\S^5\\
@@ -638,7 +637,7 @@
   [`principal_strain()`](https://tobiste.github.io/structr/reference/strain_shape.md)
   [`shape_params()`](https://tobiste.github.io/structr/reference/strain_shape.md)
   : Principal Stretches, Strain and Shape Parameters based on the
-  Orientation Tensor.
+  Orientation Tensor
 
 - [`diff_stress()`](https://tobiste.github.io/structr/reference/stress-comp.md)
   [`mean_stress()`](https://tobiste.github.io/structr/reference/stress-comp.md)

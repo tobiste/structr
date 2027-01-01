@@ -10,16 +10,7 @@ projected_mean(x, ...)
 # Default S3 method
 projected_mean(x, ...)
 
-# S3 method for class 'Vec3'
-projected_mean(x, w = NULL, ...)
-
-# S3 method for class 'Ray'
-projected_mean(x, w = NULL, ...)
-
-# S3 method for class 'Line'
-projected_mean(x, w = NULL, ...)
-
-# S3 method for class 'Plane'
+# S3 method for class 'spherical'
 projected_mean(x, w = NULL, ...)
 
 # S3 method for class 'Pair'
@@ -30,8 +21,8 @@ projected_mean(x, w = NULL, group = NULL, ...)
 
 - x:
 
-  object of class `"Vec3"`, `"Line"`, `"Ray"`, `"Plane"`, `"Pair"`, or
-  `"Fault"`
+  object of class `"Vec3"`, `"Line"`, `"Ray"`, `"Plane"`, `"Pair"`,
+  `"Fault"`, or `"ortensor"`
 
 - ...:
 
@@ -52,14 +43,14 @@ projected_mean(x, w = NULL, group = NULL, ...)
 
 ## Value
 
-`"Vec3"`, `"Ray"`, `"Pair"`, and `"Fault"` objects give an object of the
-same class. `"Line"` and `"Plane"` objects give a `"Line"` (for planes,
-the mean pole).
+object of the same class as `x`. If `x` is an `"ortensor"`, a vector
+with the Cartesian coordinates.
 
 ## Details
 
 **Lines and planes:** the eigenvector with the largest eigenvalue of the
-3 x 3 orientation tensor, also called *principal axis*.
+3 x 3 orientation tensor, also called *principal axis*. For planes, this
+is the mean pole, returned as a plane.
 
 **Vectors and rays:** the same axis, pointing to the side of the
 resultant vector. (The sign of an eigenvector is arbitrary.)
@@ -120,5 +111,5 @@ projected_mean(Pair(strabo_prj$planar, strabo_prj$linear))
 projected_mean(angelier1990$TYM)
 #> Fault object (n = 1):
 #> dip_direction           dip       azimuth        plunge         sense 
-#>    326.595202     88.948172     56.463247      7.149729     -1.000000 
+#>     101.95606      68.44698     119.40780      67.50859       1.00000 
 ```

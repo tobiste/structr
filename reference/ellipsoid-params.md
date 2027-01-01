@@ -7,101 +7,20 @@ Ellipsoid shape parameters
 ``` r
 volume(x, ...)
 
-# Default S3 method
-volume(x, ...)
-
-# S3 method for class 'ellipsoid'
-volume(x, ...)
-
-# S3 method for class 'ortensor'
-volume(x, ...)
-
-lode(x, ...)
-
-# Default S3 method
-lode(x, ...)
-
-# S3 method for class 'ellipsoid'
-lode(x, ...)
-
-# S3 method for class 'ortensor'
 lode(x, ...)
 
 nadai(x, ...)
 
-# Default S3 method
-nadai(x, ...)
-
-# S3 method for class 'ellipsoid'
-nadai(x, ...)
-
-# S3 method for class 'ortensor'
-nadai(x, ...)
-
-jelinek(x, ...)
-
-# Default S3 method
-jelinek(x, ...)
-
-# S3 method for class 'ellipsoid'
-jelinek(x, ...)
-
-# S3 method for class 'ortensor'
 jelinek(x, ...)
 
 flinn(x, ...)
 
-# Default S3 method
-flinn(x, ...)
-
-# S3 method for class 'ortensor'
-flinn(x, ...)
-
-# S3 method for class 'ellipsoid'
-flinn(x, ...)
-
-size_invariant(x, ...)
-
-# Default S3 method
-size_invariant(x, ...)
-
-# S3 method for class 'ortensor'
-size_invariant(x, ...)
-
-# S3 method for class 'ellipsoid'
 size_invariant(x, ...)
 
 strain_invariant(x, ...)
 
-# Default S3 method
-strain_invariant(x, ...)
-
-# S3 method for class 'ortensor'
-strain_invariant(x, ...)
-
-# S3 method for class 'ellipsoid'
-strain_invariant(x, ...)
-
 shape_invariant(x, ...)
 
-# Default S3 method
-shape_invariant(x, ...)
-
-# S3 method for class 'ortensor'
-shape_invariant(x, ...)
-
-# S3 method for class 'ellipsoid'
-shape_invariant(x, ...)
-
-kind(x, ...)
-
-# Default S3 method
-kind(x, ...)
-
-# S3 method for class 'ortensor'
-kind(x, ...)
-
-# S3 method for class 'ellipsoid'
 kind(x, ...)
 ```
 
@@ -110,17 +29,23 @@ kind(x, ...)
 - x:
 
   numeric. either a 3-element vector giving the ellipsoid's semi-axis
-  lengths (in any order), an object of class `"ellipsoid"`, or an object
-  of class `"ortensor"`.
+  lengths (in any order), or an object of class `"ellipsoid"`,
+  `"defgrad"`, `"ortensor"`, `"Vec3"`, `"Line"`, `"Ray"`, `"Plane"`,
+  `"Pair"`, or `"Fault"`, for which the semi-axes are given by
+  [`principal_stretch()`](https://tobiste.github.io/structr/reference/strain_shape.md).
 
 - ...:
 
   optional arguments passed to
   [`ortensor()`](https://tobiste.github.io/structr/reference/ortensor.md)
+  if `x` is orientation data
 
 ## Value
 
-positive numeric
+number. `flinn()` returns a list with the elements `k` and `d`, and
+`kind()` a character (see
+[`shape_params()`](https://tobiste.github.io/structr/reference/strain_shape.md)
+for the types).
 
 ## Details
 
@@ -134,7 +59,7 @@ Lode's parameter for **strain symmetry**: \$\$\nu = \frac{2
 \bar{\epsilon}\_3}{\bar{\epsilon}\_1-\bar{\epsilon}\_3}\$\$ with
 \\\bar{\epsilon}\_1 \geq \bar{\epsilon}\_2 \geq \bar{\epsilon}\_3\\.
 Note that \\\nu\\ is undefined for spheres, but we arbitrarily declare
-\\\nu=0\\ for them (plane strain). Otherwise \\-1 \geq \nu \geq 1\\.
+\\\nu=0\\ for them (plane strain). Otherwise \\-1 \leq \nu \leq 1\\.
 \\\nu=-1\\ for prolate spheroids (constriction) and \\\nu=1\\ for oblate
 spheroids (flattening).
 
@@ -152,9 +77,17 @@ ellipsoids (constriction).
 and **strain intensity** (Flinn 1963): \$\$d = \sqrt{(s_1/s_2 - 1)^2 +
 (s_2/s_3 - 1)^2}\$\$ This is analogous to Nadai's strain parameter.
 
-Jelinek (1981)'s \\P_j\\ parameter: \$\$P_j = \bar{\epsilon}^{\sqrt{2
-\vec{v}\cdot \vec{v}}}\$\$ with \\\vec{v} = \bar{\epsilon}\_i -
-\frac{\sum \bar{\epsilon}\_i}{3}\\
+Jelinek (1981)'s \\P_j\\ parameter: \$\$P_j = \exp\left(\sqrt{2
+\vec{v}\cdot \vec{v}}\right) = \exp(\sqrt{2}\\ \bar{\epsilon}\_s)\$\$
+with \\\vec{v} = \bar{\epsilon}\_i - \frac{\sum \bar{\epsilon}\_i}{3}\\.
+Jelinek defined it for the principal susceptibilities. Here, it is
+calculated from the semi-axes.
+
+**Invariants** of the natural strain: size \\\bar{\epsilon}\_1 +
+\bar{\epsilon}\_2 + \bar{\epsilon}\_3\\, strain \\\bar{\epsilon}\_1
+\bar{\epsilon}\_2 + \bar{\epsilon}\_2 \bar{\epsilon}\_3 +
+\bar{\epsilon}\_3 \bar{\epsilon}\_1\\, and shape \\\bar{\epsilon}\_1
+\bar{\epsilon}\_2 \bar{\epsilon}\_3\\.
 
 ## References
 

@@ -40,7 +40,8 @@
 - [Statistics on the
   Sphere](https://tobiste.github.io/structr/articles/statistics.md):
 
-  Some basic statistical analysis tools for spherical data.
+  Statistical analysis of spherical data: means, confidence regions,
+  distributions, hypothesis tests, and clusters.
 
 - [Regression on the
   Sphere](https://tobiste.github.io/structr/articles/regression.md):
@@ -53,8 +54,8 @@
 - [Faults and
   Paleostress](https://tobiste.github.io/structr/articles/paleostress.md):
 
-  Introduction into the Fault object, and how to perform stress
-  inversions
+  Introduction to the Fault object, and how to perform and compare
+  paleostress inversions
 
 - [Fault
   Offsets](https://tobiste.github.io/structr/articles/fault_offsets.md):

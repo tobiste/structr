@@ -24,12 +24,16 @@ ellipsoid(x, left = TRUE, ...)
 
 - x:
 
-  Either a matrix or a `"defgrad"` object
+  Either a symmetric matrix (the ellipsoid tensor) or a `"defgrad"`
+  object. The product of two `"defgrad"` objects is a plain matrix:
+  convert it with
+  [`as.defgrad()`](https://tobiste.github.io/structr/reference/defgrad.md)
+  first.
 
 - left:
 
   logical. `TRUE` for left Cauchy–Green deformation tensor (or Finger
-  deformation tensor, the default), `FALSE` for for right Cauchy–Green
+  deformation tensor, the default), `FALSE` for right Cauchy–Green
   deformation tensor (or Green’s deformation tensor)
 
 - ...:

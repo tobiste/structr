@@ -1,15 +1,13 @@
 # Centering Vectors
 
-Rotate vector object to position that ortensor eigenvectors are parallel
-to axes of coordinate system: E3\|\|X (north-south), E2\|\|X(east-west),
-E1\|\|X(vertical). Useful when one wants to inspect the distribution of
-vectors, especially when vectors plot near the perimeter of the
-stereonet.
+Rotates the data so that the eigenvectors of their orientation tensor
+are parallel to the axes of the coordinate system. This helps to inspect
+the distribution of data that plot near the perimeter of the stereonet.
 
 ## Usage
 
 ``` r
-center(x, max_vertical = FALSE)
+center(x, max_vertical = TRUE)
 ```
 
 ## Arguments
@@ -17,17 +15,24 @@ center(x, max_vertical = FALSE)
 - x:
 
   object of class `"Vec3"`, `"Line"`, `"Ray"`, `"Plane"`, `"Pair"`, or
-  `"Fault"`, where the rows are the observations and the columns are the
-  coordinates.
+  `"Fault"`.
 
 - max_vertical:
 
-  Whether the maximum of the von Mises-Fisher distribution is already
-  vertical or not.
+  logical. If `TRUE` (the default), the eigenvector with the largest
+  eigenvalue (E1) becomes vertical, E2 east-west, and E3 north-south. If
+  `FALSE`, E1 becomes north-south, E2 east-west, and E3 vertical.
 
 ## Value
 
-Object of class of `x`
+Object of the same class as `x`
+
+## Details
+
+The result is a pure rotation (never a mirror image) of `x`. For planes,
+the eigenvectors are those of the poles. For `"Vec3"` and `"Ray"`
+objects, E1 points to the side of the resultant vector, and thus down if
+`max_vertical = TRUE`. The sign of E2 is arbitrary.
 
 ## See also
 

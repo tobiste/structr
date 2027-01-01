@@ -99,7 +99,10 @@ Eigenvalues (only effective if <code>x</code> is in Cartesian coordinates).</p><
 <dd><p>Eigenvalues</p></dd>
 
 <dt><code>vectors</code></dt>
-<dd><p>Eigenvectors in coordinate system of <code>x</code></p></dd>
+<dd><p>Eigenvectors, one in each row: a <code>"Vec3"</code> object if <code>x</code> is
+<code>"Vec3"</code>, a matrix if <code>x</code> is an <code>"ortensor"</code>, and a <code>"Line"</code> object otherwise
+(for planes, these are the axes of the poles). The sign of an eigenvector is
+arbitrary.</p></dd>
 
 
 </dl></div>
