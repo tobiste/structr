@@ -6,7 +6,7 @@ editor_options:
     wrap: 72
 ---
 
-# structr (development version)
+# structr 0.2.2.9022 _01_01_2027_
 
 Unless noted otherwise, the code changes below, their tests and
 documentation, and this changelog were written by Claude (Anthropic's AI
