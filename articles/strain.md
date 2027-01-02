@@ -6,6 +6,8 @@ using the {structr} package in R.
 ``` r
 
 library(structr)
+
+options(structr.guides = TRUE)
 ```
 
 ## Strain analysis

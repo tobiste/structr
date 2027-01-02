@@ -84,7 +84,7 @@
       <img src="../logo.png" class="logo" alt=""><h1>Orientation Plots</h1>
 
       <p class="author">Tobias Stephan</p>
-      <p class="date">2027-01-01</p>
+      <p class="date">2027-01-02</p>
 
       <small class="dont-index">Source: <a href="https://github.com/tobiste/structr/blob/main/vignettes/orientation_plots.qmd" class="external-link"><code>vignettes/orientation_plots.qmd</code></a></small>
       <div class="d-none name"><code></code></div>
@@ -374,7 +374,7 @@
 </div>
 </section></section><section class="level2"><h2 id="density-plots">Density plots<a class="anchor" aria-label="anchor" href="#density-plots"></a>
 </h2>
-<p><strong>Kamb</strong> contours<a class="footnote-ref" role="doc-noteref" tabindex="0" data-bs-toggle="popover" data-bs-content="&lt;p&gt;Kamb, W. B. (1959). Ice Petrofabric Observations from Blue Glacier, Washington, in Relation to Theory and Experiment. Journal of Geophysical Research, 64(11), 1891–1909. &lt;a href=&quot;https://doi.org/10.1029/JZ064i011p01891&quot; class=&quot;external-link uri&quot;&gt;https://doi.org/10.1029/JZ064i011p01891&lt;/a&gt;&lt;/p&gt;"><sup>7</sup></a> and densities can be added to an existing projection plot using the <code>contour</code> functions. Weighted densities can be controlled by the <code>weights</code> argument and are useful when the orientation measurements have different accuracies.</p>
+<p>Density contours can be added to an existing projection plot using the <code>contour</code> functions. By default, the density is estimated with a von Mises-Fisher kernel, whose bandwidth is chosen from the data. The units are multiples of the uniform density. The counting method of <strong>Kamb</strong><a class="footnote-ref" role="doc-noteref" tabindex="0" data-bs-toggle="popover" data-bs-content="&lt;p&gt;Kamb, W. B. (1959). Ice Petrofabric Observations from Blue Glacier, Washington, in Relation to Theory and Experiment. Journal of Geophysical Research, 64(11), 1891–1909. &lt;a href=&quot;https://doi.org/10.1029/JZ064i011p01891&quot; class=&quot;external-link uri&quot;&gt;https://doi.org/10.1029/JZ064i011p01891&lt;/a&gt;&lt;/p&gt;"><sup>7</sup></a> and others are also available, see <a href="#density-methods">below</a>. Weighted densities can be controlled by the <code>weights</code> argument and are useful when the orientation measurements have different accuracies.</p>
 <div class="cell">
 <div class="sourceCode cell-code" id="cb17"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">example_planes_df</span><span class="op">$</span><span class="va">quality</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/ifelse.html" class="external-link">ifelse</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/NA.html" class="external-link">is.na</a></span><span class="op">(</span><span class="va">example_planes_df</span><span class="op">$</span><span class="va">quality</span><span class="op">)</span>, <span class="fl">6</span>, <span class="va">example_planes_df</span><span class="op">$</span><span class="va">quality</span><span class="op">)</span> <span class="co"># replacing NA values with 6</span></span>
@@ -403,7 +403,7 @@
 </div>
 </div>
 </div>
-<section class="level3"><h3 id="comparison-of-the-density-methods">Comparison of the density methods<a class="anchor" aria-label="anchor" href="#comparison-of-the-density-methods"></a>
+<section class="level3"><h3 id="density-methods">Comparison of the density methods<a class="anchor" aria-label="anchor" href="#density-methods"></a>
 </h3>
 <p>There are two families of methods:</p>
 <ul>
@@ -451,13 +451,13 @@
 <td><code>sigma</code></td>
 </tr>
 <tr class="odd">
-<td>Kamb, exponential weights (the default)</td>
+<td>Kamb, exponential weights</td>
 <td><code>FUN = exponential_kamb</code></td>
 <td><code>sigma</code></td>
 <td><code>sigma</code></td>
 </tr>
 <tr class="even">
-<td>von Mises-Fisher kernel</td>
+<td>von Mises-Fisher kernel (the default)</td>
 <td><code>kernel = "vmf"</code></td>
 <td><code>vmf_hw</code></td>
 <td>1</td>
@@ -470,6 +470,7 @@
 </tr>
 </tbody>
 </table>
+<p>The counting methods are used as soon as <code>FUN</code> or <code>sigma</code> is given.</p>
 <p>The <strong>units differ</strong>: Kamb densities are in standard deviations, the others are multiples of the uniform density. The same number therefore does not mean the same density. To compare the methods, divide the Kamb densities by <code>sigma</code>. Then, 1 is the density of a uniform distribution for all methods.</p>
 <section class="level4"><h4 id="weight-of-a-measurement">Weight of a measurement<a class="anchor" aria-label="anchor" href="#weight-of-a-measurement"></a>
 </h4>
@@ -651,8 +652,8 @@
 <span>  <span class="op">)</span></span>
 <span><span class="op">}</span><span class="op">)</span></span>
 <span><span class="co">#&gt;           cross      rot</span></span>
-<span><span class="co">#&gt; lines  18.29650 15.79840</span></span>
-<span><span class="co">#&gt; planes 17.97904 28.02995</span></span></code></pre></div>
+<span><span class="co">#&gt; lines  18.29611 15.79840</span></span>
+<span><span class="co">#&gt; planes 17.97894 28.02995</span></span></code></pre></div>
 </div>
 <p>The rule of thumb assumes a single cluster. Both methods are close for the lines, but the rule of thumb smooths the two limbs of the planes much more than the cross-validation.</p>
 </section></section><section class="level3"><h3 id="is-a-maximum-real">Is a maximum real?<a class="anchor" aria-label="anchor" href="#is-a-maximum-real"></a>

@@ -330,10 +330,14 @@ different fabrics. The same trick works for the other diagrams.
 
 ## Density plots
 
-**Kamb** contours[^7] and densities can be added to an existing
-projection plot using the `contour` functions. Weighted densities can be
-controlled by the `weights` argument and are useful when the orientation
-measurements have different accuracies.
+Density contours can be added to an existing projection plot using the
+`contour` functions. By default, the density is estimated with a von
+Mises-Fisher kernel, whose bandwidth is chosen from the data. The units
+are multiples of the uniform density. The counting method of
+**Kamb**[^7] and others are also available, see
+[below](#density-methods). Weighted densities can be controlled by the
+`weights` argument and are useful when the orientation measurements have
+different accuracies.
 
 ``` r
 
@@ -394,9 +398,11 @@ There are two families of methods:
 | Kamb, all counts equal | `FUN = kamb_count` | `sigma` | `sigma` |
 | Kamb, linear weights | `FUN = linear_inverse_kamb` | `sigma` | `sigma` |
 | Kamb, squared weights | `FUN = square_inverse_kamb` | `sigma` | `sigma` |
-| Kamb, exponential weights (the default) | `FUN = exponential_kamb` | `sigma` | `sigma` |
-| von Mises-Fisher kernel | `kernel = "vmf"` | `vmf_hw` | 1 |
+| Kamb, exponential weights | `FUN = exponential_kamb` | `sigma` | `sigma` |
+| von Mises-Fisher kernel (the default) | `kernel = "vmf"` | `vmf_hw` | 1 |
 | de la Vallée Poussin kernel | `kernel = "poussin"` | `halfwidth` | 1 |
+
+The counting methods are used as soon as `FUN` or `sigma` is given.
 
 The **units differ**: Kamb densities are in standard deviations, the
 others are multiples of the uniform density. The same number therefore
@@ -568,8 +574,8 @@ sapply(c("cross", "rot"), function(m) {
   )
 })
 #>           cross      rot
-#> lines  18.29650 15.79840
-#> planes 17.97904 28.02995
+#> lines  18.29611 15.79840
+#> planes 17.97894 28.02995
 ```
 
 The rule of thumb assumes a single cluster. Both methods are close for

@@ -17,7 +17,7 @@ density_calc(
   weights = NULL,
   upper.hem = NULL,
   radius = NULL,
-  kamb = is.null(kernel),
+  kamb = NULL,
   vmf_hw = NULL,
   vmf_optimal = c("cross", "rot"),
   axial = NULL,
@@ -39,9 +39,9 @@ density_calc(
 
 - FUN:
 
-  Only for `kamb = TRUE`. One of
+  Counting method. One of
   [`exponential_kamb()`](https://tobiste.github.io/structr/reference/density-funs.md)
-  (the default),
+  (the default for `kamb = TRUE`),
   [`linear_inverse_kamb()`](https://tobiste.github.io/structr/reference/density-funs.md),
   [`square_inverse_kamb()`](https://tobiste.github.io/structr/reference/density-funs.md),
   [`kamb_count()`](https://tobiste.github.io/structr/reference/density-funs.md),
@@ -54,7 +54,7 @@ density_calc(
 
 - sigma:
 
-  numeric. Only for `kamb = TRUE`. Smoothing factor: the expected count
+  numeric. Only for Kamb's methods. Smoothing factor: the expected count
   of a uniform distribution, in standard deviations. Higher values give
   a larger counting circle, and thus more smoothing.
 
@@ -75,8 +75,10 @@ density_calc(
 
 - kamb:
 
-  logical. Whether to use Kamb's method (`TRUE`, the default) or a
-  kernel density estimate (`FALSE`, the default if `kernel` is given).
+  logical. Whether to use a counting method, i.e. Kamb or Schmidt
+  (`TRUE`), or a kernel density estimate (`FALSE`). If `NULL` (the
+  default), it is `TRUE` if `FUN` or `sigma` is given, and `FALSE`
+  otherwise.
 
 - vmf_hw:
 
@@ -100,8 +102,8 @@ density_calc(
 - kernel:
 
   character. The kernel of the density estimate: `"vmf"` for von
-  Mises-Fisher (the default for `kamb = FALSE`), or `"poussin"` for de
-  la Vallée Poussin (Schaeben 1997).
+  Mises-Fisher (the default), or `"poussin"` for de la Vallée Poussin
+  (Schaeben 1997).
 
 - halfwidth:
 
@@ -112,24 +114,98 @@ density_calc(
 ## Value
 
 Object of class `"sph_density"`: a list with the grid coordinates `x`
-and `y` and the matrix `density` (`NA` outside the net). For the units,
-see
+and `y` and the matrix `density` (`NA` outside the net). The units are
+multiples of the uniform density, except for Kamb's methods, see
 [`exponential_kamb()`](https://tobiste.github.io/structr/reference/density-funs.md).
-For `kamb = FALSE`, the units are multiples of the uniform density. For
-`kernel = "poussin"`, the list also contains the `halfwidth` in degrees.
+For `kernel = "poussin"`, the list also contains the `halfwidth` in
+degrees.
 
 ## Details
 
-The de la Vallée Poussin kernel on the sphere is \$\$(\kappa + 1)
-\cos^{2 \kappa}(\eta / 2)\$\$ where \\\eta\\ is the angle to the
-observation (Schaeben 1997, eq. 24). For axes, it is the mean of the
-kernels at both ends of the axis. The concentration \\\kappa\\ follows
-from the halfwidth \\b\\ (eq. 23): \$\$\kappa = \frac{\ln(1/2)}{2 \ln
-\cos(b / 4)}\$\$ The shape is close to that of a von Mises-Fisher kernel
-with the concentration \\\kappa / 2\\, but it drops to 0 at the opposite
-direction. This relation is used for `vmf_optimal = "rot"`.
+By default, the density is a kernel density estimate with the von
+Mises-Fisher kernel and a bandwidth found by cross-validation. The
+counting methods are used if `FUN` or `sigma` is given, or with
+`kamb = TRUE`.
 
-Note that MTEX calls \\b / 2\\ the halfwidth.
+All methods sum up a function of the angle \\\eta\\ between a grid point
+and each of the \\n\\ observations. For axes, \\\eta \le 90^\circ\\ is
+the angle to the closer end of the axis. The methods differ in the shape
+of the function, its width, and the units. The width has by far the
+largest effect. For weighted data, the counts are weighted, and \\n\\ is
+the effective sample size.
+
+### Schmidt counting
+
+`FUN = schmidt_count` counts the observations within a circle with 1% of
+the area of the hemisphere (of the sphere for directed data):
+\$\$\frac{1}{0.01 n} \sum\_{i=1}^{n} I(\cos \eta_i \ge 1 - 0.01)\$\$
+where \\I\\ is 1 if the condition is true, and 0 otherwise (0.02 instead
+of 0.01 in the condition for directed data). The units are multiples of
+the uniform density, i.e. percent of the observations per 1% area. The
+circle does not depend on \\n\\, so that small samples give isolated
+spots. The density has steps, as observations are either inside or
+outside (Schaeben 1984, p. 148).
+
+### Kamb's method
+
+The area of the counting circle depends on \\n\\. Under a uniform
+distribution, the count in a circle with the area fraction \\p\\ has the
+expected value \\n p\\ and the standard deviation \\s = \sqrt{n p (1 -
+p)}\\. Kamb (1959) chooses the area so that \\n p = k s\\, where \\k\\
+is `sigma`: \$\$p = \frac{k^2}{n + k^2}\$\$ (Davis & Titus 2017, Section
+3.5). The density is the count divided by \\s\\. Hence, a uniform
+distribution has the density \\k\\, not 0 or 1. `FUN = kamb_count` is
+this method without smoothing. `linear_inverse_kamb` and
+`square_inverse_kamb` give less weight to observations close to the edge
+of the circle.
+
+`FUN = exponential_kamb` (the default for `kamb = TRUE`) has no circle,
+but the weights \$\$\exp(f (\cos \eta - 1)), \quad f = 2 (1 + n /
+k^2)\$\$ (\\f = 1 + n / k^2\\ for directed data). This is a von
+Mises-Fisher kernel with the concentration \\\kappa = f\\: the density
+divided by `sigma` is the von Mises-Fisher density for `vmf_hw` = \\1 /
+\sqrt{f}\\ (in degrees). For axes, it only counts the closer end, which
+makes a difference for very small samples.
+
+The width of Kamb's methods only depends on \\n\\ and `sigma`, not on
+how clustered the data are. They smooth small samples strongly, which
+blunts and widens clusters, and large samples weakly.
+
+### Von Mises-Fisher kernel
+
+`kernel = "vmf"` is the mean of von Mises-Fisher densities centered at
+the observations (e.g. Schaeben 1984, p. 148; Jupp & Mardia 1989,
+Section 10). In multiples of the uniform density, the kernel is
+\$\$\frac{\kappa}{\sinh \kappa} \exp(\kappa \cos \eta)\$\$ For axes, it
+is the mean of the kernels at both ends of the axis:
+\$\$\frac{\kappa}{\sinh \kappa} \cosh(\kappa \cos \eta)\$\$ The
+concentration \\\kappa\\ follows from the bandwidth \\h\\ (`vmf_hw`, in
+radians): \$\$\kappa = 1 / h^2\$\$ For small \\h\\, the kernel is close
+to a normal distribution with the standard deviation \\h\\ in each
+direction.
+
+### De la Vallée Poussin kernel
+
+`kernel = "poussin"`, in multiples of the uniform density, is
+\$\$(\kappa + 1) \cos^{2 \kappa}(\eta / 2)\$\$ (Schaeben 1997, eq. 24).
+For axes, it is the mean of the kernels at both ends of the axis. The
+concentration \\\kappa\\ follows from the halfwidth \\b\\ (eq. 23):
+\$\$\kappa = \frac{\ln(1/2)}{2 \ln \cos(b / 4)}\$\$ The shape is close
+to that of a von Mises-Fisher kernel with the concentration \\\kappa /
+2\\, but it drops to 0 at the opposite direction. This relation is used
+for `vmf_optimal = "rot"`. Note that MTEX calls \\b / 2\\ the halfwidth.
+
+### Bandwidth of the kernels
+
+`vmf_optimal = "cross"` maximizes the likelihood of each observation
+under the density of all others. It adapts to clusters and girdles. As
+its time increases with \\n^2\\, samples of more than 2000 observations
+use 1000 evenly spaced rows, and the bandwidth is multiplied by \\(1000
+/ n)^{1/6}\\, the rate at which the optimal bandwidth decreases
+(García-Portugués 2013). `"rot"` is fast, but assumes a single cluster.
+It smooths girdles and several clusters too much. A single observation
+gets the bandwidth of Kamb's method, as nothing can be estimated from
+it.
 
 ## References
 
@@ -151,10 +227,19 @@ Jupp, P. E., & Mardia, K. V. (1989). A unified view of the theory of
 directional statistics, 1975-1988. International Statistical Review,
 57(3), 261-294.
 
+Kamb, W. B. (1959). Ice Petrofabric Observations from Blue Glacier,
+Washington, in Relation to Theory and Experiment. Journal of Geophysical
+Research, 54(11).
+
 Schaeben, H. (1997). A simple standard orientation density function: The
 hyperspherical de la Vallée Poussin kernel. Physica Status Solidi (B),
 200(2), 367-376.
 [doi:10.1002/1521-3951(199704)200:2\<367::AID-PSSB367\>3.0.CO;2-I](https://doi.org/10.1002/1521-3951%28199704%29200%3A2%3C367%3A%3AAID-PSSB367%3E3.0.CO%3B2-I)
+
+Vollmer, F. W. (1995). C program for automatic contouring of spherical
+orientation data using a modified Kamb method. Computers & Geosciences,
+21(1), 31–49.
+[doi:10.1016/0098-3004(94)00058-3](https://doi.org/10.1016/0098-3004%2894%2900058-3)
 
 ## See also
 
@@ -167,7 +252,9 @@ Other density:
 ``` r
 set.seed(20250411)
 test <- rfb(100, mu = Line(120, 10), k = 5, A = diag(c(-1, 0, 1)))
-density(x = test, n = 100, sigma = 3, weights = runif(100))
+
+# Von Mises-Fisher Kernel density with weights
+density(x = test, n = 100, weights = runif(100))
 #> $x
 #>   [1] -1.00000000 -0.97979798 -0.95959596 -0.93939394 -0.91919192 -0.89898990
 #>   [7] -0.87878788 -0.85858586 -0.83838384 -0.81818182 -0.79797980 -0.77777778
@@ -207,108 +294,108 @@ density(x = test, n = 100, sigma = 3, weights = runif(100))
 #>  [97]  0.93939394  0.95959596  0.97979798  1.00000000
 #> 
 #> $density
-#>        [,1]     [,2]     [,3]     [,4]      [,5]      [,6]      [,7]      [,8]
-#>   [1,]   NA       NA       NA       NA        NA        NA        NA        NA
-#>   [2,]   NA       NA       NA       NA        NA        NA        NA        NA
-#>   [3,]   NA       NA       NA       NA        NA        NA        NA        NA
-#>   [4,]   NA       NA       NA       NA        NA        NA        NA        NA
-#>   [5,]   NA       NA       NA       NA        NA        NA        NA        NA
-#>   [6,]   NA       NA       NA       NA        NA        NA        NA        NA
-#>   [7,]   NA       NA       NA       NA        NA        NA        NA        NA
-#>   [8,]   NA       NA       NA       NA        NA        NA        NA        NA
-#>   [9,]   NA       NA       NA       NA        NA        NA        NA        NA
-#>  [10,]   NA       NA       NA       NA        NA        NA        NA        NA
-#>  [11,]   NA       NA       NA       NA        NA        NA        NA        NA
-#>  [12,]   NA       NA       NA       NA        NA        NA        NA        NA
-#>  [13,]   NA       NA       NA       NA        NA        NA        NA        NA
-#>  [14,]   NA       NA       NA       NA        NA        NA        NA        NA
-#>  [15,]   NA       NA       NA       NA        NA        NA        NA        NA
-#>  [16,]   NA       NA       NA       NA        NA        NA        NA        NA
-#>  [17,]   NA       NA       NA       NA        NA        NA        NA        NA
-#>  [18,]   NA       NA       NA       NA        NA        NA        NA        NA
-#>  [19,]   NA       NA       NA       NA        NA        NA        NA        NA
-#>  [20,]   NA       NA       NA       NA        NA        NA        NA        NA
-#>  [21,]   NA       NA       NA       NA        NA        NA        NA        NA
-#>  [22,]   NA       NA       NA       NA        NA        NA        NA        NA
-#>  [23,]   NA       NA       NA       NA        NA        NA        NA        NA
-#>  [24,]   NA       NA       NA       NA        NA        NA        NA        NA
-#>  [25,]   NA       NA       NA       NA        NA        NA        NA        NA
-#>  [26,]   NA       NA       NA       NA        NA        NA        NA  2.031817
-#>  [27,]   NA       NA       NA       NA        NA        NA  2.063455  2.067816
-#>  [28,]   NA       NA       NA       NA        NA        NA  2.104218  2.107355
-#>  [29,]   NA       NA       NA       NA        NA  2.135732  2.148964  2.151024
-#>  [30,]   NA       NA       NA       NA        NA  2.185485  2.198241  2.199363
-#>  [31,]   NA       NA       NA       NA        NA  2.240129  2.252553  2.252868
-#>  [32,]   NA       NA       NA       NA  2.276109  2.300135  2.312362  2.312004
-#>  [33,]   NA       NA       NA       NA  2.341485  2.365944  2.378109  2.377217
-#>  [34,]   NA       NA       NA 2.376146  2.412952  2.437982  2.450222  2.448948
-#>  [35,]   NA       NA       NA 2.452902  2.490927  2.516668  2.529133  2.527645
-#>  [36,]   NA       NA       NA 2.536434  2.575829  2.602433  2.615291  2.613785
-#>  [37,]   NA       NA 2.574137 2.627165  2.668090  2.695730  2.709177  2.707876
-#>  [38,]   NA       NA 2.670269 2.725530  2.768172  2.797049  2.811312  2.810477
-#>  [39,]   NA       NA 2.774289 2.831993  2.876568  2.906919  2.922265  2.922197
-#>  [40,]   NA       NA 2.886656 2.947048  2.993812  3.025918  3.042658  3.043702
-#>  [41,]   NA 2.931585 3.007849 3.071221  3.120481  3.154672  3.173167  3.175715
-#>  [42,]   NA 3.058244 3.138372 3.205070  3.257187  3.293849  3.314513  3.319007
-#>  [43,]   NA 3.194346 3.278743 3.349176  3.404575  3.444154  3.467457  3.474390
-#>  [44,]   NA 3.340346 3.429485 3.504133  3.563308  3.606315  3.632784  3.642700
-#>  [45,]   NA 3.496681 3.591116 3.670536  3.734051  3.781062  3.811287  3.824778
-#>  [46,]   NA 3.663757 3.764125 3.848954  3.917451  3.969112  4.003741  4.021452
-#>  [47,]   NA 3.841927 3.948954 4.039914  4.114112  4.171140  4.210879  4.233504
-#>  [48,]   NA 4.031469 4.145972 4.243870  4.324569  4.387748  4.433365  4.461644
-#>  [49,]   NA 4.232558 4.355445 4.461179  4.549256  4.619442  4.671762  4.706481
-#>  [50,]   NA 4.445241 4.577514 4.692065  4.788476  4.866593  4.926498  4.968489
-#>  [51,]   NA 4.669410 4.812159 4.936593  5.042371  5.129408  5.197835  5.247973
-#>  [52,]   NA 4.904770 5.059172 5.194635  5.310887  5.407896  5.485836  5.545040
-#>  [53,]   NA 5.150822 5.318130 5.465845  5.593744  5.701841  5.790335  5.859564
-#>  [54,]   NA 5.406830 5.588368 5.749625  5.890409  6.010765  6.110905  6.191159
-#>  [55,]   NA 5.671807 5.868960 6.045108  6.200072  6.333910  6.446834  6.539154
-#>  [56,]   NA 5.944497 6.158696 6.351134  6.521623  6.670213  6.797102  6.902567
-#>  [57,]   NA 6.223366 6.456074 6.666237  6.853634  7.018286  7.160360  7.280088
-#>  [58,]   NA 6.506597 6.759292 6.988639  7.194355  7.376411  7.534924  7.670068
-#>  [59,]   NA 6.792095 7.066247 7.316242  7.541705  7.742529  7.918762  8.070508
-#>  [60,]   NA 7.077493 7.374546 7.646640  7.893276  8.114243  8.309498  8.479057
-#>  [61,]   NA       NA 7.681520 7.977131  8.246349  8.488830  8.704418  8.893025
-#>  [62,]   NA       NA 7.984251 8.304738  8.597908  8.863256  9.100484  9.309385
-#>  [63,]   NA       NA 8.279602 8.626239  8.944673  9.234201  9.494361  9.724805
-#>  [64,]   NA       NA 8.564260 8.938209  9.283133  9.598097  9.882446 10.135668
-#>  [65,]   NA       NA       NA 9.237067  9.609594  9.951166 10.260905 10.538113
-#>  [66,]   NA       NA       NA 9.519131  9.920232 10.289475 10.625727 10.928080
-#>  [67,]   NA       NA       NA 9.780680 10.211153 10.608991 10.972774 11.301359
-#>  [68,]   NA       NA       NA       NA 10.478462 10.905649 11.297848 11.653653
-#>  [69,]   NA       NA       NA       NA 10.718338 11.175424 11.596760 11.980646
-#>  [70,]   NA       NA       NA       NA        NA 11.414407 11.865402 12.278072
-#>  [71,]   NA       NA       NA       NA        NA 11.618887 12.099832 12.541794
-#>  [72,]   NA       NA       NA       NA        NA 11.785433 12.296352 12.767887
-#>  [73,]   NA       NA       NA       NA        NA        NA 12.451592 12.952717
-#>  [74,]   NA       NA       NA       NA        NA        NA 12.562591 13.093028
-#>  [75,]   NA       NA       NA       NA        NA        NA        NA 13.186019
-#>  [76,]   NA       NA       NA       NA        NA        NA        NA        NA
-#>  [77,]   NA       NA       NA       NA        NA        NA        NA        NA
-#>  [78,]   NA       NA       NA       NA        NA        NA        NA        NA
-#>  [79,]   NA       NA       NA       NA        NA        NA        NA        NA
-#>  [80,]   NA       NA       NA       NA        NA        NA        NA        NA
-#>  [81,]   NA       NA       NA       NA        NA        NA        NA        NA
-#>  [82,]   NA       NA       NA       NA        NA        NA        NA        NA
-#>  [83,]   NA       NA       NA       NA        NA        NA        NA        NA
-#>  [84,]   NA       NA       NA       NA        NA        NA        NA        NA
-#>  [85,]   NA       NA       NA       NA        NA        NA        NA        NA
-#>  [86,]   NA       NA       NA       NA        NA        NA        NA        NA
-#>  [87,]   NA       NA       NA       NA        NA        NA        NA        NA
-#>  [88,]   NA       NA       NA       NA        NA        NA        NA        NA
-#>  [89,]   NA       NA       NA       NA        NA        NA        NA        NA
-#>  [90,]   NA       NA       NA       NA        NA        NA        NA        NA
-#>  [91,]   NA       NA       NA       NA        NA        NA        NA        NA
-#>  [92,]   NA       NA       NA       NA        NA        NA        NA        NA
-#>  [93,]   NA       NA       NA       NA        NA        NA        NA        NA
-#>  [94,]   NA       NA       NA       NA        NA        NA        NA        NA
-#>  [95,]   NA       NA       NA       NA        NA        NA        NA        NA
-#>  [96,]   NA       NA       NA       NA        NA        NA        NA        NA
-#>  [97,]   NA       NA       NA       NA        NA        NA        NA        NA
-#>  [98,]   NA       NA       NA       NA        NA        NA        NA        NA
-#>  [99,]   NA       NA       NA       NA        NA        NA        NA        NA
-#> [100,]   NA       NA       NA       NA        NA        NA        NA        NA
-#>             [,9]     [,10]     [,11]     [,12]     [,13]     [,14]     [,15]
+#>        [,1]      [,2]      [,3]      [,4]      [,5]      [,6]      [,7]
+#>   [1,]   NA        NA        NA        NA        NA        NA        NA
+#>   [2,]   NA        NA        NA        NA        NA        NA        NA
+#>   [3,]   NA        NA        NA        NA        NA        NA        NA
+#>   [4,]   NA        NA        NA        NA        NA        NA        NA
+#>   [5,]   NA        NA        NA        NA        NA        NA        NA
+#>   [6,]   NA        NA        NA        NA        NA        NA        NA
+#>   [7,]   NA        NA        NA        NA        NA        NA        NA
+#>   [8,]   NA        NA        NA        NA        NA        NA        NA
+#>   [9,]   NA        NA        NA        NA        NA        NA        NA
+#>  [10,]   NA        NA        NA        NA        NA        NA        NA
+#>  [11,]   NA        NA        NA        NA        NA        NA        NA
+#>  [12,]   NA        NA        NA        NA        NA        NA        NA
+#>  [13,]   NA        NA        NA        NA        NA        NA        NA
+#>  [14,]   NA        NA        NA        NA        NA        NA        NA
+#>  [15,]   NA        NA        NA        NA        NA        NA        NA
+#>  [16,]   NA        NA        NA        NA        NA        NA        NA
+#>  [17,]   NA        NA        NA        NA        NA        NA        NA
+#>  [18,]   NA        NA        NA        NA        NA        NA        NA
+#>  [19,]   NA        NA        NA        NA        NA        NA        NA
+#>  [20,]   NA        NA        NA        NA        NA        NA        NA
+#>  [21,]   NA        NA        NA        NA        NA        NA        NA
+#>  [22,]   NA        NA        NA        NA        NA        NA        NA
+#>  [23,]   NA        NA        NA        NA        NA        NA        NA
+#>  [24,]   NA        NA        NA        NA        NA        NA        NA
+#>  [25,]   NA        NA        NA        NA        NA        NA        NA
+#>  [26,]   NA        NA        NA        NA        NA        NA        NA
+#>  [27,]   NA        NA        NA        NA        NA        NA 0.6881684
+#>  [28,]   NA        NA        NA        NA        NA        NA 0.7006602
+#>  [29,]   NA        NA        NA        NA        NA 0.7087670 0.7145795
+#>  [30,]   NA        NA        NA        NA        NA 0.7243295 0.7300958
+#>  [31,]   NA        NA        NA        NA        NA 0.7416003 0.7473541
+#>  [32,]   NA        NA        NA        NA 0.7508475 0.7607114 0.7664803
+#>  [33,]   NA        NA        NA        NA 0.7716639 0.7817787 0.7875865
+#>  [34,]   NA        NA        NA 0.7801085 0.7945210 0.8049085 0.8107788
+#>  [35,]   NA        NA        NA 0.8046073 0.8195242 0.8302050 0.8361635
+#>  [36,]   NA        NA        NA 0.8313392 0.8467804 0.8577768 0.8638554
+#>  [37,]   NA        NA 0.8403449 0.8604168 0.8764042 0.8877447 0.8939839
+#>  [38,]   NA        NA 0.8711090 0.8919624 0.9085244 0.9202468 0.9266997
+#>  [39,]   NA        NA 0.9044451 0.9261134 0.9432887 0.9554441 0.9621785
+#>  [40,]   NA        NA 0.9404969 0.9630256 0.9808677 0.9935235 1.0006249
+#>  [41,]   NA 0.9516690 0.9794247 1.0028758 1.0214565 1.0346997 1.0422732
+#>  [42,]   NA 0.9924397 1.0214055 1.0458620 1.0652749 1.0792143 1.0873868
+#>  [43,]   NA 1.0363539 1.0666321 1.0922017 1.1125654 1.1273340 1.1362553
+#>  [44,]   NA 1.0835891 1.1153101 1.1421285 1.1635888 1.1793458 1.1891891
+#>  [45,]   NA 1.1343267 1.1676521 1.1958860 1.2186184 1.2355501 1.2465132
+#>  [46,]   NA 1.1887454 1.2238714 1.2537208 1.2779318 1.2962528 1.3085576
+#>  [47,]   NA 1.2470135 1.2841729 1.3158728 1.3418013 1.3617545 1.3756475
+#>  [48,]   NA 1.3092788 1.3487431 1.3825647 1.4104822 1.4323395 1.4480909
+#>  [49,]   NA 1.3756589 1.4177385 1.4539898 1.4842012 1.5082626 1.5261660
+#>  [50,]   NA 1.4462290 1.4912740 1.5302994 1.5631422 1.5897361 1.6101074
+#>  [51,]   NA 1.5210104 1.5694096 1.6115899 1.6474336 1.6769153 1.7000926
+#>  [52,]   NA 1.5999590 1.6521385 1.6978891 1.7371340 1.7698851 1.7962273
+#>  [53,]   NA 1.6829534 1.7393745 1.7891434 1.8322194 1.8686465 1.8985328
+#>  [54,]   NA 1.7697847 1.8309406 1.8852062 1.9325705 1.9731037 2.0069325
+#>  [55,]   NA 1.8601476 1.9265593 1.9858270 2.0379615 2.0830530 2.1212407
+#>  [56,]   NA 1.9536325 2.0258440 2.0906423 2.1480508 2.1981722 2.2411526
+#>  [57,]   NA 2.0497206 2.1282930 2.1991686 2.2623732 2.3180134 2.3662358
+#>  [58,]   NA 2.1477814 2.2332857 2.3107981 2.3803347 2.4419970 2.4959246
+#>  [59,]   NA 2.2470725 2.3400820 2.4247965 2.5012101 2.5694084 2.6295162
+#>  [60,]   NA 2.3467432 2.4478243 2.5403050 2.6241436 2.6993980 2.7661698
+#>  [61,]   NA        NA 2.5555433 2.6563445 2.7481521 2.8309842 2.9049093
+#>  [62,]   NA        NA 2.6621672 2.7718238 2.8721328 2.9630592 3.0446277
+#>  [63,]   NA        NA 2.7665345 2.8855514 2.9948738 3.0943989 3.1840967
+#>  [64,]   NA        NA 2.8674104 2.9962509 3.1150680 3.2236761 3.3219782
+#>  [65,]   NA        NA        NA 3.1025800 3.2313317 3.3494773 3.4568398
+#>  [66,]   NA        NA        NA 3.2031529 3.3422252 3.4703227 3.5871742
+#>  [67,]   NA        NA        NA 3.2965657 3.4462783 3.5846899 3.7114211
+#>  [68,]   NA        NA        NA        NA 3.5420170 3.6910405 3.8279927
+#>  [69,]   NA        NA        NA        NA 3.6279943 3.7878494 3.9353021
+#>  [70,]   NA        NA        NA        NA        NA 3.8736363 4.0317936
+#>  [71,]   NA        NA        NA        NA        NA 3.9469985 4.1159755
+#>  [72,]   NA        NA        NA        NA        NA 4.0066448 4.1864532
+#>  [73,]   NA        NA        NA        NA        NA        NA 4.2419638
+#>  [74,]   NA        NA        NA        NA        NA        NA 4.2814088
+#>  [75,]   NA        NA        NA        NA        NA        NA        NA
+#>  [76,]   NA        NA        NA        NA        NA        NA        NA
+#>  [77,]   NA        NA        NA        NA        NA        NA        NA
+#>  [78,]   NA        NA        NA        NA        NA        NA        NA
+#>  [79,]   NA        NA        NA        NA        NA        NA        NA
+#>  [80,]   NA        NA        NA        NA        NA        NA        NA
+#>  [81,]   NA        NA        NA        NA        NA        NA        NA
+#>  [82,]   NA        NA        NA        NA        NA        NA        NA
+#>  [83,]   NA        NA        NA        NA        NA        NA        NA
+#>  [84,]   NA        NA        NA        NA        NA        NA        NA
+#>  [85,]   NA        NA        NA        NA        NA        NA        NA
+#>  [86,]   NA        NA        NA        NA        NA        NA        NA
+#>  [87,]   NA        NA        NA        NA        NA        NA        NA
+#>  [88,]   NA        NA        NA        NA        NA        NA        NA
+#>  [89,]   NA        NA        NA        NA        NA        NA        NA
+#>  [90,]   NA        NA        NA        NA        NA        NA        NA
+#>  [91,]   NA        NA        NA        NA        NA        NA        NA
+#>  [92,]   NA        NA        NA        NA        NA        NA        NA
+#>  [93,]   NA        NA        NA        NA        NA        NA        NA
+#>  [94,]   NA        NA        NA        NA        NA        NA        NA
+#>  [95,]   NA        NA        NA        NA        NA        NA        NA
+#>  [96,]   NA        NA        NA        NA        NA        NA        NA
+#>  [97,]   NA        NA        NA        NA        NA        NA        NA
+#>  [98,]   NA        NA        NA        NA        NA        NA        NA
+#>  [99,]   NA        NA        NA        NA        NA        NA        NA
+#> [100,]   NA        NA        NA        NA        NA        NA        NA
+#>             [,8]      [,9]     [,10]     [,11]     [,12]     [,13]     [,14]
 #>   [1,]        NA        NA        NA        NA        NA        NA        NA
 #>   [2,]        NA        NA        NA        NA        NA        NA        NA
 #>   [3,]        NA        NA        NA        NA        NA        NA        NA
@@ -325,74 +412,74 @@ density(x = test, n = 100, sigma = 3, weights = runif(100))
 #>  [14,]        NA        NA        NA        NA        NA        NA        NA
 #>  [15,]        NA        NA        NA        NA        NA        NA        NA
 #>  [16,]        NA        NA        NA        NA        NA        NA        NA
-#>  [17,]        NA        NA        NA        NA        NA        NA  1.696294
-#>  [18,]        NA        NA        NA        NA        NA  1.744979  1.707803
-#>  [19,]        NA        NA        NA        NA  1.790602  1.757918  1.716658
-#>  [20,]        NA        NA        NA  1.833071  1.805529  1.768932  1.723677
-#>  [21,]        NA        NA  1.872247  1.850499  1.819279  1.778860  1.729713
-#>  [22,]        NA        NA  1.892614  1.867491  1.832692  1.788555  1.735633
-#>  [23,]        NA  1.931593  1.913269  1.884879  1.846607  1.798866  1.742299
-#>  [24,]  1.967088  1.956226  1.935019  1.903476  1.861844  1.810624  1.750552
-#>  [25,]  1.995907  1.982610  1.958642  1.924062  1.879195  1.824629  1.761199
-#>  [26,]  2.027079  2.011480  1.984872  1.947379  1.899407  1.841638  1.775008
-#>  [27,]  2.061292  2.043521  2.014399  1.974122  1.923184  1.862366  1.792699
-#>  [28,]  2.099184  2.079368  2.047863  2.004939  1.951186  1.887480  1.814952
-#>  [29,]  2.141339  2.119609  2.085856  2.040434  1.984027  1.917610  1.842407
-#>  [30,]  2.188294  2.164786  2.128931  2.081173  2.022289  1.953352  1.875673
-#>  [31,]  2.240550  2.215408  2.177611  2.127694  2.066529  1.995279  1.915340
-#>  [32,]  2.298579  2.271959  2.232399  2.180521  2.117289  2.043955  1.961989
-#>  [33,]  2.362838  2.334918  2.293792  2.240174  2.175116  2.099947  2.016207
-#>  [34,]  2.433788  2.404764  2.362297  2.307187  2.240567  2.163838  2.078599
-#>  [35,]  2.511901  2.481999  2.438445  2.382119  2.314229  2.236238  2.149795
-#>  [36,]  2.597680  2.567157  2.522800  2.465566  2.396726  2.317798  2.230466
-#>  [37,]  2.691670  2.660815  2.615974  2.558170  2.488730  2.409212  2.321323
-#>  [38,]  2.794463  2.763605  2.718633  2.660629  2.590964  2.511224  2.423128
-#>  [39,]  2.906711  2.876215  2.831499  2.773696  2.704207  2.624633  2.536689
-#>  [40,]  3.029122  2.999392  2.955356  2.898182  2.829291  2.750284  2.662859
-#>  [41,]  3.162462  3.133941  3.091039  3.034949  2.967096  2.889066  2.802528
-#>  [42,]  3.307546  3.280714  3.239433  3.184903  3.118541  3.041904  2.956618
-#>  [43,]  3.465230  3.440604  3.401454  3.348978  3.284569  3.209741  3.126061
-#>  [44,]  3.636392  3.614522  3.578039  3.528125  3.466135  3.393526  3.311793
-#>  [45,]  3.821916  3.803382  3.770122  3.723289  3.664184  3.594194  3.514731
-#>  [46,]  4.022666  4.008078  3.978614  3.935386  3.879628  3.812645  3.735752
-#>  [47,]  4.239464  4.229455  4.204375  4.165279  4.113325  4.049719  3.975676
-#>  [48,]  4.473055  4.468283  4.448187  4.413753  4.366049  4.306178  4.235238
-#>  [49,]  4.724082  4.725227  4.710725  4.681483  4.638469  4.582672  4.515068
-#>  [50,]  4.993050  5.000815  4.992527  4.969008  4.931117  4.879720  4.815669
-#>  [51,]  5.280299  5.295404  5.293964  5.276702  5.244361  5.197683  5.137386
-#>  [52,]  5.585965  5.609156  5.615209  5.604743  5.578383  5.536737  5.480393
-#>  [53,]  5.909957  5.942001  5.956208  5.953090  5.933145  5.896850  5.844659
-#>  [54,]  6.251920  6.293612  6.316656  6.321451  6.308371  6.277759  6.229937
-#>  [55,]  6.611219  6.663381  6.695968  6.709266  6.703522  6.678947  6.635737
-#>  [56,]  6.986905  7.050393  7.093260  7.115681  7.117775  7.099627  7.061310
-#>  [57,]  7.377707  7.453411  7.507332  7.539531  7.550007  7.538721  7.505629
-#>  [58,]  7.782010  7.870859  7.936649  7.979328  7.998780  7.994848  7.967379
-#>  [59,]  8.197852  8.300817  8.379335  8.433249  8.462330  8.466312  8.444943
-#>  [60,]  8.622920  8.741013  8.833170  8.899131  8.938562  8.951097  8.936392
-#>  [61,]  9.054551  9.188827  9.295587  9.374470  9.425048  9.446862  9.439486
-#>  [62,]  9.489749  9.641303  9.763682  9.856431  9.919030  9.950941  9.951668
-#>  [63,]  9.925199 10.095161 10.234227 10.341851 10.417431 10.460356 10.470072
-#>  [64,] 10.357294 10.546824 10.703692 10.827266 10.916867 10.971822 10.991527
-#>  [65,] 10.782168 10.992443 11.168270 11.308928 11.413670 11.481769 11.512581
-#>  [66,] 11.195740 11.427944 11.623912 11.782840 11.903916 11.986364 12.029510
-#>  [67,] 11.593759 11.849062 12.066371 12.244794 12.383457 12.481542 12.538353
-#>  [68,] 11.971866 12.251404 12.491248 12.690413 12.847963 12.963042 13.034936
-#>  [69,] 12.325649 12.630503 12.894049 13.115204 13.292968 13.426449 13.514917
-#>  [70,] 12.650723 12.981884 13.270245 13.514615 13.713925 13.867243 13.973828
-#>  [71,] 12.942794 13.301137 13.615342 13.884099 14.106261 14.280855 14.407121
-#>  [72,] 13.197748 13.583993 13.924953 14.219183 14.465448 14.662723 14.810229
-#>  [73,] 13.411725 13.826403 14.194873 14.515541 14.787066 15.008364 15.178626
-#>  [74,] 13.581205 14.024619 14.421162 14.769068 15.066880 15.313437 15.507890
-#>  [75,] 13.703091 14.175278 14.600223 14.975968 15.300918 15.573823 15.793779
-#>  [76,] 13.774785 14.275482 14.728884 15.132824 15.485549 15.785700 16.032301
-#>  [77,] 13.794263 14.322872 14.804479 15.236686 15.617563 15.945622 16.219796
-#>  [78,]        NA 14.315701 14.824920 15.285144 15.694250 16.050598 16.353014
-#>  [79,]        NA        NA 14.788759 15.276400 15.713473 16.098172 16.429194
-#>  [80,]        NA        NA 14.695250 15.209329 15.673742 16.086496 16.446141
-#>  [81,]        NA        NA        NA 15.083530 15.574265 16.014395 16.402302
-#>  [82,]        NA        NA        NA        NA 15.415000 15.881422 16.296828
-#>  [83,]        NA        NA        NA        NA        NA 15.687901 16.129626
-#>  [84,]        NA        NA        NA        NA        NA        NA 15.901393
+#>  [17,]        NA        NA        NA        NA        NA        NA        NA
+#>  [18,]        NA        NA        NA        NA        NA        NA 0.5962330
+#>  [19,]        NA        NA        NA        NA        NA 0.6103497 0.5993791
+#>  [20,]        NA        NA        NA        NA 0.6231877 0.6140905 0.6017414
+#>  [21,]        NA        NA        NA 0.6347239 0.6277231 0.6173439 0.6036372
+#>  [22,]        NA        NA        NA 0.6402237 0.6320647 0.6204269 0.6053891
+#>  [23,]        NA        NA 0.6515093 0.6458130 0.6365234 0.6236542 0.6073165
+#>  [24,]        NA 0.6614707 0.6584612 0.6517909 0.6414000 0.6273297 0.6097276
+#>  [25,]        NA 0.6698527 0.6660518 0.6584400 0.6469786 0.6317407 0.6129132
+#>  [26,] 0.6798133 0.6790979 0.6745424 0.6660214 0.6535220 0.6371530 0.6171427
+#>  [27,] 0.6907065 0.6894455 0.6841697 0.6747718 0.6612690 0.6438086 0.6226617
+#>  [28,] 0.7028774 0.7011075 0.6951439 0.6849023 0.6704335 0.6519252 0.6296920
+#>  [29,] 0.7165152 0.7142693 0.7076498 0.6965996 0.6812059 0.6616980 0.6384341
+#>  [30,] 0.7317831 0.7290917 0.7218490 0.7100286 0.6937561 0.6733030 0.6490703
+#>  [31,] 0.7488220 0.7457151 0.7378845 0.7253373 0.7082387 0.6869024 0.6617706
+#>  [32,] 0.7677557 0.7642648 0.7558861 0.7426623 0.7247987 0.7026502 0.6766980
+#>  [33,] 0.7886969 0.7848574 0.7759772 0.7621358 0.7435783 0.7206991 0.6940161
+#>  [34,] 0.8117546 0.8076085 0.7982823 0.7838928 0.7647241 0.7412077 0.7138947
+#>  [35,] 0.8370415 0.8326395 0.8229337 0.8080781 0.7883939 0.7643468 0.7365170
+#>  [36,] 0.8646810 0.8600852 0.8500792 0.8348534 0.8147634 0.7903054 0.7620844
+#>  [37,] 0.8948144 0.8901002 0.8798880 0.8644026 0.8440311 0.8192957 0.7908211
+#>  [38,] 0.9276061 0.9228644 0.9125556 0.8969369 0.8764227 0.8515566 0.8229773
+#>  [39,] 0.9632483 0.9585866 0.9483076 0.9326974 0.9121935 0.8873555 0.8588301
+#>  [40,] 1.0019635 0.9975072 0.9874010 0.9719566 0.9516294 0.9269890 0.8986839
+#>  [41,] 1.0440056 1.0398983 1.0301249 1.0150178 0.9950454 0.9707809 0.9428683
+#>  [42,] 1.0896582 1.0860621 1.0767972 1.0622125 1.0427830 1.0190794 0.9917344
+#>  [43,] 1.1392316 1.1363271 1.1277619 1.1138960 1.0952055 1.0722519 1.0456499
+#>  [44,] 1.1930574 1.1910425 1.1833817 1.1704411 1.1526914 1.1306785 1.1049927
+#>  [45,] 1.2514811 1.2505704 1.2440312 1.2322303 1.2156268 1.1947446 1.1701432
+#>  [46,] 1.3148530 1.3152767 1.3100872 1.2996463 1.2843958 1.2648312 1.2414754
+#>  [47,] 1.3835177 1.3855204 1.3819180 1.3730618 1.3593704 1.3413056 1.3193477
+#>  [48,] 1.4578017 1.4616414 1.4598712 1.4528272 1.4408994 1.4245101 1.4040926
+#>  [49,] 1.5380012 1.5439479 1.5442620 1.5392593 1.5292964 1.5147514 1.4960062
+#>  [50,] 1.6243677 1.6327029 1.6353593 1.6326281 1.6248279 1.6122888 1.5953377
+#>  [51,] 1.7170949 1.7281107 1.7333729 1.7331439 1.7277010 1.7173229 1.7022786
+#>  [52,] 1.8163043 1.8303032 1.8384400 1.8409453 1.8380519 1.8299845 1.8169524
+#>  [53,] 1.9220321 1.9393270 1.9506131 1.9560866 1.9559337 1.9503235 1.9394046
+#>  [54,] 2.0342166 2.0551307 2.0698475 2.0785267 2.0813063 2.0782991 2.0695931
+#>  [55,] 2.1526867 2.1775540 2.1959906 2.2081180 2.2140256 2.2137702 2.2073794
+#>  [56,] 2.2771515 2.3063177 2.3287721 2.3445977 2.3538354 2.3564866 2.3525205
+#>  [57,] 2.4071926 2.4410153 2.4677964 2.4875799 2.5003593 2.5060823 2.5046624
+#>  [58,] 2.5422575 2.5811068 2.6125355 2.6365489 2.6530945 2.6620692 2.6633336
+#>  [59,] 2.6816557 2.7259147 2.7623254 2.7908554 2.8114081 2.8238327 2.8279412
+#>  [60,] 2.8245576 2.8746220 2.9163638 2.9497137 2.9745338 2.9906292 2.9977674
+#>  [61,] 2.9699956 3.0262735 3.0737108 3.1122025 3.1415721 3.1615848 3.1719688
+#>  [62,] 3.1168693 3.1797794 3.2332918 3.2772666 3.3114919 3.3356973 3.3495766
+#>  [63,] 3.2639525 3.3339221 3.3939035 3.4437227 3.4831350 3.5118389 3.5294992
+#>  [64,] 3.4099047 3.4873665 3.5542230 3.6102667 3.6552227 3.6887624 3.7105274
+#>  [65,] 3.5532851 3.6386725 3.7128196 3.7754848 3.8263655 3.8651099 3.8913409
+#>  [66,] 3.6925705 3.7863116 3.8681694 3.9378672 3.9950755 4.0394229 4.0705185
+#>  [67,] 3.8261758 3.9286866 4.0186740 4.0958241 4.1597812 4.2101566 4.2465495
+#>  [68,] 3.9524786 4.0641536 4.1626808 4.2477056 4.3188452 4.3756955 4.4178487
+#>  [69,] 4.0698456 4.1910478 4.2985071 4.3918232 4.4705848 4.5343722 4.5827729
+#>  [70,] 4.1766621 4.3077114 4.4244662 4.5264752 4.6132947 4.6844885 4.7396403
+#>  [71,] 4.2713638 4.4125236 4.5388966 4.6499730 4.7452722 4.8243390 4.8867523
+#>  [72,] 4.3524696 4.5039330 4.6401922 4.7606706 4.8648447 4.9522362 5.0224168
+#>  [73,] 4.4186152 4.5804903 4.7268344 4.8569953 4.9703989 5.0665382 5.1449742
+#>  [74,] 4.4685874 4.6408823 4.7974255 4.9374794 5.0604110 5.1656777 5.2528244
+#>  [75,] 4.5013562 4.6839648 4.8507212 5.0007928 5.1334786 5.2481924 5.3444558
+#>  [76,]        NA 4.7087948 4.8856636 5.0457756 5.1883527 5.3127558 5.4184755
+#>  [77,]        NA 4.7146591 4.9014114 5.0714695 5.2239688 5.3582087 5.4736397
+#>  [78,]        NA        NA 4.8973679 5.0771467 5.2394779 5.3835901 5.5088847
+#>  [79,]        NA        NA        NA 5.0623364 5.2342741 5.3881667 5.5233571
+#>  [80,]        NA        NA        NA 5.0268457 5.2080192 5.3714593 5.5164427
+#>  [81,]        NA        NA        NA        NA 5.1606615 5.3332661 5.4877916
+#>  [82,]        NA        NA        NA        NA        NA 5.2736790 5.4373402
+#>  [83,]        NA        NA        NA        NA        NA        NA 5.3653257
+#>  [84,]        NA        NA        NA        NA        NA        NA        NA
 #>  [85,]        NA        NA        NA        NA        NA        NA        NA
 #>  [86,]        NA        NA        NA        NA        NA        NA        NA
 #>  [87,]        NA        NA        NA        NA        NA        NA        NA
@@ -409,7 +496,7 @@ density(x = test, n = 100, sigma = 3, weights = runif(100))
 #>  [98,]        NA        NA        NA        NA        NA        NA        NA
 #>  [99,]        NA        NA        NA        NA        NA        NA        NA
 #> [100,]        NA        NA        NA        NA        NA        NA        NA
-#>            [,16]     [,17]     [,18]     [,19]     [,20]     [,21]     [,22]
+#>            [,15]     [,16]     [,17]     [,18]     [,19]     [,20]     [,21]
 #>   [1,]        NA        NA        NA        NA        NA        NA        NA
 #>   [2,]        NA        NA        NA        NA        NA        NA        NA
 #>   [3,]        NA        NA        NA        NA        NA        NA        NA
@@ -420,86 +507,86 @@ density(x = test, n = 100, sigma = 3, weights = runif(100))
 #>   [8,]        NA        NA        NA        NA        NA        NA        NA
 #>   [9,]        NA        NA        NA        NA        NA        NA        NA
 #>  [10,]        NA        NA        NA        NA        NA        NA        NA
-#>  [11,]        NA        NA        NA        NA        NA  1.342963  1.290767
-#>  [12,]        NA        NA        NA        NA  1.408707  1.357079  1.300792
-#>  [13,]        NA        NA        NA  1.471898  1.421320  1.365531  1.305285
-#>  [14,]        NA        NA  1.532348  1.483331  1.428534  1.368707  1.304669
-#>  [15,]        NA  1.589940  1.543015  1.489737  1.430836  1.367129  1.299496
-#>  [16,]  1.644603  1.600331  1.549131  1.491699  1.428839  1.361436  1.290432
-#>  [17,]  1.655264  1.606735  1.551358  1.489907  1.423260  1.352370  1.278237
-#>  [18,]  1.662577  1.609883  1.550453  1.485140  1.414898  1.340745  1.263733
-#>  [19,]  1.667324  1.610581  1.547241  1.478242  1.404610  1.327427  1.247790
-#>  [20,]  1.670343  1.609682  1.542594  1.470098  1.393290  1.313309  1.231294
-#>  [21,]  1.672503  1.608072  1.537409  1.461610  1.381841  1.299291  1.215134
-#>  [22,]  1.674684  1.606642  1.532583  1.453680  1.371161  1.286260  1.200178
-#>  [23,]  1.677759  1.606272  1.529000  1.447189  1.362123  1.275076  1.187269
-#>  [24,]  1.682576  1.607817  1.527516  1.442989  1.355569  1.266563  1.177210
-#>  [25,]  1.689951  1.612093  1.528947  1.441888  1.352297  1.261505  1.170761
-#>  [26,]  1.700655  1.619877  1.534066  1.444656  1.353063  1.260643  1.168644
-#>  [27,]  1.715417  1.631899  1.543604  1.452016  1.358584  1.264675  1.171538
-#>  [28,]  1.734924  1.648850  1.558252  1.464656  1.369535  1.274268  1.180093
-#>  [29,]  1.759823  1.671385  1.578666  1.483229  1.386566  1.290058  1.194930
-#>  [30,]  1.790737  1.700131  1.605478  1.508367  1.410304  1.312663  1.216656
-#>  [31,]  1.828266  1.735702  1.639307  1.540691  1.441365  1.342694  1.245868
-#>  [32,]  1.873009  1.778706  1.680767  1.580817  1.480363  1.380757  1.283161
-#>  [33,]  1.925569  1.829757  1.730481  1.629370  1.527922  1.427467  1.329141
-#>  [34,]  1.986564  1.889487  1.789088  1.686991  1.584679  1.483454  1.384421
-#>  [35,]  2.056645  1.958558  1.857253  1.754345  1.651292  1.549367  1.449635
-#>  [36,]  2.136495  2.037660  1.935673  1.832126  1.728447  1.625873  1.525432
-#>  [37,]  2.226839  2.127526  2.025078  1.921056  1.816853  1.713666  1.612481
-#>  [38,]  2.328446  2.228926  2.126233  2.021889  1.917247  1.813457  1.711465
-#>  [39,]  2.442128  2.342670  2.239937  2.135409  2.030387  1.925977  1.823082
-#>  [40,]  2.568739  2.469601  2.367018  2.262418  2.157050  2.051969  1.948034
-#>  [41,]  2.709161  2.610589  2.508326  2.403739  2.298022  2.192179  2.087028
-#>  [42,]  2.864303  2.766521  2.664719  2.560198  2.454092  2.347353  2.240761
-#>  [43,]  3.035082  2.938290  2.837058  2.732617  2.626039  2.518225  2.409918
-#>  [44,]  3.222410  3.126778  3.026190  2.921804  2.814624  2.705507  2.595162
-#>  [45,]  3.427177  3.332843  3.232936  3.128533  3.020579  2.909882  2.797124
-#>  [46,]  3.650233  3.557301  3.458069  3.353538  3.244589  3.131988  3.016398
-#>  [47,]  3.892368  3.800905  3.702307  3.597493  3.487287  3.372417  3.253531
-#>  [48,]  4.154289  4.064331  3.966288  3.861002  3.749239  3.631696  3.509017
-#>  [49,]  4.436600  4.348154  4.250557  4.144577  4.030928  3.910281  3.783285
-#>  [50,]  4.739780  4.652830  4.555549  4.448632  4.332746  4.208547  4.076696
-#>  [51,]  5.064164  4.978679  4.881568  4.773459  4.654979  4.526775  4.389531
-#>  [52,]  5.409917  5.325861  5.228775  5.119221  4.997795  4.865144  4.721984
-#>  [53,]  5.777016  5.694363  5.597166  5.485930  5.361228  5.223714  5.074149
-#>  [54,]  6.165229  6.083973  5.986557  5.873437  5.745167  5.602422  5.446015
-#>  [55,]  6.574097  6.494270  6.396569  6.281411  6.149341  6.001061  5.837446
-#>  [56,]  7.002917  6.924600  6.826611  6.709329  6.573303  6.419270  6.248174
-#>  [57,]  7.450721  7.374067  7.275861  7.156459  7.016417  6.856517  6.677781
-#>  [58,]  7.916269  7.841513  7.743258  7.621843  7.477841  7.312085  7.125683
-#>  [59,]  8.398031  8.325509  8.227483  8.104285  7.956512  7.785055  7.591113
-#>  [60,]  8.894182  8.824342  8.726950  8.602338  8.451134  8.274291  8.073104
-#>  [61,]  9.402592  9.336009  9.239796  9.114291  8.960160  8.778423  8.570472
-#>  [62,]  9.920827  9.858213  9.763873  9.638161  9.481783  9.295831  9.081794
-#>  [63,] 10.446148 10.388359 10.296746 10.171684 10.013926  9.824636  9.605398
-#>  [64,] 10.975521 10.923559 10.835690 10.712314 10.554233 10.362683 10.139344
-#>  [65,] 11.505621 11.460639 11.377695 11.257219 11.100066 10.907540 10.681413
-#>  [66,] 12.032855 11.996151 11.919473 11.803289 11.648502 11.456487 11.229100
-#>  [67,] 12.553382 12.526389 12.457475 12.347142 12.196345 12.006522 11.779605
-#>  [68,] 13.063136 13.047417 12.987904 12.885139 12.740124 12.554357 12.329838
-#>  [69,] 13.557868 13.555093 13.506745 13.413404 13.276119 13.096439 12.876421
-#>  [70,] 14.033178 14.045104 14.009790 13.927850 13.800374 13.628955 13.415697
-#>  [71,] 14.484564 14.513012 14.492677 14.424206 14.308724 14.147859 13.943751
-#>  [72,] 14.907471 14.954294 14.950931 14.898060 14.796832 14.648901 14.456427
-#>  [73,] 15.297352 15.364396 15.380013 15.344898 15.260223 15.127657 14.949365
-#>  [74,] 15.649725 15.738797 15.775372 15.760157 15.694334 15.579573 15.418034
-#>  [75,] 15.960243 16.073064 16.132506 16.139279 16.094563 16.000016 15.857776
-#>  [76,] 16.224769 16.362928 16.447030 16.477776 16.456330 16.384326 16.263863
-#>  [77,] 16.439445 16.604352 16.714745 16.771298 16.775146 16.727883 16.631556
-#>  [78,] 16.600778 16.793618 16.931716 17.015707 17.046681 17.026178 16.956174
-#>  [79,] 16.705717 16.927397 17.094353 17.207161 17.266851 17.274893 17.233176
-#>  [80,] 16.751737 17.002843 17.199496 17.342198 17.431902 17.469988 17.458246
-#>  [81,] 16.736911 17.017665 17.244501 17.417827 17.538499 17.607796 17.627393
-#>  [82,] 16.659989 16.970216 17.227325 17.431614 17.583825 17.685121 17.737044
-#>  [83,] 16.520457 16.859556 17.146606 17.381773 17.565674 17.699337 17.784161
-#>  [84,] 16.318584 16.685520 17.001732 17.267247 17.482539 17.648488 17.766339
-#>  [85,] 16.055453 16.448753 16.792904 17.087778 17.333695 17.531381 17.681914
-#>  [86,]        NA 16.150738 16.521166 16.843955 17.119268 17.347664 17.530053
-#>  [87,]        NA        NA 16.188417 16.537249 16.840276 17.097890 17.310828
-#>  [88,]        NA        NA        NA 16.170004 16.498647 16.783548 17.025271
-#>  [89,]        NA        NA        NA        NA 16.097198 16.407064 16.675393
-#>  [90,]        NA        NA        NA        NA        NA 15.971759 16.264157
+#>  [11,]        NA        NA        NA        NA        NA        NA 0.4617056
+#>  [12,]        NA        NA        NA        NA        NA 0.4846334 0.4664969
+#>  [13,]        NA        NA        NA        NA 0.5064055 0.4887013 0.4690696
+#>  [14,]        NA        NA        NA 0.5269435 0.5098575 0.4906386 0.4695495
+#>  [15,]        NA        NA 0.5462033 0.5299279 0.5113143 0.4906147 0.4681216
+#>  [16,]        NA 0.5641688 0.5489028 0.5310963 0.5109851 0.4888532 0.4650233
+#>  [17,] 0.5808419 0.5667919 0.5500044 0.5306930 0.5091273 0.4856239 0.4605352
+#>  [18,] 0.5836126 0.5680672 0.5497812 0.5290029 0.5060367 0.4812323 0.4549708
+#>  [19,] 0.5853099 0.5682900 0.5485388 0.5263411 0.5020374 0.4760093 0.4486647
+#>  [20,] 0.5862436 0.5677789 0.5466043 0.5230427 0.4974701 0.4702991 0.4419620
+#>  [21,] 0.5867380 0.5668655 0.5443162 0.5194515 0.4926821 0.4644495 0.4352079
+#>  [22,] 0.5871220 0.5658848 0.5420144 0.5159105 0.4880171 0.4588024 0.4287399
+#>  [23,] 0.5877201 0.5651657 0.5400311 0.5127533 0.4838076 0.4536868 0.4228807
+#>  [24,] 0.5888446 0.5650239 0.5386839 0.5102974 0.4803691 0.4494134 0.4179338
+#>  [25,] 0.5907899 0.5657565 0.5382710 0.5088402 0.4779959 0.4462716 0.4141818
+#>  [26,] 0.5938284 0.5676381 0.5390678 0.5086564 0.4769601 0.4445288 0.4118853
+#>  [27,] 0.5982091 0.5709202 0.5413271 0.5099983 0.4775118 0.4444312 0.4112850
+#>  [28,] 0.6041579 0.5758317 0.5452797 0.5130972 0.4798812 0.4462062 0.4126040
+#>  [29,] 0.6118799 0.5825819 0.5511379 0.5181671 0.4842824 0.4500664 0.4160519
+#>  [30,] 0.6215638 0.5913649 0.5591000 0.5254090 0.4909178 0.4562143 0.4218294
+#>  [31,] 0.6333867 0.6023645 0.5693553 0.5350164 0.4999834 0.4648465 0.4301326
+#>  [32,] 0.6475207 0.6157606 0.5820902 0.5471808 0.5116742 0.4761598 0.4411581
+#>  [33,] 0.6641390 0.6317350 0.5974941 0.5620972 0.5261887 0.4903547 0.4551066
+#>  [34,] 0.6834223 0.6504779 0.6157645 0.5799689 0.5437344 0.5076402 0.4721866
+#>  [35,] 0.7055646 0.6721927 0.6371125 0.6010122 0.5645305 0.5282366 0.4926171
+#>  [36,] 0.7307782 0.6971005 0.6617660 0.6254595 0.5888112 0.5523775 0.5166292
+#>  [37,] 0.7592975 0.7254437 0.6899725 0.6535612 0.6168273 0.5803113 0.5444663
+#>  [38,] 0.7913815 0.7574874 0.7220008 0.6855866 0.6488460 0.6123008 0.5763842
+#>  [39,] 0.8273144 0.7935202 0.7581407 0.7218239 0.6851510 0.6486222 0.6126493
+#>  [40,] 0.8674055 0.8338529 0.7987016 0.7625779 0.7260395 0.6895627 0.6535366
+#>  [41,] 0.9119866 0.8788162 0.8440097 0.8081674 0.7718201 0.7354181 0.6993267
+#>  [42,] 0.9614081 0.9287568 0.8944044 0.8589213 0.8228086 0.7864886 0.7503024
+#>  [43,] 1.0160346 0.9840319 0.9502328 0.9151738 0.8793233 0.8430747 0.8067444
+#>  [44,] 1.0762378 1.0450039 1.0118444 0.9772585 0.9416802 0.9054725 0.8689280
+#>  [45,] 1.1423893 1.1120323 1.0795838 1.0455029 1.0101871 0.9739691 0.9371180
+#>  [46,] 1.2148525 1.1854666 1.1537840 1.1202211 1.0851381 1.0488371 1.0115650
+#>  [47,] 1.2939737 1.2656380 1.2347587 1.2017078 1.1668073 1.1303295 1.0925010
+#>  [48,] 1.3800720 1.3528502 1.3227942 1.2902306 1.2554431 1.2186753 1.1801356
+#>  [49,] 1.4734307 1.4473709 1.4181418 1.3860234 1.3512619 1.3140736 1.2746518
+#>  [50,] 1.5742862 1.5494230 1.5210095 1.4892794 1.4544424 1.4166896 1.3762019
+#>  [51,] 1.6828195 1.6591756 1.6315544 1.6001442 1.5651195 1.5266490 1.4849041
+#>  [52,] 1.7991458 1.7767353 1.7498750 1.7187090 1.6833787 1.6440332 1.6008385
+#>  [53,] 1.9233054 1.9021376 1.8760033 1.8450038 1.8092502 1.7688750 1.7240422
+#>  [54,] 2.0552552 2.0353397 2.0098979 1.9789910 1.9427028 1.9011524 1.8545060
+#>  [55,] 2.1948605 2.1762118 2.1514367 2.1205591 2.0836385 2.0407844 1.9921688
+#>  [56,] 2.3418869 2.3245309 2.3004108 2.2695165 2.2318866 2.1876250 2.1369130
+#>  [57,] 2.4959946 2.4799741 2.4565179 2.4255853 2.3871981 2.3414577 2.2885585
+#>  [58,] 2.6567317 2.6421130 2.6193569 2.5883963 2.5492398 2.5019900 2.4468578
+#>  [59,] 2.8235306 2.8104091 2.7884231 2.7574833 2.7175891 2.6688476 2.6114890
+#>  [60,] 2.9957037 2.9842100 2.9631041 2.9322792 2.8917290 2.8415688 2.7820504
+#>  [61,] 3.1724427 3.1627472 3.1426770 3.1121120 3.0710441 3.0195995 2.9580541
+#>  [62,] 3.3528175 3.3451353 3.3263066 3.2962023 3.2548164 3.2022887 3.1389207
+#>  [63,] 3.5357787 3.5303726 3.5130448 3.4836619 3.4422233 3.3888846 3.3239741
+#>  [64,] 3.7201608 3.7173437 3.7018326 3.6734940 3.6323358 3.5785319 3.5124377
+#>  [65,] 3.9046881 3.9048241 3.8915027 3.8645946 3.8241196 3.7702707 3.7034312
+#>  [66,] 4.0879833 4.0914867 4.0807849 4.0557568 4.0164362 3.9630370 3.8959694
+#>  [67,] 4.2685773 4.2759110 4.2683136 4.2456756 4.2080474 4.1556642 4.0889627
+#>  [68,] 4.4449225 4.4565940 4.4526368 4.4329561 4.3976207 4.3468878 4.2812188
+#>  [69,] 4.6154079 4.6319637 4.6322280 4.6161232 4.5837380 4.5353512 4.4714477
+#>  [70,] 4.7783762 4.8003948 4.8055000 4.7936337 4.7649052 4.7196142 4.6582671
+#>  [71,] 4.9321442 4.9602266 4.9708213 4.9638906 4.9395646 4.8981635 4.8402121
+#>  [72,] 5.0750239 5.1097827 5.1265334 5.1252589 5.1061098 5.0694250 5.0157451
+#>  [73,] 5.2053468 5.2473935 5.2709720 5.2760849 5.2629022 5.2317793 5.1832697
+#>  [74,] 5.3214895 5.3714197 5.4024884 5.4147159 5.4082895 5.3835786 5.3411457
+#>  [75,] 5.4219006 5.4802783 5.5194740 5.5395232 5.5406272 5.5231661 5.4877074
+#>  [76,] 5.5051299 5.5724694 5.6203863 5.6489264 5.6583013 5.6488979 5.6212841
+#>  [77,] 5.5698581 5.6466059 5.7037762 5.7414200 5.7597540 5.7591671 5.7402229
+#>  [78,] 5.6149270 5.7014426 5.7683178 5.8156021 5.8435115 5.8524310 5.8429150
+#>  [79,] 5.6393707 5.7359075 5.8128387 5.8702044 5.9082133 5.9272405 5.9278250
+#>  [80,] 5.6424453 5.7491324 5.8363511 5.9041240 5.9526446 5.9822715 5.9935222
+#>  [81,] 5.6236567 5.7404829 5.8380838 5.9164560 5.9757698 6.0163599 6.0387160
+#>  [82,] 5.5827860 5.7095860 5.8175120 5.9065257 5.9767659 6.0285364 6.0622924
+#>  [83,] 5.5199089 5.6563546 5.7743853 5.8739196 5.9550574 6.0180637 6.0633531
+#>  [84,] 5.4354084 5.5810056 5.7087510 5.8185136 5.9103469 5.9844709 6.0412534
+#>  [85,]        NA 5.4840698 5.6209705 5.7404944 5.8426433 5.9275862 5.9956391
+#>  [86,]        NA        NA 5.5117262 5.6403743 5.7522821 5.8475635 5.9264786
+#>  [87,]        NA        NA        NA 5.5189938 5.6399359 5.7448998 5.8340872
+#>  [88,]        NA        NA        NA        NA 5.5066124 5.6204413 5.7191408
+#>  [89,]        NA        NA        NA        NA        NA 5.4753742 5.5826750
+#>  [90,]        NA        NA        NA        NA        NA        NA 5.4260667
 #>  [91,]        NA        NA        NA        NA        NA        NA        NA
 #>  [92,]        NA        NA        NA        NA        NA        NA        NA
 #>  [93,]        NA        NA        NA        NA        NA        NA        NA
@@ -510,1017 +597,1118 @@ density(x = test, n = 100, sigma = 3, weights = runif(100))
 #>  [98,]        NA        NA        NA        NA        NA        NA        NA
 #>  [99,]        NA        NA        NA        NA        NA        NA        NA
 #> [100,]        NA        NA        NA        NA        NA        NA        NA
-#>            [,23]      [,24]      [,25]      [,26]      [,27]      [,28]
-#>   [1,]        NA         NA         NA         NA         NA         NA
-#>   [2,]        NA         NA         NA         NA         NA         NA
-#>   [3,]        NA         NA         NA         NA         NA         NA
-#>   [4,]        NA         NA         NA         NA         NA         NA
-#>   [5,]        NA         NA         NA         NA         NA         NA
-#>   [6,]        NA         NA         NA         NA         NA         NA
-#>   [7,]        NA         NA         NA         NA  0.9585944  0.9047228
-#>   [8,]        NA         NA         NA  1.0283848  0.9725459  0.9153985
-#>   [9,]        NA  1.1529893  1.0979106  1.0404235  0.9812288  0.9210162
-#>  [10,]  1.222629  1.1667255  1.1079432  1.0470187  0.9846863  0.9216607
-#>  [11,]  1.234452  1.1747587  1.1124543  1.0483141  0.9831014  0.9175508
-#>  [12,]  1.240601  1.1772976  1.1116923  1.0445948  0.9767926  0.9090327
-#>  [13,]  1.241393  1.1746958  1.1060449  1.0362788  0.9662018  0.8965666
-#>  [14,]  1.237284  1.1674413  1.0960267  1.0239012  0.9518786  0.8807092
-#>  [15,]  1.228856  1.1561389  1.0822601  1.0080950  0.9344596  0.8620935
-#>  [16,]  1.216795  1.1414900  1.0654538  0.9895694  0.9146466  0.8414075
-#>  [17,]  1.201871  1.1242688  1.0463796  0.9690861  0.8931849  0.8193734
-#>  [18,]  1.184912  1.1052987  1.0258491  0.9474382  0.8708423  0.7967286
-#>  [19,]  1.166780  1.0854290  1.0046920  0.9254294  0.8483910  0.7742084
-#>  [20,]  1.148350  1.0655150  0.9837377  0.9038571  0.8265917  0.7525334
-#>  [21,]  1.130490  1.0464007  0.9637993  0.8834991  0.8061826  0.7323990
-#>  [22,]  1.114049  1.0289050  0.9456624  0.8651033  0.7878708  0.7144690
-#>  [23,]  1.099841  1.0138133  0.9300777  0.8493821  0.7723279  0.6993725
-#>  [24,]  1.088644  1.0018716  0.9177568  0.8370099  0.7601888  0.6877037
-#>  [25,]  1.081193  0.9937858  0.9093724  0.8286238  0.7520533  0.6800239
-#>  [26,]  1.078183  0.9902228  0.9055604  0.8248265  0.7484891  0.6768651
-#>  [27,]  1.080273  0.9918151  0.9069248  0.8261911  0.7500374  0.6787354
-#>  [28,]  1.088091  0.9991669  0.9140436  0.8332675  0.7572184  0.6861242
-#>  [29,]  1.102241  1.0128614  0.9274757  0.8465886  0.7705370  0.6995078
-#>  [30,]  1.123312  1.0334677  0.9477681  0.8666766  0.7904891  0.7193543
-#>  [31,]  1.151886  1.0615487  0.9754619  0.8940485  0.8175660  0.7461277
-#>  [32,]  1.188544  1.0976673  1.0110982  0.9292213  0.8522583  0.7802911
-#>  [33,]  1.233874  1.1423912  1.0552222  0.9727147  0.8950584  0.8223080
-#>  [34,]  1.288473  1.1962971  1.1083856  1.0250534  0.9464617  0.8726431
-#>  [35,]  1.352954  1.2599723  1.1711484  1.0867672  1.0069663  0.9317617
-#>  [36,]  1.427942  1.3340152  1.2440783  1.1583907  1.0770718  1.0001274
-#>  [37,]  1.514077  1.4190341  1.3277487  1.2404605  1.1572769  1.0782003
-#>  [38,]  1.612012  1.5156442  1.4227363  1.3335130  1.2480764  1.1664337
-#>  [39,]  1.722404  1.6244643  1.5296173  1.4380803  1.3499582  1.2652714
-#>  [40,]  1.845917  1.7461118  1.6489628  1.5546866  1.4633998  1.3751450
-#>  [41,]  1.983208  1.8811977  1.7813349  1.6838449  1.5888654  1.4964717
-#>  [42,]  2.134928  2.0303212  1.9272818  1.8260530  1.7268039  1.6296533
-#>  [43,]  2.301711  2.1940644  2.0873342  1.9817914  1.8776474  1.7750759
-#>  [44,]  2.484166  2.3729872  2.2620019  2.1515210  2.0418104  1.9331112
-#>  [45,]  2.682877  2.5676228  2.4517705  2.3356823  2.2196912  2.1041180
-#>  [46,]  2.898392  2.7784736  2.6570995  2.5346950  2.4116726  2.2884462
-#>  [47,]  3.131215  3.0060073  2.8784209  2.7489580  2.6181244  2.4864403
-#>  [48,]  3.381807  3.2506536  3.1161372  2.9788506  2.8394063  2.6984437
-#>  [49,]  3.650577  3.5128007  3.3706210  3.2247332  3.0758699  2.9248033
-#>  [50,]  3.937873  3.7927917  3.6422126  3.4869472  3.3278615  3.1658733
-#>  [51,]  4.243981  4.0909203  3.9312181  3.7658149  3.5957229  3.4220178
-#>  [52,]  4.569114  4.4074253  4.2379056  4.0616373  3.8797909  3.6936116
-#>  [53,]  4.913407  4.7424844  4.5625002  4.3746905  4.1803949  3.9810391
-#>  [54,]  5.276905  5.0962050  4.9051768  4.7052193  4.4978519  4.2846899
-#>  [55,]  5.659551  5.4686148  5.2660499  5.0534286  4.8324579  4.6049513
-#>  [56,]  6.061176  5.8596481  5.6451623  5.4194710  5.1844767  4.9421969
-#>  [57,]  6.481482  6.2691316  6.0424692  5.8034327  5.5541247  5.2967719
-#>  [58,]  6.920024  6.6967671  6.4578212  6.2053142  5.9415524  5.6689737
-#>  [59,]  7.376196  7.1421120  6.8909437  6.6250101  6.3468220  6.0590294
-#>  [60,]  7.849207  7.6045588  7.3414148  7.0622848  6.7698830  6.4670694
-#>  [61,]  8.338065  8.0833128  7.8086407  7.5167466  7.2105436  6.8930980
-#>  [62,]  8.841555  8.5773695  8.2918314  7.9878201  7.6684418  7.3369616
-#>  [63,]  9.358217  9.0854919  8.7899742  8.4747181  8.1430137  7.7983158
-#>  [64,]  9.886335  9.6061891  9.3018095  8.9764131  8.6334626  8.2765906
-#>  [65,] 10.423913 10.1376964  9.8258063  9.4916098  9.1387280  8.7709567
-#>  [66,] 10.968666 10.6779574 10.3601413 10.0187199  9.6574562  9.2802924
-#>  [67,] 11.518011 11.2246106 10.9026801 10.5558391 10.1879737  9.8031532
-#>  [68,] 12.069061 11.7749793 11.4509627 11.1007278 10.7282632 10.3377440
-#>  [69,] 12.618623 12.3260667 12.0021938 11.6507973 11.2759453 10.8818953
-#>  [70,] 13.163207 12.8745565 12.5532385 12.2030997 11.8282638 11.4330456
-#>  [71,] 13.699036 13.4168196 13.1006242 12.7543259 12.3820785 11.9882282
-#>  [72,] 14.222064 13.9489277 13.6405489 13.3008087 12.9338644 12.5440664
-#>  [73,] 14.728002 14.4666741 14.1688980 13.8385346 13.4797182 13.0967753
-#>  [74,] 15.212350 14.9656024 14.6812682 14.3631638 14.0153739 13.6421733
-#>  [75,] 15.670441 15.4410435 15.1730005 14.8700592 14.5362280 14.1757026
-#>  [76,] 16.097487 15.8881619 15.6392234 15.3543254 15.0373749 14.6924613
-#>  [77,] 16.488640 16.3020118 16.0749056 15.8108589 15.5136531 15.1872458
-#>  [78,] 16.839058 16.6776029 16.4749197 16.2344094 15.9597048 15.6546081
-#>  [79,] 17.143987 17.0099778 16.8341183 16.6196537 16.3700477 16.0889251
-#>  [80,] 17.398846 17.2942994 17.1474212 16.9612830 16.7391611 16.4844836
-#>  [81,] 17.599323 17.5259491 17.4099144 17.2541020 17.0615856 16.8355797
-#>  [82,] 17.741483 17.7006349 17.6169602 17.4931415 17.3320366 17.1366335
-#>  [83,] 17.821877 17.8145063 17.7643169 17.6737808 17.5455305 17.3823170
-#>  [84,] 17.837656 17.8642754 17.8482648 17.7918793 17.6975198 17.5676938
-#>  [85,] 17.786684 17.8473363 17.8657343 17.8439122 17.7840361 17.6883673
-#>  [86,] 17.667640 17.7618815 17.8144321 17.8271053 17.8018330 17.7406314
-#>  [87,] 17.480112 17.6070047 17.6929565 17.7395625 17.7485249 17.7216190
-#>  [88,] 17.224659 17.3827839 17.5008953 17.5803777 17.6227108 17.6294382
-#>  [89,] 16.902854 17.0903358 17.2388972 17.3497213 17.4240771 17.4632885
-#>  [90,] 16.517275 16.7318320 16.9087059 17.0488928 17.1534661 17.2235464
-#>  [91,] 16.071464 16.3104709 16.5131509 16.6803298 16.8129037 16.9118091
-#>  [92,]        NA 15.8303965 16.0560854 16.2475646 16.4055743 16.5308895
-#>  [93,]        NA         NA         NA 15.7551244 15.9357391 16.0847513
-#>  [94,]        NA         NA         NA         NA 15.4085938 15.5783839
-#>  [95,]        NA         NA         NA         NA         NA         NA
-#>  [96,]        NA         NA         NA         NA         NA         NA
-#>  [97,]        NA         NA         NA         NA         NA         NA
-#>  [98,]        NA         NA         NA         NA         NA         NA
-#>  [99,]        NA         NA         NA         NA         NA         NA
-#> [100,]        NA         NA         NA         NA         NA         NA
-#>             [,29]      [,30]      [,31]      [,32]      [,33]      [,34]
+#>            [,22]     [,23]     [,24]     [,25]     [,26]     [,27]     [,28]
+#>   [1,]        NA        NA        NA        NA        NA        NA        NA
+#>   [2,]        NA        NA        NA        NA        NA        NA        NA
+#>   [3,]        NA        NA        NA        NA        NA        NA        NA
+#>   [4,]        NA        NA        NA        NA        NA        NA        NA
+#>   [5,]        NA        NA        NA        NA        NA        NA        NA
+#>   [6,]        NA        NA        NA        NA        NA        NA        NA
+#>   [7,]        NA        NA        NA        NA        NA 0.3250992 0.3060191
+#>   [8,]        NA        NA        NA        NA 0.3501355 0.3303314 0.3100561
+#>   [9,]        NA        NA 0.3945130 0.3749963 0.3545947 0.3335674 0.3121724
+#>  [10,]        NA 0.4192724 0.3994780 0.3786183 0.3569657 0.3347946 0.3123748
+#>  [11,] 0.4433169 0.4234051 0.4022382 0.3800990 0.3572769 0.3340600 0.3107273
+#>  [12,] 0.4466368 0.4253232 0.4028467 0.3795098 0.3556174 0.3314688 0.3073487
+#>  [13,] 0.4477790 0.4251246 0.4014191 0.3769828 0.3521340 0.3271794 0.3024066
+#>  [14,] 0.4468861 0.4229684 0.3981295 0.3727053 0.3470239 0.3213966 0.2961097
+#>  [15,] 0.4441583 0.4190683 0.3932031 0.3669111 0.3405269 0.3143623 0.2886993
+#>  [16,] 0.4398453 0.4136841 0.3869070 0.3598713 0.3329146 0.3063458 0.2804389
+#>  [17,] 0.4342364 0.4071113 0.3795392 0.3518835 0.3244808 0.2976338 0.2716055
+#>  [18,] 0.4276499 0.3996696 0.3714182 0.3432610 0.3155308 0.2885210 0.2624809
+#>  [19,] 0.4204216 0.3916926 0.3628718 0.3343234 0.3063730 0.2793019 0.2533438
+#>  [20,] 0.4128938 0.3835171 0.3542284 0.3253875 0.2973104 0.2702640 0.2444645
+#>  [21,] 0.4054068 0.3754751 0.3458088 0.3167609 0.2886352 0.2616826 0.2361004
+#>  [22,] 0.3982903 0.3678863 0.3379204 0.3087365 0.2806244 0.2538174 0.2284932
+#>  [23,] 0.3918583 0.3610535 0.3308530 0.3015894 0.2735371 0.2469108 0.2218680
+#>  [24,] 0.3864053 0.3552600 0.3248768 0.2955757 0.2676140 0.2411877 0.2164337
+#>  [25,] 0.3822046 0.3507683 0.3202424 0.2909324 0.2630784 0.2368566 0.2123839
+#>  [26,] 0.3795086 0.3478211 0.3171812 0.2878792 0.2601371 0.2341116 0.2098996
+#>  [27,] 0.3785507 0.3466434 0.3159088 0.2866211 0.2589840 0.2331349 0.2091511
+#>  [28,] 0.3795485 0.3474455 0.3166274 0.2873514 0.2598028 0.2341001 0.2103018
+#>  [29,] 0.3827071 0.3504272 0.3195297 0.2902552 0.2627703 0.2371749 0.2135100
+#>  [30,] 0.3882240 0.3557813 0.3248033 0.2955131 0.2680595 0.2425244 0.2189320
+#>  [31,] 0.3962933 0.3636981 0.3326334 0.3033046 0.2758429 0.2503131 0.2267243
+#>  [32,] 0.4071095 0.3743692 0.3432068 0.3138105 0.2862943 0.2607073 0.2370443
+#>  [33,] 0.4208718 0.3879902 0.3567143 0.3272153 0.2995910 0.2738757 0.2500519
+#>  [34,] 0.4377865 0.4047633 0.3733524 0.3437086 0.3159141 0.2899904 0.2659093
+#>  [35,] 0.4580692 0.4248989 0.3933248 0.3634855 0.3354495 0.3092267 0.2847806
+#>  [36,] 0.4819460 0.4486162 0.4168419 0.3867466 0.3583865 0.3317621 0.3068309
+#>  [37,] 0.5096534 0.4761430 0.4441210 0.4136974 0.3849176 0.3577754 0.3322248
+#>  [38,] 0.5414379 0.5077146 0.4753847 0.4445463 0.4152366 0.3874448 0.3611249
+#>  [39,] 0.5775541 0.5435719 0.5108590 0.4795033 0.4495364 0.4209465 0.3936903
+#>  [40,] 0.6182627 0.5839596 0.5507711 0.5187776 0.4880079 0.4584524 0.4300746
+#>  [41,] 0.6638274 0.6291231 0.5953473 0.5625755 0.5308373 0.5001290 0.4704250
+#>  [42,] 0.7145117 0.6793057 0.6448099 0.6110983 0.5782048 0.5461357 0.5148810
+#>  [43,] 0.7705758 0.7347459 0.6993754 0.6645401 0.6302827 0.5966243 0.5635746
+#>  [44,] 0.8322726 0.7956740 0.7592513 0.7230864 0.6872351 0.6517380 0.6166298
+#>  [45,] 0.8998445 0.8623098 0.8246352 0.7869129 0.7492169 0.7116124 0.6741643
+#>  [46,] 0.9735199 0.9348598 0.8957121 0.8561844 0.8163738 0.7763755 0.7362900
+#>  [47,] 1.0535100 1.0135147 0.9726536 0.9310544 0.8888426 0.8461493 0.8031159
+#>  [48,] 1.1400056 1.0984480 1.0556167 1.0116649 0.9667523 0.9210511 0.8747494
+#>  [49,] 1.2331743 1.1898132 1.1447427 1.0981466 1.0502245 1.0011954 0.9512996
+#>  [50,] 1.3331578 1.2877427 1.2401562 1.1906184 1.1393743 1.0866952 1.0328792
+#>  [51,] 1.4400684 1.3923451 1.3419643 1.2891878 1.2343111 1.1776637 1.1196064
+#>  [52,] 1.5539866 1.5037036 1.4502552 1.3939498 1.3351388 1.2742149 1.2116066
+#>  [53,] 1.6749572 1.6218731 1.5650960 1.5049857 1.4419548 1.3764635 1.3090128
+#>  [54,] 1.8029860 1.7468772 1.6865303 1.6223616 1.5548487 1.4845239 1.4119649
+#>  [55,] 1.9380352 1.8787041 1.8145752 1.7461247 1.6738996 1.5985081 1.5206074
+#>  [56,] 2.0800188 2.0173025 1.9492162 1.8762997 1.7991725 1.7185214 1.6350864
+#>  [57,] 2.2287971 2.1625760 2.0904027 2.0128834 1.9307124 1.8446578 1.7555438
+#>  [58,] 2.3841708 2.3143769 2.2380410 2.1558379 2.0685383 1.9769927 1.8821107
+#>  [59,] 2.5458747 2.4724996 2.3919879 2.3050837 2.2126349 2.1155748 2.0148990
+#>  [60,] 2.7135708 2.6366733 2.5520420 2.4604904 2.3629436 2.2604168 2.1539907
+#>  [61,] 2.8868416 2.8065542 2.7179358 2.6218682 2.5193524 2.4114842 2.2994272
+#>  [62,] 3.0651836 2.9817180 2.8893263 2.7889574 2.6816854 2.5686839 2.4511966
+#>  [63,] 3.2480005 3.1616520 3.0657872 2.9614191 2.8496915 2.7318520 2.6092205
+#>  [64,] 3.4345987 3.3457486 3.2467996 3.1388247 3.0230332 2.9007417 2.7733409
+#>  [65,] 3.6241817 3.5332990 3.4317449 3.3206476 3.2012764 3.0750108 2.9433062
+#>  [66,] 3.8158478 3.7234884 3.6198979 3.5062542 3.3838800 3.2542105 3.1187591
+#>  [67,] 4.0085882 3.9153925 3.8104218 3.6948972 3.5701872 3.4377751 3.2992237
+#>  [68,] 4.2012874 4.1079761 4.0023647 3.8857101 3.7594185 3.6250127 3.4840954
+#>  [69,] 4.3927256 4.3000933 4.1946577 4.0777036 3.9506661 3.8150978 3.6726317
+#>  [70,] 4.5815828 4.4904901 4.3861158 4.2697643 4.1428904 4.0070661 3.8639447
+#>  [71,] 4.7664461 4.6778091 4.5754404 4.4606555 4.3349189 4.1998119 4.0569965
+#>  [72,] 4.9458182 4.8605965 4.7612247 4.6490203 4.5254478 4.3920866 4.2505966
+#>  [73,] 5.1181290 5.0373121 4.9419615 4.8333880 4.7130459 4.5825022 4.4434027
+#>  [74,] 5.2817494 5.2063412 5.1160538 5.0121826 4.8961620 4.7695356 4.6339241
+#>  [75,] 5.4350080 5.3660096 5.2818279 5.1837348 5.0731348 4.9515379 4.8205284
+#>  [76,] 5.5762098 5.5146014 5.4375505 5.3462969 5.2422069 5.1267465 5.0014528
+#>  [77,] 5.7036589 5.6503803 5.5814479 5.4980622 5.4015423 5.2933012 5.1748190
+#>  [78,] 5.8156833 5.7716136 5.7117302 5.6371870 5.5492483 5.4492656 5.3386528
+#>  [79,] 5.9106634 5.8766009 5.8266187 5.7618182 5.6834019 5.5926524 5.4909092
+#>  [80,] 5.9870644 5.9637051 5.9243775 5.8701247 5.8020815 5.7214549 5.6295033
+#>  [81,] 6.0434711 6.0313892 6.0033502 5.9603341 5.9034032 5.8336837 5.7523470
+#>  [82,] 6.0786267 6.0782550 6.0619998 6.0307739 5.9855633 5.9274094 5.8573923
+#>  [83,] 6.0914727 6.1030855 6.0989528 6.0799171 6.0468851 6.0008107 5.9426799
+#>  [84,] 6.0811908 6.1048894 6.1130462 6.1064312 6.0858698 6.0522274 6.0063943
+#>  [85,] 6.0472434 6.0829451 6.1033749 6.1092288 6.1012507 6.0802169 6.0469225
+#>  [86,] 5.9894105 6.0368428 6.0693383 6.0875188 6.0920471 6.0836120 6.0629149
+#>  [87,] 5.9078209 5.9665210 6.0106821 6.0408528 6.0576167 6.0615775 6.0533461
+#>  [88,] 5.8029729 5.8722945 5.9275333 5.9691664 5.9977017 6.0136616 6.0175714
+#>  [89,] 5.6757417 5.7548695 5.8204219 5.8728084 5.9124651 5.9398389 5.9553751
+#>  [90,] 5.5273691 5.6153418 5.6902883 5.7525552 5.8025128 5.8405390 5.8670069
+#>  [91,]        NA 5.4551757 5.5384694 5.6096057 5.6688962 5.7166577 5.7531994
+#>  [92,]        NA        NA 5.3666635 5.4455542 5.5130930 5.5695447 5.6151647
+#>  [93,]        NA        NA        NA        NA 5.3369619 5.4009670 5.4545647
+#>  [94,]        NA        NA        NA        NA        NA 5.2130443 5.2734541
+#>  [95,]        NA        NA        NA        NA        NA        NA        NA
+#>  [96,]        NA        NA        NA        NA        NA        NA        NA
+#>  [97,]        NA        NA        NA        NA        NA        NA        NA
+#>  [98,]        NA        NA        NA        NA        NA        NA        NA
+#>  [99,]        NA        NA        NA        NA        NA        NA        NA
+#> [100,]        NA        NA        NA        NA        NA        NA        NA
+#>            [,29]     [,30]     [,31]     [,32]     [,33]     [,34]      [,35]
+#>   [1,]        NA        NA        NA        NA        NA        NA         NA
+#>   [2,]        NA        NA        NA        NA        NA        NA         NA
+#>   [3,]        NA        NA        NA        NA        NA        NA         NA
+#>   [4,]        NA        NA        NA        NA        NA 0.1866319 0.17124451
+#>   [5,]        NA        NA        NA 0.2233630 0.2062988 0.1896407 0.17352025
+#>   [6,] 0.2818663 0.2634172 0.2449650 0.2266976 0.2087864 0.1913828 0.17461724
+#>   [7,] 0.2866084 0.2670880 0.2476668 0.2285374 0.2098724 0.1918224 0.17451407
+#>   [8,] 0.2895495 0.2690411 0.2487453 0.2288567 0.2095473 0.1909637 0.17322647
+#>   [9,] 0.2906596 0.2692652 0.2482063 0.2276767 0.2078447 0.1888506 0.17080641
+#>  [10,] 0.2899638 0.2678015 0.2461047 0.2250637 0.2048398 0.1855645 0.16733916
+#>  [11,] 0.2875411 0.2647415 0.2425420 0.2211259 0.2006452 0.1812198 0.16293877
+#>  [12,] 0.2835210 0.2602227 0.2376604 0.2160079 0.1954051 0.1759585 0.15774259
+#>  [13,] 0.2780770 0.2544215 0.2316368 0.2098842 0.1892892 0.1699432 0.15190517
+#>  [14,] 0.2714192 0.2475461 0.2246746 0.2029510 0.1824850 0.1633512 0.14559223
+#>  [15,] 0.2637846 0.2398269 0.2169952 0.1954191 0.1751909 0.1563676 0.13897493
+#>  [16,] 0.2554287 0.2315087 0.2088309 0.1875068 0.1676100 0.1491798 0.13222488
+#>  [17,] 0.2466163 0.2228424 0.2004172 0.1794329 0.1599444 0.1419727 0.12550999
+#>  [18,] 0.2376140 0.2140781 0.1919867 0.1714123 0.1523906 0.1349249 0.11899136
+#>  [19,] 0.2286837 0.2054595 0.1837644 0.1636511 0.1451362 0.1282060 0.11282124
+#>  [20,] 0.2200774 0.1972198 0.1759646 0.1563445 0.1383581 0.1219750 0.10714186
+#>  [21,] 0.2120336 0.1895788 0.1687881 0.1496753 0.1322211 0.1163800 0.10208527
+#>  [22,] 0.2047760 0.1827416 0.1624223 0.1438130 0.1268783 0.1115581 0.09777385
+#>  [23,] 0.1985123 0.1768988 0.1570406 0.1389152 0.1224716 0.1076367 0.09432134
+#>  [24,] 0.1934350 0.1722270 0.1528043 0.1351281 0.1191331 0.1047347 0.09183434
+#>  [25,] 0.1897232 0.1688908 0.1498641 0.1325889 0.1169874 0.1029645 0.09041388
+#>  [26,] 0.1875446 0.1670449 0.1483619 0.1314276 0.1161527 0.1024334 0.09015705
+#>  [27,] 0.1870578 0.1668365 0.1484336 0.1317690 0.1167434 0.1032457 0.09115851
+#>  [28,] 0.1884157 0.1684078 0.1502111 0.1337347 0.1188713 0.1055039 0.09351171
+#>  [29,] 0.1917670 0.1718979 0.1538239 0.1374449 0.1226472 0.1093096 0.09730971
+#>  [30,] 0.1972592 0.1774450 0.1594008 0.1430193 0.1281816 0.1147646 0.10264565
+#>  [31,] 0.2050396 0.1851875 0.1670712 0.1505776 0.1355854 0.1219707 0.10961273
+#>  [32,] 0.2152570 0.1952648 0.1769647 0.1602403 0.1449694 0.1310297 0.11830381
+#>  [33,] 0.2280616 0.2078173 0.1892119 0.1721278 0.1564442 0.1420425 0.12881056
+#>  [34,] 0.2436052 0.2229859 0.2039429 0.1863597 0.1701190 0.1551081 0.14122247
+#>  [35,] 0.2620404 0.2409117 0.2212870 0.2030535 0.1861002 0.1703224 0.15562549
+#>  [36,] 0.2835193 0.2617339 0.2413708 0.2223237 0.2044905 0.1877771 0.17210084
+#>  [37,] 0.3081926 0.2855890 0.2643170 0.2442799 0.2253870 0.2075578 0.19072372
+#>  [38,] 0.3362072 0.3126088 0.2902430 0.2690255 0.2488806 0.2297434 0.21156247
+#>  [39,] 0.3677053 0.3429194 0.3192593 0.2966570 0.2750543 0.2544053 0.23467803
+#>  [40,] 0.4028230 0.3766398 0.3514692 0.3272629 0.3039835 0.2816073 0.26012400
+#>  [41,] 0.4416887 0.4138812 0.3869680 0.3609239 0.3357363 0.3114060 0.28794740
+#>  [42,] 0.4844235 0.4547473 0.4258433 0.3977137 0.3703736 0.3438519 0.31819015
+#>  [43,] 0.5311407 0.4993344 0.4681765 0.4377001 0.4079521 0.3789921 0.35089146
+#>  [44,] 0.5819469 0.5477332 0.5140439 0.4809476 0.4485258 0.4168724 0.38609089
+#>  [45,] 0.6369432 0.6000304 0.5635201 0.5275198 0.4921500 0.4575415 0.42383234
+#>  [46,] 0.6962277 0.6563119 0.6166803 0.5774839 0.5388854 0.5010553 0.46416860
+#>  [47,] 0.7598977 0.7166654 0.6736048 0.6309143 0.5888020 0.5474814 0.50716642
+#>  [48,] 0.8280529 0.7811846 0.7343827 0.6878971 0.6419848 0.5969047 0.55291190
+#>  [49,] 0.9007986 0.8499724 0.7991162 0.7485352 0.6985384 0.6494327 0.60151588
+#>  [50,] 0.9782484 0.9231448 0.8679249 0.8129525 0.7585918 0.7051999 0.65311913
+#>  [51,] 1.0605270 1.0008340 0.9409488 0.8812977 0.8223026 0.7643728 0.70789695
+#>  [52,] 1.1477721 1.0831904 1.0183518 0.9537476 0.8898603 0.8271535 0.76606290
+#>  [53,] 1.2401354 1.1703846 1.1003227 1.0305092 0.9614891 0.8937817 0.82787136
+#>  [54,] 1.3377822 1.2626068 1.1870761 1.1118200 1.0374477 0.9645361 0.89361855
+#>  [55,] 1.4408895 1.3600658 1.2788508 1.1979469 1.1180294 1.0397332 0.96364191
+#>  [56,] 1.5496430 1.4629852 1.3759067 1.2891836 1.2035583 1.1197249 1.03831744
+#>  [57,] 1.6642315 1.5715988 1.4785196 1.3858450 1.2943850 1.2048934 1.11805498
+#>  [58,] 1.7848401 1.6861430 1.5869745 1.4882605 1.3908793 1.2956444 1.20329131
+#>  [59,] 1.9116412 1.8068482 1.7015557 1.5967647 1.4934209 1.3923977 1.29448103
+#>  [60,] 2.0447842 1.9339279 1.8225367 1.7116859 1.6023883 1.4955760 1.39208531
+#>  [61,] 2.1843838 2.0675660 1.9501668 1.8333337 1.7181453 1.6055917 1.49655868
+#>  [62,] 2.3305063 2.2079037 2.0846571 1.9619839 1.8410268 1.7228320 1.60833398
+#>  [63,] 2.4831562 2.3550244 2.2261652 2.0978631 1.9713218 1.8476423 1.72780583
+#>  [64,] 2.6422613 2.5089383 2.3747791 2.2411314 2.1092570 1.9803086 1.85531288
+#>  [65,] 2.8076584 2.6695669 2.5305006 2.3918658 2.2549782 2.1210394 1.99111927
+#>  [66,] 2.9790792 2.8367277 2.6932290 2.5500424 2.4085328 2.2699472 2.13539562
+#>  [67,] 3.1561362 3.0101189 2.8627448 2.7155194 2.5698517 2.4270295 2.28820000
+#>  [68,] 3.3383110 3.1893064 3.0386948 2.8880211 2.7387321 2.5921513 2.44945937
+#>  [69,] 3.5249432 3.3737107 3.2205785 3.0671229 2.9148215 2.7650278 2.61895177
+#>  [70,] 3.7152217 3.5625966 3.4077356 3.2522374 3.0976027 2.9452089 2.79628979
+#>  [71,] 3.9081776 3.7550650 3.5993363 3.4426032 3.2863814 3.1320648 2.98090578
+#>  [72,] 4.1026804 3.9500466 3.7943736 3.6372761 3.4802756 3.3247751 3.17203902
+#>  [73,] 4.2974364 4.1462990 3.9916584 3.8351219 3.6782075 3.5223187 3.36872555
+#>  [74,] 4.4909907 4.3424068 4.1898183 4.0348143 3.8788992 3.7234688 3.56979084
+#>  [75,] 4.6817324 4.5367851 4.3872991 4.2348343 4.0808715 3.9267895 3.77384610
+#>  [76,] 4.8679040 4.7276876 4.5823715 4.4334757 4.2824471 4.1306381 3.97928851
+#>  [77,] 5.0476149 4.9132184 4.7731416 4.6288539 4.4817582 4.3331711 4.18430619
+#>  [78,] 5.2188605 5.0913497 4.9575670 4.8189208 4.6767601 4.5323564 4.38688852
+#>  [79,] 5.3795455 5.2599451 5.1334790 5.0014854 4.8652501 4.7259907 4.58484263
+#>  [80,] 5.5275151 5.4167884 5.2986109 5.1742416 5.0448946 4.9117249 4.77581671
+#>  [81,] 5.6605908 5.5596207 5.4506337 5.3348026 5.2132618 5.0870963 4.95733104
+#>  [82,] 5.7766139 5.6861827 5.5871992 5.4807436 5.3678643 5.2495691 5.12681715
+#>  [83,] 5.8734958 5.7942660 5.7059905 5.6096521 5.5062082 5.3965836 5.28166561
+#>  [84,] 5.9492734 5.8817694 5.8047795 5.7191861 5.6258514 5.5256134 5.41928233
+#>  [85,] 6.0021703 5.9467618 5.8814908 5.8071380 5.7244687 5.6342304 5.53715289
+#>  [86,] 6.0306603 5.9875483 5.9342702 5.8715055 5.7999220 5.7201759 5.63291368
+#>  [87,] 6.0335322 6.0027378 5.9615545 5.9105632 5.8503354 5.7814362 5.70442790
+#>  [88,] 6.0099506 5.9913082 5.9621411 5.9229353 5.8741694 5.8163191 5.74986354
+#>  [89,] 5.9595099 5.9526658 5.9352512 5.9076632 5.8702921 5.8235283 5.76776980
+#>  [90,] 5.8822769 5.8866932 5.8805838 5.8642640 5.8380428 5.8022304 5.75714749
+#>  [91,] 5.7788156 5.7937814 5.7983537 5.7927752 5.7772814 5.7521095 5.71750830
+#>  [92,] 5.6501911 5.6748408 5.6893101 5.6937794 5.6884203 5.6734050 5.64891788
+#>  [93,] 5.4979482 5.5312875 5.5547302 5.5684056 5.5724318 5.5669265 5.55201738
+#>  [94,] 5.3240609 5.3650006 5.3963839 5.4183012 5.4308294 5.4340417 5.42801897
+#>  [95,] 5.1308544 5.1782502 5.2164693 5.2455758 5.2656174 5.2766346 5.27867214
+#>  [96,]        NA        NA        NA 5.0527128 5.0792109 5.0970331 5.10619905
+#>  [97,]        NA        NA        NA        NA        NA 4.8979067 4.91320006
+#>  [98,]        NA        NA        NA        NA        NA        NA         NA
+#>  [99,]        NA        NA        NA        NA        NA        NA         NA
+#> [100,]        NA        NA        NA        NA        NA        NA         NA
+#>             [,36]      [,37]      [,38]      [,39]      [,40]      [,41]
 #>   [1,]         NA         NA         NA         NA         NA         NA
-#>   [2,]         NA         NA         NA         NA         NA         NA
-#>   [3,]         NA         NA         NA         NA         NA         NA
-#>   [4,]         NA         NA         NA         NA         NA  0.5682514
-#>   [5,]         NA         NA         NA  0.6723541  0.6236683  0.5760098
-#>   [6,]  0.8374167  0.7851740  0.7328553  0.6809680  0.6299738  0.5802834
-#>   [7,]  0.8499053  0.7947364  0.7397754  0.6855379  0.6324870  0.5810284
-#>   [8,]  0.8575855  0.7997191  0.7423692  0.6860538  0.6312317  0.5782979
-#>   [9,]  0.8604501  0.8001553  0.7407061  0.6826169  0.6263360  0.5722414
-#>  [10,]  0.8586221  0.7962019  0.7349720  0.6754367  0.6180269  0.5630983
-#>  [11,]  0.8523515  0.7881346  0.7254624  0.6648220  0.6066212  0.5511875
-#>  [12,]  0.8420065  0.7763370  0.7125701  0.6511689  0.5925122  0.5368944
-#>  [13,]  0.8280586  0.7612856  0.6967697  0.6349445  0.5761542  0.5206564
-#>  [14,]  0.8110650  0.7435311  0.6786000  0.6166700  0.5580465  0.5029472
-#>  [15,]  0.7916482  0.7236799  0.6586455  0.5969034  0.5387174  0.4842623
-#>  [16,]  0.7704763  0.7023743  0.6375182  0.5762233  0.5187090  0.4651061
-#>  [17,]  0.7482429  0.6802747  0.6158419  0.5552140  0.4985644  0.4459798
-#>  [18,]  0.7256498  0.6580440  0.5942377  0.5344532  0.4788175  0.4273729
-#>  [19,]  0.7033924  0.6363345  0.5733133  0.5145030  0.4599843  0.4097568
-#>  [20,]  0.6821477  0.6157781  0.5536542  0.4959022  0.4425580  0.3935799
-#>  [21,]  0.6625665  0.5969794  0.5358186  0.4791635  0.4270063  0.3792662
-#>  [22,]  0.6452677  0.5805123  0.5203352  0.4647708  0.4137700  0.3672155
-#>  [23,]  0.6308372  0.5669186  0.5077027  0.4531806  0.4032647  0.3578042
-#>  [24,]  0.6198276  0.5567097  0.4983916  0.4448238  0.3958831  0.3513886
-#>  [25,]  0.6127613  0.5503694  0.4928477  0.4401091  0.3919982  0.3483076
-#>  [26,]  0.6101344  0.5483578  0.4914955  0.4394267  0.3919672  0.3488867
-#>  [27,]  0.6124214  0.5511159  0.4947435  0.4431527  0.3961350  0.3534412
-#>  [28,]  0.6200805  0.5590707  0.5029874  0.4516528  0.4048378  0.3622788
-#>  [29,]  0.6335585  0.5726393  0.5166149  0.4652854  0.4184057  0.3757023
-#>  [30,]  0.6532952  0.5922327  0.5360080  0.4844041  0.4371647  0.3940109
-#>  [31,]  0.6797264  0.6182581  0.5615455  0.5093595  0.4614375  0.4175003
-#>  [32,]  0.7132865  0.6511208  0.5936037  0.5404989  0.4915435  0.4464629
-#>  [33,]  0.7544094  0.6912247  0.6325561  0.5781664  0.5277978  0.4811862
-#>  [34,]  0.8035284  0.7389714  0.6787729  0.6227013  0.5705099  0.5219512
-#>  [35,]  0.8610750  0.7947585  0.7326187  0.6744359  0.6199815  0.5690302
-#>  [36,]  0.9274769  0.8589781  0.7944505  0.7336938  0.6765039  0.6226849
-#>  [37,]  1.0031554  0.9320137  0.8646153  0.8007869  0.7403566  0.6831643
-#>  [38,]  1.0885231  1.0142380  0.9434476  0.8760140  0.8118050  0.7507034
-#>  [39,]  1.1839806  1.1060104  1.0312680  0.9596594  0.8911000  0.8255231
-#>  [40,]  1.2899153  1.2076761  1.1283823  1.0519925  0.9784784  0.9078310
-#>  [41,]  1.4066996  1.3195654  1.2350818  1.1532693  1.0741644  0.9978237
-#>  [42,]  1.5346907  1.4419944  1.3516449  1.2637345  1.1783733  1.0956910
-#>  [43,]  1.6742321  1.5752673  1.4783407  1.3836262  1.2913162  1.2016215
-#>  [44,]  1.8256556  1.7196801  1.6154333  1.5131809  1.4132068  1.3158102
-#>  [45,]  1.9892850  1.8755252  1.7631883  1.6526417  1.5442694  1.4384670
-#>  [46,]  2.1654407  2.0430982  1.9218802  1.8022660  1.6847485  1.5698271
-#>  [47,]  2.3544459  2.2227044  2.0918004  1.9623351  1.8349189  1.7101621
-#>  [48,]  2.5566315  2.4146660  2.2732660  2.1331640  1.9950963  1.8597910
-#>  [49,]  2.7723430  2.6193303  2.4666284  2.3151110  2.1656480  2.0190914
-#>  [50,]  3.0019455  2.8370753  2.6722812  2.5085862  2.3470018  2.1885099
-#>  [51,]  3.2458274  3.0683159  2.8906661  2.7140593  2.5396547  2.3685701
-#>  [52,]  3.5044031  3.3135064  3.1222777  2.9320637  2.7441783  2.5598794
-#>  [53,]  3.7781123  3.5731416  3.3676643  3.1631996  2.9612212  2.7631318
-#>  [54,]  4.0674171  3.8477541  3.6274266  3.4081319  3.1915086  2.9791077
-#>  [55,]  4.3727941  4.1379077  3.9022113  3.6675854  3.4358372  3.2086690
-#>  [56,]  4.6947247  4.4441868  4.1927007  3.9423339  3.6950650  3.4527497
-#>  [57,]  5.0336789  4.7671815  4.4995985  4.2331863  3.9700971  3.7123416
-#>  [58,]  5.3900969  5.1074682  4.8236091  4.5409663  4.2618660  3.9884745
-#>  [59,]  5.7643649  5.4655852  5.1654140  4.8664878  4.5713066  4.2821917
-#>  [60,]  6.1567884  5.8420049  5.5256427  5.2105259  4.8993267  4.5945201
-#>  [61,]  6.5675611  6.2371018  5.9048397  5.5737830  5.2467728  4.9264355
-#>  [62,]  6.9967315  6.6511173  6.3034284  5.9568516  5.6143924  5.2788249
-#>  [63,]  7.4441674  7.0841225  6.7216720  6.3601741  6.0027923  5.6524436
-#>  [64,]  7.9095192  7.5359793  7.1596328  6.7839999  6.4123949  6.0478713
-#>  [65,]  8.3921828  8.0063004  7.6171299  7.2283425  6.8433933  6.4654652
-#>  [66,]  8.8912635  8.4944108  8.0936982  7.6929348  7.2957055  6.9053134
-#>  [67,]  9.4055419  8.9993097  8.5885474  8.1771865  7.7689291  7.3671877
-#>  [68,]  9.9334419  9.5196358  9.1005239  8.6801433  8.2622982  7.8504985
-#>  [69,] 10.4730040 10.0536359  9.6280761  9.2004484  8.7746424  8.3542516
-#>  [70,] 11.0218614 10.5991379 10.1692239  9.7363091  9.3043504  8.8770097
-#>  [71,] 11.5772245 11.1535301 10.7215338 10.2854684  9.8493384  9.4168571
-#>  [72,] 12.1358699 11.7137472 11.2821007 10.8451830 10.4070248  9.9713723
-#>  [73,] 12.6941391 12.2762631 11.8475372 11.4122089 10.9743120 10.5376063
-#>  [74,] 13.2479444 12.8370943 12.4139725 11.9827956 11.5475776 11.1120704
-#>  [75,] 13.7927866 13.3918117 12.9770603 12.5526913 12.1226747 11.6907329
-#>  [76,] 14.3237816 13.9355651 13.5319987 13.1171583 12.6949445 12.2690284
-#>  [77,] 14.8357011 14.4631185 14.0735633 13.6710018 13.2592414 12.8418783
-#>  [78,] 15.3230255 14.9689011 14.5961533 14.2086136 13.8099717 13.4037271
-#>  [79,] 15.7800112 15.4470717 15.0938535 14.7240299 14.3411498 13.9485935
-#>  [80,] 16.2007746 15.8915998 15.5605133 15.2110080 14.8464701 14.4701397
-#>  [81,] 16.5793899 16.2963635 15.9898424 15.6631193 15.3193981 14.9617588
-#>  [82,] 16.9100047 16.6552637 16.3755242 16.0738618 15.7532803 15.4166819
-#>  [83,] 17.1869691 16.9623550 16.7113471 16.4367902 16.1414730 15.8281041
-#>  [84,] 17.4049792 17.2119909 16.9913509 16.7456627 16.4774885 16.1893303
-#>  [85,] 17.5592295 17.3989803 17.2099863 16.9946030 16.7551577 16.4939364
-#>  [86,] 17.6455707 17.5187512 17.3622832 17.1782714 16.9688041 16.7359444
-#>  [87,] 17.6606667 17.5675153 17.4440216 17.2920415 17.1134236 16.9100056
-#>  [88,] 17.6021420 17.5424249 17.4518980 17.3321739 17.1848650 17.0115846
-#>  [89,] 17.4687110 17.4417150 17.3836773 17.2959774 17.1799993 17.0371367
-#>  [90,] 17.2602784 17.2648173 17.2383209 17.1819494 17.0968704 16.9842673
-#>  [91,] 16.9780007 17.0124376 17.0160784 16.9898820 16.9348151 16.8518636
-#>  [92,] 16.6242975 16.6865854 16.7185347 16.7209244 16.6945400 16.6401862
-#>  [93,] 16.2028068 16.2905461 16.3485997 16.3775911 16.3781468 16.3509108
-#>  [94,] 15.7182756 15.8287906 15.9104360 15.9637067 15.9890958 15.9871095
-#>  [95,] 15.1763879 15.3068184 15.4093190 15.4842847 15.5321025 15.5531661
-#>  [96,]         NA         NA         NA 14.9453385 15.0129657 15.0546228
-#>  [97,]         NA         NA         NA         NA         NA 14.4979610
-#>  [98,]         NA         NA         NA         NA         NA         NA
-#>  [99,]         NA         NA         NA         NA         NA         NA
+#>   [2,]         NA         NA         NA         NA         NA 0.09187955
+#>   [3,]         NA 0.14017460 0.12725708 0.11503769 0.10355934 0.09284901
+#>   [4,] 0.15641207 0.14222808 0.12876681 0.11608359 0.10421580 0.09318415
+#>   [5,] 0.15804850 0.14331571 0.12939128 0.11632452 0.10414593 0.09286879
+#>   [6,] 0.15859727 0.14340794 0.12911206 0.11575138 0.10334822 0.09190744
+#>   [7,] 0.15804940 0.14250624 0.12793909 0.11438071 0.10184413 0.09032500
+#>   [8,] 0.15642999 0.14064296 0.12590999 0.11225365 0.09967677 0.08816518
+#>   [9,] 0.15379672 0.13787939 0.12308787 0.10943350 0.09690833 0.08548803
+#>  [10,] 0.15023657 0.13430239 0.11955781 0.10600233 0.09361685 0.08236683
+#>  [11,] 0.14586134 0.13001990 0.11542267 0.10205695 0.08989246 0.07888466
+#>  [12,] 0.14080233 0.12515597 0.11079839 0.09770467 0.08583354 0.07513094
+#>  [13,] 0.13520471 0.11984561 0.10580939 0.09305911 0.08154306 0.07119824
+#>  [14,] 0.12922206 0.11422989 0.10058415 0.08823642 0.07712519 0.06717937
+#>  [15,] 0.12301125 0.10845145 0.09525141 0.08335192 0.07268255 0.06316505
+#>  [16,] 0.11672817 0.10265087 0.08993701 0.07851754 0.06831407 0.05924216
+#>  [17,] 0.11052422 0.09696369 0.08476155 0.07383989 0.06411339 0.05549252
+#>  [18,] 0.10454379 0.09151849 0.07983879 0.06941902 0.06016806 0.05199230
+#>  [19,] 0.09892264 0.08643562 0.07527482 0.06534796 0.05655920 0.04881188
+#>  [20,] 0.09378723 0.08182690 0.07116798 0.06171273 0.05336169 0.04601616
+#>  [21,] 0.08925479 0.07779582 0.06760920 0.05859287 0.05064479 0.04366520
+#>  [22,] 0.08543392 0.07443835 0.06468289 0.05606230 0.04847299 0.04181505
+#>  [23,] 0.08242577 0.07184405 0.06246804 0.05419041 0.04690704 0.04051869
+#>  [24,] 0.08032545 0.07009744 0.06103948 0.05304325 0.04600501 0.03982704
+#>  [25,] 0.07922349 0.06927937 0.06046918 0.05268463 0.04582333 0.03978985
+#>  [26,] 0.07920736 0.06946835 0.06082734 0.05317715 0.04641763 0.04045643
+#>  [27,] 0.08036274 0.07074164 0.06218341 0.05458302 0.04784346 0.04187623
+#>  [28,] 0.08277451 0.07317611 0.06460671 0.05696454 0.05015664 0.04409912
+#>  [29,] 0.08652748 0.07684867 0.06816678 0.06038436 0.05341342 0.04717547
+#>  [30,] 0.09170656 0.08183644 0.07293338 0.06490533 0.05767026 0.05115588
+#>  [31,] 0.09839665 0.08821644 0.07897609 0.07059013 0.06298347 0.05609081
+#>  [32,] 0.10668211 0.09606500 0.08636372 0.07750059 0.06940846 0.06202987
+#>  [33,] 0.11664588 0.10545683 0.09516336 0.08569678 0.07699895 0.06902105
+#>  [34,] 0.12836841 0.11646400 0.10543937 0.09523609 0.08580604 0.07710992
+#>  [35,] 0.14192639 0.12915471 0.11725226 0.10617215 0.09587732 0.08633883
+#>  [36,] 0.15739160 0.14359221 0.13065769 0.11855398 0.10725610 0.09674622
+#>  [37,] 0.17482978 0.15983383 0.14570568 0.13242531 0.11998084 0.10836628
+#>  [38,] 0.19429988 0.17793041 0.16244012 0.14782429 0.13408501 0.12122884
+#>  [39,] 0.21585378 0.19792609 0.18089880 0.16478359 0.14959740 0.13535983
+#>  [40,] 0.23953647 0.21985880 0.20111399 0.18333119 0.16654291 0.15078224
+#>  [41,] 0.26538708 0.24376137 0.22311376 0.20349181 0.18494415 0.16751766
+#>  [42,] 0.29344056 0.26966344 0.24692399 0.22528897 0.20482358 0.18558857
+#>  [43,] 0.32373021 0.29759414 0.27257118 0.24874794 0.22620643 0.20502124
+#>  [44,] 0.35629105 0.32758555 0.30008600 0.27389930 0.24912436 0.22584929
+#>  [45,] 0.39116389 0.35967697 0.32950760 0.30078327 0.27361962 0.24811789
+#>  [46,] 0.42840007 0.39391968 0.36088843 0.32945448 0.29974991 0.27188838
+#>  [47,] 0.46806665 0.43038224 0.39429954 0.35998726 0.32759343 0.29724330
+#>  [48,] 0.51025197 0.46915606 0.42983610 0.39248108 0.35725428 0.32429155
+#>  [49,] 0.55507109 0.51036092 0.46762293 0.42706597 0.38886773 0.35317350
+#>  [50,] 0.60267108 0.55415027 0.50781976 0.46390770 0.42260525 0.38406589
+#>  [51,] 0.65323571 0.60071589 0.55062585 0.50321235 0.45867899 0.41718608
+#>  [52,] 0.70698929 0.65029183 0.59628388 0.54523008 0.49734539 0.45279560
+#>  [53,] 0.76419922 0.70315698 0.64508257 0.59025777 0.53890779 0.49120260
+#>  [54,] 0.82517726 0.75963634 0.69735793 0.63864019 0.58371757 0.53276294
+#>  [55,] 0.89027883 0.82010050 0.75349282 0.69076967 0.63217380 0.57787983
+#>  [56,] 0.95990061 0.88496323 0.81391464 0.74708381 0.68472102 0.62700170
+#>  [57,] 1.03447585 0.95467701 0.87909093 0.80806125 0.74184514 0.68061814
+#>  [58,] 1.11446764 1.02972639 0.94952296 0.87421536 0.80406730 0.73925399
+#>  [59,] 1.20035987 1.11061912 1.02573701 0.94608579 0.87193565 0.80346130
+#>  [60,] 1.29264616 1.19787524 1.10827362 1.02422795 0.94601505 0.87380934
+#>  [61,] 1.39181665 1.29201402 1.19767484 1.10920049 1.02687486 0.95087273
+#>  [62,] 1.49834305 1.39353916 1.29446958 1.20155090 1.11507495 1.03521776
+#>  [63,] 1.61266210 1.50292235 1.39915733 1.30179961 1.21114999 1.12738713
+#>  [64,] 1.73515777 1.62058550 1.51219063 1.41042261 1.31559256 1.22788347
+#>  [65,] 1.86614255 1.74688206 1.63395648 1.52783316 1.42883512 1.33715173
+#>  [66,] 2.00583825 1.88207773 1.76475715 1.65436278 1.55123137 1.45556096
+#>  [67,] 2.15435664 2.02633099 1.90479065 1.79024196 1.68303723 1.58338581
+#>  [68,] 2.31168044 2.17967380 2.05413151 1.93558093 1.82439193 1.72078795
+#>  [69,] 2.47764505 2.34199306 2.21271194 2.09035099 1.97529957 1.86779804
+#>  [70,] 2.65192137 2.51301295 2.38030411 2.25436669 2.13561140 2.02429844
+#>  [71,] 2.83400023 2.69227888 2.55650366 2.42726929 2.30500948 2.19000707
+#>  [72,] 3.02317877 2.87914323 2.74071509 2.60851193 2.48299179 2.36446279
+#>  [73,] 3.21854929 3.07275340 2.93213927 2.79734678 2.66885933 2.54701264
+#>  [74,] 3.41899092 3.27204271 3.12976364 2.99281486 2.86170563 2.73680126
+#>  [75,] 3.62316471 3.47572443 3.33235545 3.19373862 3.06040898 2.93276290
+#>  [76,] 3.82951267 3.68228968 3.53845871 3.39871805 3.26362788 3.13361646
+#>  [77,] 4.03626130 3.89000978 3.74639536 3.60613087 3.46980030 3.33786397
+#>  [78,] 4.24143055 4.09694370 3.95427133 3.81413730 3.67714733 3.54379317
+#>  [79,] 4.44284866 4.30095137 4.15998833 4.02069026 3.88368180 3.74948469
+#>  [80,] 4.63817393 4.49971372 4.36126205 4.22355178 4.08722292 3.95282480
+#>  [81,] 4.82492401 4.69076012 4.55564766 4.42031638 4.28541732 4.15152420
+#>  [82,] 5.00051345 4.87150405 4.74057330 4.60844215 4.47576772 4.34314391
+#>  [83,] 5.16229990 5.03928733 4.91338205 4.78529023 4.65566947 4.52512884
+#>  [84,] 5.30763898 5.19143318 5.07138278 4.94817296 4.82245575 4.69484957
+#>  [85,] 5.43394753 5.32530782 5.21190951 5.09441065 4.97345125 4.84965255
+#>  [86,] 5.53877398 5.43838956 5.33238878 5.22139651 5.10603413 4.98691866
+#>  [87,] 5.61987432 5.52834401 5.43041337 5.32666837 5.21770513 5.10412907
+#>  [88,] 5.67529069 5.59310271 5.50382024 5.40798522 5.30616209 5.19893716
+#>  [89,] 5.70342946 5.63094201 5.55076962 5.46340582 5.36937739 5.26924407
+#>  [90,] 5.70313418 5.64055809 5.56982138 5.49136567 5.40567476 5.31327487
+#>  [91,] 5.67374883 5.62113344 5.56000401 5.49074795 5.41380170 5.32965157
+#>  [92,] 5.61516590 5.57238946 5.52087136 5.46094374 5.39299243 5.31745848
+#>  [93,] 5.52785425 5.49462031 5.45254191 5.40189631 5.34301687 5.27629525
+#>  [94,] 5.41286197 5.38870285 5.35571563 5.31412464 5.26421043 5.20631266
+#>  [95,] 5.27179077 5.25607914 5.23166458 5.19872202 5.15748052 5.10822688
+#>  [96,] 5.10673973 5.09870897 5.08219439 5.05732664 5.02428635 4.98330851
+#>  [97,] 4.92021900 4.91899223 4.90957588 4.89206288 4.86659031 4.83334426
+#>  [98,]         NA 4.71966345 4.71644844 4.70545435 4.68678116 4.66057098
+#>  [99,]         NA         NA         NA         NA         NA 4.46758386
 #> [100,]         NA         NA         NA         NA         NA         NA
-#>             [,35]      [,36]      [,37]      [,38]      [,39]      [,40]
+#>             [,42]      [,43]      [,44]      [,45]      [,46]      [,47]
 #>   [1,]         NA         NA         NA         NA         NA         NA
-#>   [2,]         NA         NA         NA         NA         NA         NA
-#>   [3,]         NA         NA  0.4347992  0.3970782  0.3612194  0.3273539
-#>   [4,]  0.5239807  0.4811503  0.4400230  0.4008115  0.3636790  0.3287416
-#>   [5,]  0.5297389  0.4851629  0.4425348  0.4020537  0.3638667  0.3280717
-#>   [6,]  0.5322517  0.4861757  0.4422942  0.4007888  0.3617869  0.3253651
-#>   [7,]  0.5315064  0.4842029  0.4393378  0.3970713  0.3575077  0.3206999
-#>   [8,]  0.5275807  0.4793418  0.4337779  0.3910241  0.3511586  0.3142083
-#>   [9,]  0.5206403  0.4717692  0.4257978  0.3828328  0.3429240  0.3060708
-#>  [10,]  0.5109313  0.4617334  0.4156436  0.3727377  0.3330355  0.2965076
-#>  [11,]  0.4987701  0.4495436  0.4036136  0.3610235  0.3217618  0.2857702
-#>  [12,]  0.4845299  0.4355573  0.3900470  0.3480086  0.3093992  0.2741319
-#>  [13,]  0.4686272  0.4201674  0.3753111  0.3340336  0.2962612  0.2618792
-#>  [14,]  0.4515075  0.4037895  0.3597902  0.3194516  0.2826695  0.2493031
-#>  [15,]  0.4336322  0.3868496  0.3438753  0.3046183  0.2689460  0.2366932
-#>  [16,]  0.4154667  0.3697743  0.3279543  0.2898847  0.2554061  0.2243312
-#>  [17,]  0.3974704  0.3529819  0.3124058  0.2755912  0.2423543  0.2124877
-#>  [18,]  0.3800896  0.3368764  0.2975937  0.2620635  0.2300802  0.2014195
-#>  [19,]  0.3637515  0.3218435  0.2838636  0.2496099  0.2188578  0.1913683
-#>  [20,]  0.3488620  0.3082477  0.2715417  0.2385209  0.2089442  0.1825609
-#>  [21,]  0.3358035  0.2964327  0.2609351  0.2290693  0.2005809  0.1752102
-#>  [22,]  0.3249364  0.2867217  0.2523323  0.2215118  0.1939953  0.1695169
-#>  [23,]  0.3166003  0.2794196  0.2460061  0.2160913  0.1894029  0.1656712
-#>  [24,]  0.3111169  0.2748158  0.2422156  0.2130391  0.1870093  0.1638558
-#>  [25,]  0.3087930  0.2731869  0.2412094  0.2125777  0.1870132  0.1642471
-#>  [26,]  0.3099241  0.2748001  0.2432282  0.2149232  0.1896079  0.1670178
-#>  [27,]  0.3147971  0.2799155  0.2485070  0.2202872  0.1949834  0.1723380
-#>  [28,]  0.3236926  0.2887883  0.2572768  0.2288784  0.2033275  0.1803762
-#>  [29,]  0.3368874  0.3016701  0.2697660  0.2409030  0.2148261  0.1912998
-#>  [30,]  0.3546546  0.3188098  0.2862002  0.2565653  0.2296635  0.2052745
-#>  [31,]  0.3772646  0.3404532  0.3068024  0.2760667  0.2480214  0.2224639
-#>  [32,]  0.4049837  0.3668422  0.3317915  0.2996048  0.2700777  0.2430283
-#>  [33,]  0.4380730  0.3982132  0.3613807  0.3273718  0.2960054  0.2671230
-#>  [34,]  0.4767868  0.4347953  0.3957763  0.3595527  0.3259704  0.2948974
-#>  [35,]  0.5213701  0.4768084  0.4351750  0.3963236  0.3601306  0.3264930
-#>  [36,]  0.5720569  0.5244613  0.4797631  0.4378507  0.3986344  0.3620431
-#>  [37,]  0.6290685  0.5779504  0.5297148  0.4842890  0.4416204  0.4016726
-#>  [38,]  0.6926126  0.6374591  0.5851923  0.5357826  0.4892176  0.4454981
-#>  [39,]  0.7628834  0.7031583  0.6463468  0.5924661  0.5415473  0.4936306
-#>  [40,]  0.8400630  0.7752085  0.7133207  0.6544674  0.5987260  0.5461781
-#>  [41,]  0.9243244  0.8537630  0.7862514  0.7219114  0.6608696  0.6032508
-#>  [42,]  1.0158361  0.9389731  0.8652766  0.7949264  0.7280999  0.6649666
-#>  [43,]  1.1147686  1.0309948  0.9505423  0.8736511  0.8005520  0.7314598
-#>  [44,]  1.2213020  1.1299977  1.0422107  0.9582441  0.8783833  0.8028895
-#>  [45,]  1.3356358  1.2361745  1.1404711  1.0488940  0.9617846  0.8794504
-#>  [46,]  1.4579995  1.3497522  1.2455508  1.1458311  1.0509911  0.9613842
-#>  [47,]  1.5886645  1.4710043  1.3577277  1.2493395  1.1462945  1.0489915
-#>  [48,]  1.7279551  1.6002625  1.4773425  1.3597697  1.2480559  1.1426441
-#>  [49,]  1.8762608  1.7379290  1.6048105  1.4775504  1.3567171  1.2427966
-#>  [50,]  2.0340467  1.8844873  1.7406329  1.6031997  1.4728119  1.3499968
-#>  [51,]  2.2018623  2.0405113  1.8854061  1.7373345  1.5969753  1.4648955
-#>  [52,]  2.3803484  2.2066722  2.0398289  1.8806774  1.7299505  1.5882527
-#>  [53,]  2.5702403  2.3837424  2.2047062  2.0340612  1.8725930  1.7209418
-#>  [54,]  2.7723680  2.5725957  2.3809492  2.1984286  2.0258710  1.8639501
-#>  [55,]  2.9876517  2.7742031  2.5695722  2.3748293  2.1908617  2.0183755
-#>  [56,]  3.2170926  2.9896238  2.7716833  2.5644108  2.3687435  2.1854179
-#>  [57,]  3.4617587  3.2199915  2.9884708  2.7684060  2.5607827  2.3663672
-#>  [58,]  3.7227656  3.4664952  3.2211851  2.9881138  2.7683154  2.5625855
-#>  [59,]  4.0012514  3.7303546  3.4711136  3.2248762  2.9927248  2.7754839
-#>  [60,]  4.2983477  4.0127908  3.7395524  3.4800490  3.2354120  3.0064955
-#>  [61,]  4.6151445  4.3149920  4.0277713  3.7549684  3.4977638  3.2570426
-#>  [62,]  4.9526516  4.6380745  4.3369762  4.0509127  3.7811149  3.5285003
-#>  [63,]  5.3117564  4.9830402  4.6682663  4.3690608  4.0867065  3.8221557
-#>  [64,]  5.6931788  5.3507316  5.0225888  4.7104467  4.4156419  4.1391643
-#>  [65,]  6.0974236  5.7417838  5.4006911  5.0759124  4.7688398  4.4805039
-#>  [66,]  6.5247329  6.1565761  5.8030721  5.4660587  5.1469854  4.8469272
-#>  [67,]  6.9750377  6.5951827  6.2299329  5.8811964  5.5504819  5.2389129
-#>  [68,]  7.4479112  7.0573251  6.6811278  6.3212967  5.9794016  5.6566183
-#>  [69,]  7.9425242  7.5423260  7.1561178  6.7859447  6.4334389  6.0998322
-#>  [70,]  8.4576036  8.0490666  7.6539267  7.2742947  6.9118657  6.5679312
-#>  [71,]  8.9913961  8.5759480  8.1731014  7.7850294  7.4134902  7.0598379
-#>  [72,]  9.5416371  9.1208582  8.7116770  8.3163244  7.9366206  7.5739852
-#>  [73,] 10.1055268  9.6811460  9.2671487  8.8658182  8.4790348  8.1082846
-#>  [74,] 10.6797148 10.2536027  9.8364517  9.4305903  9.0379559  8.6601018
-#>  [75,] 11.2602937 10.8344529 10.4159487 10.0071470  9.6100377  9.2262402
-#>  [76,] 11.8428047 11.4193565 11.0014297 10.5914180 10.1913577  9.8029323
-#>  [77,] 12.4222545 12.0034228 11.5881226 11.1787641 10.7774230 10.3858427
-#>  [78,] 12.9931479 12.5812388 12.1707171 11.7639977 11.3631865 10.9700815
-#>  [79,] 13.5495351 13.1469124 12.7434050 12.3414187 11.9430794 11.5502323
-#>  [80,] 14.0850768 13.6941340 13.2999360 12.9048659 12.5110575 12.1203942
-#>  [81,] 14.5931281 14.2162551 13.8336933 13.4477873 13.0606661 12.6742404
-#>  [82,] 15.0668419 14.7063885 14.3377871 13.9633287 13.5851230 13.2050957
-#>  [83,] 15.4992917 15.1575267 14.8051699 14.4444429 14.0774214 13.7060319
-#>  [84,] 15.8836151 15.5626815 15.2287707 14.8840191 14.5304527 14.1699839
-#>  [85,] 16.2131730 15.9150413 15.6016485 15.2750308 14.9371488 14.5898850
-#>  [86,] 16.4817250 16.2081441 15.9171626 15.6107022 15.2906428 14.9588201
-#>  [87,] 16.6836133 16.4360617 16.1691548 15.8846872 15.5844431 15.2701948
-#>  [88,] 16.8139503 16.5935884 16.3521387 16.0912574 15.8126192 15.5179167
-#>  [89,] 16.8688009 16.6764281 16.4614884 16.2254912 15.9699895 15.6965809
-#>  [90,] 16.8453502 16.6813677 16.4936178 16.2834570 16.0523065 15.8016551
-#>  [91,] 16.7420461 16.6064288 16.4461392 16.2623779 16.0564268 15.8296536
-#>  [92,] 16.5587034 16.4509848 16.3179921 16.1607702 15.9804571 15.7782904
-#>  [93,] 16.2965620 16.2158331 16.1095289 15.9785421 15.8238659 15.6466015
-#>  [94,] 15.9582851 15.9032115 15.8225482 15.7170434 15.5875479 15.4350242
-#>  [95,] 15.5478943 15.5167513 15.4602672 15.3790567 15.2738344 15.1454258
-#>  [96,] 15.0706348 15.0613634 15.0272279 14.9687242 14.8864411 14.7810728
-#>  [97,] 14.5327743 14.5430560 14.5291358 14.4914084 14.4303510 14.3465362
-#>  [98,]         NA         NA 13.9726349 13.9534877 13.9116325 13.8475344
-#>  [99,]         NA         NA         NA         NA         NA         NA
+#>   [2,] 0.08227491 0.07339249 0.06522656 0.05776186 0.05097516 0.04483690
+#>   [3,] 0.08291907 0.07376887 0.06538643 0.05775026 0.05083113 0.04459378
+#>   [4,] 0.08299428 0.07363864 0.06509838 0.05734537 0.05034411 0.04405351
+#>   [5,] 0.08249113 0.07299780 0.06436263 0.05655059 0.04951976 0.04322331
+#>   [6,] 0.08141870 0.07185878 0.06319387 0.05538191 0.04837470 0.04211979
+#>   [7,] 0.07980403 0.07024960 0.06162024 0.05386693 0.04693538 0.04076790
+#>   [8,] 0.07769036 0.06821224 0.05968173 0.05204320 0.04523663 0.03919955
+#>   [9,] 0.07513480 0.06580023 0.05742799 0.04995624 0.04331979 0.03745197
+#>  [10,] 0.07220537 0.06307610 0.05491594 0.04765741 0.04123083 0.03556600
+#>  [11,] 0.06897793 0.06010853 0.05220724 0.04520170 0.03901843 0.03358444
+#>  [12,] 0.06553314 0.05696968 0.04936602 0.04264570 0.03673223 0.03155060
+#>  [13,] 0.06195359 0.05373279 0.04645680 0.04004589 0.03442139 0.02950704
+#>  [14,] 0.05832142 0.05047008 0.04354270 0.03745714 0.03213338 0.02749461
+#>  [15,] 0.05471636 0.04725119 0.04068420 0.03493174 0.02991313 0.02555177
+#>  [16,] 0.05121424 0.04414198 0.03793823 0.03251859 0.02780254 0.02371425
+#>  [17,] 0.04788618 0.04120392 0.03535765 0.03026299 0.02584021 0.02201486
+#>  [18,] 0.04479811 0.03849380 0.03299117 0.02820655 0.02406158 0.02048366
+#>  [19,] 0.04201080 0.03606390 0.03088355 0.02638743 0.02249910 0.01914823
+#>  [20,] 0.03958026 0.03396233 0.02907600 0.02484084 0.02118276 0.01803405
+#>  [21,] 0.03755836 0.03223374 0.02760682 0.02359956 0.02014057 0.01716508
+#>  [22,] 0.03599365 0.03092004 0.02651211 0.02269461 0.01939920 0.01656422
+#>  [23,] 0.03493220 0.03006121 0.02582648 0.02215593 0.01898451 0.01625388
+#>  [24,] 0.03441854 0.02969609 0.02558374 0.02201294 0.01892215 0.01625645
+#>  [25,] 0.03449641 0.02986305 0.02581754 0.02229512 0.01923797 0.01659470
+#>  [26,] 0.03520941 0.03060057 0.02656180 0.02303238 0.01995838 0.01729204
+#>  [27,] 0.03660145 0.03194759 0.02785101 0.02425530 0.02111056 0.01837274
+#>  [28,] 0.03871699 0.03394369 0.02972039 0.02599524 0.02272254 0.01986196
+#>  [29,] 0.04160104 0.03662903 0.03220578 0.02828425 0.02482307 0.02178570
+#>  [30,] 0.04529889 0.04004410 0.03534342 0.03115485 0.02744147 0.02417059
+#>  [31,] 0.04985568 0.04422932 0.03916957 0.03463968 0.03060732 0.02704367
+#>  [32,] 0.05531581 0.04922449 0.04371999 0.03877106 0.03435007 0.03043208
+#>  [33,] 0.06172223 0.05506812 0.04902939 0.04358052 0.03869866 0.03436273
+#>  [34,] 0.06911567 0.06179681 0.05513093 0.04909838 0.04368115 0.03886204
+#>  [35,] 0.07753400 0.06944469 0.06205568 0.05535333 0.04932450 0.04395575
+#>  [36,] 0.08701167 0.07804299 0.06983239 0.06237230 0.05565441 0.04966891
+#>  [37,] 0.09757944 0.08761990 0.07848740 0.07018045 0.06269546 0.05602607
+#>  [38,] 0.10926447 0.09820072 0.08804491 0.07880155 0.07047155 0.06305176
+#>  [39,] 0.12209081 0.10980848 0.09852768 0.08825870 0.07900667 0.07077126
+#>  [40,] 0.13608047 0.12246507 0.10995815 0.09857551 0.08832605 0.07921183
+#>  [41,] 0.15125503 0.13619283 0.12236015 0.10977775 0.09845784 0.08840424
+#>  [42,] 0.16763789 0.15101688 0.13576105 0.12189555 0.10943517 0.09838484
+#>  [43,] 0.18525721 0.16696791 0.15019459 0.13496601 0.12129874 0.10919797
+#>  [44,] 0.20414936 0.18408558 0.16570414 0.14903644 0.13409983 0.12089886
+#>  [45,] 0.22436299 0.20242252 0.18234649 0.16416788 0.14790371 0.13355679
+#>  [46,] 0.24596358 0.22204855 0.20019598 0.18043909 0.16279336 0.14725863
+#>  [47,] 0.26903822 0.24305544 0.21934890 0.19795071 0.17887339 0.16211248
+#>  [48,] 0.29370063 0.26556157 0.23992805 0.21682953 0.19627406 0.17825145
+#>  [49,] 0.32009605 0.28971666 0.26208714 0.23723266 0.21515515 0.19583722
+#>  [50,] 0.34840590 0.31570620 0.28601499 0.25935142 0.23570967 0.21506351
+#>  [51,] 0.37885192 0.34375532 0.31193918 0.28341482 0.25816698 0.23615896
+#>  [52,] 0.41169946 0.37413199 0.34012901 0.30969229 0.28279535 0.25938942
+#>  [53,] 0.44725985 0.40714916 0.37089752 0.33849545 0.30990359 0.28505944
+#>  [54,] 0.48589142 0.44316568 0.40460231 0.37017890 0.33984161 0.31351268
+#>  [55,] 0.52799910 0.48258592 0.44164501 0.40513957 0.37299978 0.34513121
+#>  [56,] 0.57403230 0.52585760 0.48246921 0.44381465 0.40980683 0.38033333
+#>  [57,] 0.62448099 0.57346802 0.52755673 0.48667795 0.45072623 0.41957008
+#>  [58,] 0.67986992 0.62593838 0.57742211 0.53423448 0.49625095 0.46332012
+#>  [59,] 0.74075082 0.68381626 0.63260525 0.58701340 0.54689659 0.51208300
+#>  [60,] 0.80769274 0.74766618 0.69366238 0.64555918 0.60319285 0.56637100
+#>  [61,] 0.88127044 0.81805846 0.76115517 0.71042113 0.66567343 0.62669936
+#>  [62,] 0.96205118 0.89555634 0.83563834 0.78214149 0.73486456 0.69357526
+#>  [63,] 1.05057990 0.98070167 0.91764586 0.86124209 0.81127220 0.76748562
+#>  [64,] 1.14736318 1.07399938 1.00767599 0.94821000 0.89536834 0.84888395
+#>  [65,] 1.25285215 1.17590103 1.10617541 1.04348238 0.98757652 0.93817669
+#>  [66,] 1.36742487 1.28678769 1.21352287 1.14743080 1.08825693 1.03570909
+#>  [67,] 1.49136825 1.40695264 1.33001252 1.26034544 1.19769152 1.14175122
+#>  [68,] 1.62486017 1.53658405 1.45583745 1.38241946 1.31606925 1.25648425
+#>  [69,] 1.76795188 1.67574815 1.59107364 1.51373386 1.44347201 1.37998742
+#>  [70,] 1.92055132 1.82437317 1.73566473 1.65424320 1.57986134 1.51222586
+#>  [71,] 2.08240742 1.98223436 1.88940779 1.80376234 1.72506620 1.65303954
+#>  [72,] 2.25309592 2.14894033 2.05194052 1.96195448 1.87877213 1.80213351
+#>  [73,] 2.43200688 2.32392115 2.22272997 2.12832074 2.04051167 1.95906941
+#>  [74,] 2.61833432 2.50641828 2.40106299 2.30219134 2.20965641 2.12325842
+#>  [75,] 2.81106820 2.69547672 2.58603873 2.48271852 2.38541055 2.29395555
+#>  [76,] 3.00898913 2.88993965 2.77656335 2.66887146 2.56680608 2.47025523
+#>  [77,] 3.21066632 3.08844590 2.97134715 2.85943326 2.75269977 2.65108831
+#>  [78,] 3.41445914 3.28943070 3.16890464 3.05300038 2.94177199 2.83522050
+#>  [79,] 3.61852300 3.49113022 3.36755781 3.24798475 3.13252786 3.02125241
+#>  [80,] 3.82082014 3.69159055 3.56544333 3.44261924 3.32330093 3.20762167
+#>  [81,] 4.01913616 3.88868184 3.76052432 3.63496703 3.51226017 3.39260750
+#>  [82,] 4.21110306 4.08011842 3.95060743 3.82293561 3.69742094 3.57433858
+#>  [83,] 4.39422947 4.26348559 4.13336606 4.00429635 3.87666078 3.75080513
+#>  [84,] 4.56593888 4.43627392 4.30637059 4.17671046 4.04774101 3.91987598
+#>  [85,] 4.72361593 4.59592143 4.46712606 4.33776204 4.20833494 4.07932199
+#>  [86,] 4.86466110 4.73986390 4.61311790 4.48499883 4.35606356 4.22684635
+#>  [87,] 4.98655283 4.86559290 4.74186536 4.61598083 4.48853898 4.36012283
+#>  [88,] 5.08691624 4.97072073 4.85098229 4.72833649 4.60341577 4.47684198
+#>  [89,] 5.16359624 5.05305053 4.93824373 4.81982540 4.69844947 4.57476527
+#>  [90,] 5.21473236 5.11064922 5.00165651 4.88840607 4.77156112 4.65178607
+#>  [91,] 5.23883181 5.14192012 5.03953081 4.93230603 4.82090561 4.70599598
+#>  [92,] 5.23483668 5.14567131 5.05054932 4.95009137 4.84494119 4.73575395
+#>  [93,] 5.20218056 5.12117552 5.03382992 4.94073173 4.84249639 4.73975493
+#>  [94,] 5.14082999 5.06821682 4.98897722 4.90365646 4.81283052 4.71709430
+#>  [95,] 5.05130628 4.98711975 4.91611881 4.83879763 4.75568310 4.66732355
+#>  [96,] 4.93468375 4.87875674 4.81592169 4.74661536 4.67130800 4.59049283
+#>  [97,] 4.79256196 4.74453099 4.68958586 4.62810206 4.56048807 4.48717597
+#>  [98,] 4.62701089 4.58633312 4.53881266 4.48476255 4.42452720 4.35847423
+#>  [99,] 4.44049025 4.40647208 4.36574768 4.31856928 4.26521780 4.20599619
 #> [100,]         NA         NA         NA         NA         NA         NA
-#>             [,41]      [,42]      [,43]       [,44]       [,45]       [,46]
+#>             [,48]      [,49]      [,50]       [,51]       [,52]       [,53]
 #>   [1,]         NA         NA         NA          NA          NA          NA
-#>   [2,]  0.2932379  0.2644880  0.2377269  0.21295468  0.19014478  0.16924790
-#>   [3,]  0.2955705  0.2659190  0.2384138  0.21303853  0.18975001  0.16848301
-#>   [4,]  0.2960714  0.2657005  0.2376251  0.21181080  0.18819691  0.16670153
-#>   [5,]  0.2947215  0.2638282  0.2353683  0.20928809  0.18550865  0.16393117
-#>   [6,]  0.2915544  0.2603453  0.2316931  0.20552416  0.18174107  0.16022809
-#>   [7,]  0.2866548  0.2553400  0.2266889  0.20060757  0.17698010  0.15567438
-#>   [8,]  0.2801551  0.2489422  0.2204810  0.19465743  0.17133772  0.15037412
-#>   [9,]  0.2722287  0.2413168  0.2132245  0.18781815  0.16494701  0.14444892
-#>  [10,]  0.2630832  0.2326574  0.2050982  0.18025340  0.15795675  0.13803305
-#>  [11,]  0.2529517  0.2231781  0.1962973  0.17214009  0.15052602  0.13126866
-#>  [12,]  0.2420845  0.2131065  0.1870273  0.16366244  0.14281909  0.12430137
-#>  [13,]  0.2307411  0.2026765  0.1774977  0.15500687  0.13500092  0.11727646
-#>  [14,]  0.2191838  0.1921224  0.1679167  0.14635753  0.12723353  0.11033576
-#>  [15,]  0.2076709  0.1816738  0.1584873  0.13789289  0.11967311  0.10361539
-#>  [16,]  0.1964529  0.1715522  0.1494042  0.12978334  0.11246815  0.09724425
-#>  [17,]  0.1857692  0.1619682  0.1408518  0.12218974  0.10575839  0.09134331
-#>  [18,]  0.1758460  0.1531201  0.1330033  0.11526284  0.09967450  0.08602551
-#>  [19,]  0.1668958  0.1451940  0.1260212  0.10914356  0.09433851  0.08139630
-#>  [20,]  0.1591177  0.1383641  0.1200569  0.10396372  0.08986468  0.07755449
-#>  [21,]  0.1526987  0.1327938  0.1152533  0.09984739  0.08636070  0.07459350
-#>  [22,]  0.1478151  0.1286379  0.1117454  0.09691236  0.08392916  0.07260265
-#>  [23,]  0.1446348  0.1260436  0.1096624  0.09527173  0.08266899  0.07166853
-#>  [24,]  0.1433189  0.1251532  0.1091295  0.09503554  0.08267690  0.07187628
-#>  [25,]  0.1440242  0.1261054  0.1102691  0.09631205  0.08404861  0.07331068
-#>  [26,]  0.1469043  0.1290367  0.1132027  0.09920889  0.08687975  0.07605694
-#>  [27,]  0.1521113  0.1340827  0.1180510  0.10383381  0.09126655  0.08020133
-#>  [28,]  0.1597961  0.1413786  0.1249349  0.11029498  0.09730610  0.08583138
-#>  [29,]  0.1701089  0.1510590  0.1339753  0.11870103  0.10509633  0.09303585
-#>  [30,]  0.1831988  0.1632580  0.1452926  0.12916065  0.11473569  0.10190448
-#>  [31,]  0.1992130  0.1781080  0.1590064  0.14178197  0.12632255  0.11252748
-#>  [32,]  0.2182957  0.1957390  0.1752341  0.15667175  0.13995459  0.12499505
-#>  [33,]  0.2405869  0.2162774  0.1940904  0.17393456  0.15572810  0.13939684
-#>  [34,]  0.2662209  0.2398447  0.2156860  0.19367208  0.17373747  0.15582160
-#>  [35,]  0.2953255  0.2665570  0.2401271  0.21598266  0.19407498  0.17435719
-#>  [36,]  0.3280212  0.2965242  0.2675152  0.24096145  0.21683108  0.19509100
-#>  [37,]  0.3644215  0.3298507  0.2979480  0.26870108  0.24209528  0.21811101
-#>  [38,]  0.4046334  0.3666366  0.3315203  0.29929332  0.26995792  0.24350761
-#>  [39,]  0.4487602  0.4069795  0.3683267  0.33283162  0.30051283  0.27137638
-#>  [40,]  0.4969044  0.4509789  0.4084657  0.36941489  0.33386106  0.30182170
-#>  [41,]  0.5491726  0.4987405  0.4520437  0.40915235  0.37011573  0.33496158
-#>  [42,]  0.6056820  0.5503825  0.4991822  0.45216979  0.40940809  0.37093347
-#>  [43,]  0.6665681  0.6060438  0.5500247  0.49861687  0.45189462  0.40990112
-#>  [44,]  0.7319937  0.6658926  0.6047461  0.54867566  0.49776521  0.45206236
-#>  [45,]  0.8021593  0.7301364  0.6635617  0.60257004  0.54725219  0.49765771
-#>  [46,]  0.8773143  0.7990331  0.7267385  0.66057579  0.60063994  0.54697947
-#>  [47,]  0.9577689  0.8729025  0.7946056  0.72303111  0.65827486  0.60038116
-#>  [48,]  1.0439054  0.9521373  0.8675655  0.79034704  0.72057530  0.65828683
-#>  [49,]  1.1361902  1.0372146  0.9461045  0.86301750  0.78804095  0.72119991
-#>  [50,]  1.2351838  1.1287054  1.0308021  0.94162828  0.86126138  0.78971116
-#>  [51,]  1.3415497  1.2272835  1.1223393  1.02686467  0.94092312  0.86450522
-#>  [52,]  1.4560613  1.3337315  1.2215044  1.11951697  1.02781476  0.94636526
-#>  [53,]  1.5796050  1.4489446  1.3291965  1.22048354  1.12282964  1.03617539
-#>  [54,]  1.7131815  1.5739305  1.4464253  1.33077073  1.22696563  1.13492013
-#>  [55,]  1.8579015  1.7098067  1.5743079  1.45148941  1.34132153  1.24368077
-#>  [56,]  2.0149788  1.8577921  1.7140614  1.58384753  1.46708978  1.36362812
-#>  [57,]  2.1857170  2.0191954  1.8669908  1.72913861  1.60554511  1.49601147
-#>  [58,]  2.3714930  2.1953979  2.0344726  1.88872575  1.75802906  1.64214351
-#>  [59,]  2.5737343  2.3878325  2.2179342  2.06402134  1.92593032  1.80338125
-#>  [60,]  2.7938926  2.5979569  2.4188283  2.25646234  2.11066075  1.98110296
-#>  [61,]  3.0334116  2.8272231  2.6386028  2.46748145  2.31362762  2.17668136
-#>  [62,]  3.2936917  3.0770426  2.8786673  2.69847444  2.53620207  2.39145335
-#>  [63,]  3.5760501  3.3487479  3.1403558  2.95076418  2.77968453  2.62668684
-#>  [64,]  3.8816782  3.6435509  3.4248863  3.22556182  3.04526749  2.88354515
-#>  [65,]  4.2115964  3.9624989  3.7333186  3.52392603  3.33399637  3.16304971
-#>  [66,]  4.5666079  4.3064299  4.0665103  3.84672084  3.64672924  3.46604177
-#>  [67,]  4.9472508  4.6759257  4.4250727  4.19457300  3.98409622  3.79314393
-#>  [68,]  5.3537517  5.0712670  4.8093263  4.56782977  4.34645928  4.14472221
-#>  [69,]  5.7859794  5.4923885  5.2192580  4.96651778  4.73387331  4.52084946
-#>  [70,]  6.2434017  5.9388364  5.6544802  5.39030406  5.14604915  4.92127083
-#>  [71,]  6.7250447  6.4097293  6.1141929  5.83845967  5.58231943  5.34537180
-#>  [72,]  7.2294570  6.9037223  6.5971493  6.30982703  6.04160766  5.79214952
-#>  [73,]  7.7546782  7.4189769  7.1016259  6.80279130  6.52240125  6.26018764
-#>  [74,]  8.2982140  7.9531356  7.6253982  7.31525675  7.02272898  6.74763530
-#>  [75,]  8.8570186  8.5033037  8.1657220  7.84462853  7.54014347  7.25219039
-#>  [76,]  9.4274850  9.0660388  8.7193224  8.38780082  8.07170906  7.77108764
-#>  [77,] 10.0054452  9.6373486  9.2823897  8.94115202  8.61399603  8.30109193
-#>  [78,] 10.5861812 10.2126996  9.8505856  9.50054793  9.16308159  8.83849739
-#>  [79,] 11.1644484 10.7870362 10.4190588 10.06135423  9.71455900  9.37913332
-#>  [80,] 11.7345129 11.3548136 10.9824727 10.61845938 10.26355580  9.91837774
-#>  [81,] 12.2902049 11.9100450 11.5350466 11.16630967 10.80476270 10.45118028
-#>  [82,] 12.8249886 12.4463642 12.0706120 11.69895783 11.33247476 10.97209573
-#>  [83,] 13.3320511 12.9571074 12.5826846 12.21012707 11.84064658 11.47533026
-#>  [84,] 13.8044100 13.4354117 13.0645550 12.69329177 12.32296310 11.95480220
-#>  [85,] 14.2350407 13.8743339 13.5093972 13.14177608 12.77292756 12.40421884
-#>  [86,] 14.6170224 14.2669871 13.9103960 13.54887076 13.18396735 12.81717089
-#>  [87,] 14.9436996 14.6066949 14.2608918 13.90796787 13.54955789 13.18724506
-#>  [88,] 15.2088577 14.8871593 14.5545404 14.21271160 13.86336361 13.50815445
-#>  [89,] 15.4069051 15.1026382 14.7854842 14.45716227 14.11939368 13.77388537
-#>  [90,] 15.5330569 15.2481266 14.9485296 14.63596876 14.31216867 13.97885733
-#>  [91,] 15.5835113 15.3195333 15.0393236 14.74454327 14.43689264 14.11809176
-#>  [92,] 15.5556081 15.3138444 15.0545205 14.77923060 14.48962376 14.18738299
-#>  [93,] 15.4479610 15.2292643 14.9919301 14.73746300 14.46743491 14.18346380
-#>  [94,] 15.2605511 15.0653220 14.8506369 14.61789068 14.36855475 14.10415634
-#>  [95,] 14.9947731 14.8229349 14.6310804 14.42047817 14.19247953 13.94849862
-#>  [96,] 14.6534257 14.5044204 14.3350873 14.14655698 13.94004569 13.71683661
-#>  [97,] 14.2406408 14.1134485 13.9658484 13.79882673 13.61345486 13.41087259
-#>  [98,] 13.7617506 13.6549347 13.5278372 13.38129955 13.21624457 13.03366230
-#>  [99,] 13.2230947 13.1348720 13.0266683 12.89918591 12.75320154 12.58955574
+#>   [2,] 0.03931267 0.03436464 0.02995278 0.026036006 0.022573099 0.019523488
+#>   [3,] 0.03899852 0.03400271 0.02956201 0.025631543 0.022166799 0.019124387
+#>   [4,] 0.03842864 0.03342212 0.02898553 0.025070408 0.021629233 0.018616099
+#>   [5,] 0.03761116 0.03263147 0.02823198 0.024361009 0.020968384 0.018006046
+#>   [6,] 0.03656225 0.03164614 0.02731575 0.023516610 0.020196306 0.017305056
+#>   [7,] 0.03530511 0.03048742 0.02625616 0.022554550 0.019328427 0.016526738
+#>   [8,] 0.03386869 0.02918132 0.02507638 0.021495318 0.018382730 0.015686777
+#>   [9,] 0.03228621 0.02775728 0.02380232 0.020361569 0.017378909 0.014802201
+#>  [10,] 0.03059372 0.02624691 0.02246152 0.019177173 0.016337556 0.013890700
+#>  [11,] 0.02882863 0.02468272 0.02108212 0.017966348 0.015279437 0.012970021
+#>  [12,] 0.02702850 0.02309715 0.01969196 0.016752939 0.014224895 0.012057478
+#>  [13,] 0.02523001 0.02152164 0.01831793 0.015559849 0.013193395 0.011169596
+#>  [14,] 0.02346816 0.01998607 0.01698546 0.014408649 0.012203225 0.010321876
+#>  [15,] 0.02177575 0.01851834 0.01571817 0.013319361 0.011271337 0.009528701
+#>  [16,] 0.02018313 0.01714414 0.01453785 0.012310396 0.010413332 0.008803345
+#>  [17,] 0.01871813 0.01588704 0.01346440 0.011398624 0.009643555 0.008158086
+#>  [18,] 0.01740620 0.01476859 0.01251608 0.010599568 0.008975285 0.007604398
+#>  [19,] 0.01627073 0.01380861 0.01170977 0.009927674 0.008420998 0.007153202
+#>  [20,] 0.01533340 0.01302561 0.01106132 0.009396633 0.007992667 0.006815148
+#>  [21,] 0.01461470 0.01243718 0.01058596 0.009019742 0.007702091 0.006600918
+#>  [22,] 0.01413439 0.01206045 0.01029863 0.008810262 0.007561227 0.006521534
+#>  [23,] 0.01391195 0.01191247 0.01021446 0.008781754 0.007582495 0.006588641
+#>  [24,] 0.01396703 0.01201062 0.01034899 0.008948386 0.007779058 0.006814773
+#>  [25,] 0.01431978 0.01237292 0.01071854 0.009325184 0.008165060 0.007213571
+#>  [26,] 0.01499111 0.01301824 0.01134037 0.009928226 0.008755808 0.007799967
+#>  [27,] 0.01600285 0.01396642 0.01223282 0.010774768 0.009567899 0.008590316
+#>  [28,] 0.01737781 0.01523838 0.01341535 0.011883307 0.010619299 0.009602487
+#>  [29,] 0.01913969 0.01685603 0.01490857 0.013273588 0.011929367 0.010855911
+#>  [30,] 0.02131296 0.01884217 0.01673411 0.014966558 0.013518841 0.012371589
+#>  [31,] 0.02392266 0.02122035 0.01891453 0.016984292 0.015409801 0.014172093
+#>  [32,] 0.02699413 0.02401467 0.02147319 0.019349907 0.017625622 0.016281549
+#>  [33,] 0.03055282 0.02724960 0.02443411 0.022087492 0.020190945 0.018725639
+#>  [34,] 0.03462402 0.03094986 0.02782193 0.025222088 0.023131693 0.021531639
+#>  [35,] 0.03923282 0.03514039 0.03166192 0.028779743 0.026475152 0.024728522
+#>  [36,] 0.04440414 0.03984643 0.03598010 0.032787691 0.030250169 0.028347148
+#>  [37,] 0.05016297 0.04509383 0.04080359 0.037274684 0.034487480 0.032420581
+#>  [38,] 0.05653487 0.05090961 0.04616115 0.042271524 0.039220214 0.036984546
+#>  [39,] 0.06354682 0.05732270 0.05208393 0.047811809 0.044484596 0.042078077
+#>  [40,] 0.07122833 0.06436511 0.05860660 0.053932952 0.050320886 0.047744351
+#>  [41,] 0.07961303 0.07207339 0.06576868 0.060677471 0.056774557 0.054031757
+#>  [42,] 0.08874054 0.08049046 0.07361630 0.068094568 0.063897742 0.060995182
+#>  [43,] 0.09865881 0.08966774 0.08220417 0.076241996 0.071750930 0.068697538
+#>  [44,] 0.10942685 0.09966774 0.09159797 0.085188201 0.080404915 0.077211501
+#>  [45,] 0.12111765 0.11056680 0.10187688 0.095014696 0.089942948 0.086621448
+#>  [46,] 0.13382153 0.12245813 0.11313642 0.105818616 0.100463059 0.097025537
+#>  [47,] 0.14764951 0.13545500 0.12549134 0.117715386 0.112080476 0.108537888
+#>  [48,] 0.16273679 0.14969390 0.13907857 0.130841402 0.124930058 0.121290764
+#>  [49,] 0.17924612 0.16533770 0.15406005 0.145356614 0.139168633 0.135436680
+#>  [50,] 0.19737091 0.18257843 0.17062532 0.161446886 0.154977126 0.151150312
+#>  [51,] 0.21733791 0.20163978 0.18899376 0.179325985 0.172562344 0.168630096
+#>  [52,] 0.23940931 0.22277894 0.20941622 0.199237049 0.192158269 0.188099362
+#>  [53,] 0.26388397 0.24628770 0.23217599 0.221453378 0.214026718 0.209806885
+#>  [54,] 0.29109778 0.27249263 0.25758881 0.246278391 0.238457218 0.234026700
+#>  [55,] 0.32142280 0.30175419 0.28600197 0.274044613 0.265765962 0.261057060
+#>  [56,] 0.35526513 0.33446459 0.31779213 0.305111565 0.296293736 0.291218420
+#>  [57,] 0.39306146 0.37104435 0.35336197 0.339862455 0.330402715 0.324850363
+#>  [58,] 0.43527404 0.41193743 0.39313544 0.378699629 0.368472080 0.362307420
+#>  [59,] 0.48238420 0.45760501 0.43755177 0.422038749 0.410892458 0.403953786
+#>  [60,] 0.53488446 0.50851778 0.48705807 0.470301752 0.458059200 0.450156956
+#>  [61,] 0.59326913 0.56514703 0.54210076 0.523908672 0.510364631 0.501280416
+#>  [62,] 0.65802377 0.62795448 0.60311595 0.583268493 0.568189397 0.557675515
+#>  [63,] 0.72961351 0.69738127 0.67051893 0.648769222 0.631893147 0.619672762
+#>  [64,] 0.80847063 0.77383610 0.74469302 0.720767457 0.701804791 0.687572795
+#>  [65,] 0.89498152 0.85768303 0.82597817 0.799577733 0.778212643 0.761637321
+#>  [66,] 0.98947354 0.94922918 0.91465949 0.885461974 0.861354766 0.842080357
+#>  [67,] 1.09220193 1.04871259 1.01095614 0.978619355 0.951409827 0.929060065
+#>  [68,] 1.20333710 1.15629064 1.11501082 1.079176889 1.048488760 1.022671474
+#>  [69,] 1.32295273 1.27202926 1.22688015 1.187180971 1.152627466 1.122940304
+#>  [70,] 1.45101482 1.39589315 1.34652610 1.302590073 1.263780713 1.229818033
+#>  [71,] 1.58737177 1.52773723 1.47380874 1.425268664 1.381817283 1.343178212
+#>  [72,] 1.73174585 1.66729922 1.60848004 1.554982345 1.506516310 1.462813952
+#>  [73,] 1.88372585 1.81419351 1.75017896 1.691394059 1.637564618 1.588436321
+#>  [74,] 2.04276101 1.96790616 1.89842746 1.834061139 1.774554767 1.719673307
+#>  [75,] 2.20815605 2.12779074 2.05262722 1.982432885 1.916983404 1.856068865
+#>  [76,] 2.37906737 2.29306501 2.21205687 2.135848289 2.064249472 1.997081548
+#>  [77,] 2.55450002 2.46280814 2.37586935 2.293533562 2.215651842 2.142082175
+#>  [78,] 2.73330586 2.63595842 2.54308926 2.454599160 2.370385983 2.290350089
+#>  [79,] 2.91418257 2.81131142 2.71261018 2.618036166 2.527539426 2.441067701
+#>  [80,] 3.09567415 2.98751887 2.88319196 2.782712067 2.686086030 2.593313230
+#>  [81,] 3.27617321 3.16308863 3.05345843 2.947366252 2.844879294 2.746051892
+#>  [82,] 3.45392574 3.33638647 3.22189619 3.110605860 3.002645348 2.898126116
+#>  [83,] 3.62703938 3.50564054 3.38685537 3.270902915 3.157976579 3.048245794
+#>  [84,] 3.79349609 3.66894967 3.54655359 3.426594027 3.309327225 3.194979951
+#>  [85,] 3.95117055 3.82429675 3.69908442 3.575884149 3.455012548 3.336751554
+#>  [86,] 4.09785522 3.96956854 3.84243202 3.716856045 3.593213415 3.471837469
+#>  [87,] 4.23129313 4.10258303 3.97449312 3.847487136 3.721988169 3.598375630
+#>  [88,] 4.34921896 4.22112531 4.09310777 3.965675216 3.839293547 3.714381468
+#>  [89,] 4.44940851 4.32299243 4.19609953 4.069274165 3.943016112 3.817775320
+#>  [90,] 4.52973612 4.40604701 4.28132543 4.156140265 4.031015106 3.906422078
+#>  [91,] 4.58823865 4.46827891 4.34673512 4.224188943 4.101176911 3.978183552
+#>  [92,] 4.62318403 4.50787296 4.39043784 4.271460908 4.151480390 4.030983125
+#>  [93,] 4.63314140 4.52328036 4.41077489 4.296195621 4.180071325 4.062881154
+#>  [94,] 4.61704914 4.51329018 4.40639430 4.296909040 4.185343068 4.072158406
+#>  [95,] 4.57427655 4.47709669 4.37632369 4.272471604 4.166019424 4.057403587
+#>  [96,] 4.50467460 4.41435800 4.32003640 4.222181573 4.121234826 4.017599947
+#>  [97,] 4.40861098 4.32524090 4.23750575 4.145828324 4.050606143 3.952205068
+#>  [98,] 4.28698544 4.21044741 4.12924240 4.043740011 3.954290106 3.861217410
+#>  [99,] 4.14122187 4.07121885 3.99631005 3.916810297 3.833020487 3.745223207
 #> [100,]         NA         NA         NA          NA          NA          NA
-#>              [,47]       [,48]       [,49]       [,50]       [,51]       [,52]
+#>              [,54]       [,55]       [,56]       [,57]       [,58]       [,59]
 #>   [1,]          NA          NA          NA          NA          NA          NA
-#>   [2,]  0.15019611  0.13290676  0.11728609  0.10323256  0.09063985  0.07939943
-#>   [3,]  0.14915443  0.13166746  0.11591534  0.10178483  0.08915915  0.07792062
-#>   [4,]  0.14722610  0.12965962  0.11388259  0.09977045  0.08719657  0.07603481
-#>   [5,]  0.14444160  0.12691509  0.11121989  0.09722082  0.08478220  0.07377026
-#>   [6,]  0.14085610  0.12348697  0.10797753  0.09418289  0.08195932  0.07116648
-#>   [7,]  0.13654689  0.11944718  0.10422170  0.09071701  0.07878247  0.06827237
-#>   [8,]  0.13160979  0.11488314  0.10003151  0.08689422  0.07531503  0.06514409
-#>   [9,]  0.12615505  0.10989407  0.09549566  0.08279331  0.07162661  0.06184286
-#>  [10,]  0.12030302  0.10458718  0.09070910  0.07849797  0.06779059  0.05843277
-#>  [11,]  0.11417998  0.09907404  0.08576992  0.07409405  0.06388183  0.05497885
-#>  [12,]  0.10791435  0.09346735  0.08077661  0.06966727  0.05997470  0.05154548
-#>  [13,]  0.10163345  0.08787822  0.07582575  0.06530131  0.05614154  0.04819510
-#>  [14,]  0.09546092  0.08241403  0.07101030  0.06107647  0.05245158  0.04498738
-#>  [15,]  0.08951494  0.07717703  0.06641850  0.05706875  0.04897027  0.04197871
-#>  [16,]  0.08390703  0.07226344  0.06213321  0.05334948  0.04575902  0.03922211
-#>  [17,]  0.07874159  0.06776322  0.05823187  0.04998532  0.04287534  0.03676743
-#>  [18,]  0.07411605  0.06376026  0.05478674  0.04703862  0.04037327  0.03466175
-#>  [19,]  0.07012137  0.06033303  0.05186559  0.04456811  0.03830397  0.03295010
-#>  [20,]  0.06684298  0.05755545  0.04953253  0.04262969  0.03671659  0.03167616
-#>  [21,]  0.06436192  0.05549795  0.04784906  0.04127742  0.03565913  0.03088316
-#>  [22,]  0.06275606  0.05422867  0.04687510  0.04056447  0.03517935  0.03061470
-#>  [23,]  0.06210138  0.05381453  0.04667006  0.04054410  0.03532567  0.03091556
-#>  [24,]  0.06247305  0.05432230  0.04729374  0.04127051  0.03614797  0.03183250
-#>  [25,]  0.06394648  0.05581949  0.04880715  0.04279956  0.03769825  0.03341487
-#>  [26,]  0.06659800  0.05837500  0.05127313  0.04518938  0.04003117  0.03571514
-#>  [27,]  0.07050538  0.06205954  0.05475677  0.04850074  0.04320451  0.03878929
-#>  [28,]  0.07574808  0.06694593  0.05932562  0.05279730  0.04727933  0.04269712
-#>  [29,]  0.08240718  0.07310904  0.06504974  0.05814568  0.05232019  0.04750238
-#>  [30,]  0.09056521  0.08062567  0.07200162  0.06461547  0.05839511  0.05327289
-#>  [31,]  0.10030578  0.08957426  0.08025602  0.07227913  0.06557563  0.06008062
-#>  [32,]  0.11171314  0.10003466  0.08988979  0.08121194  0.07393680  0.06800171
-#>  [33,]  0.12487185  0.11208784  0.10098177  0.09149195  0.08355727  0.07711671
-#>  [34,]  0.13986663  0.12581591  0.11361288  0.10320026  0.09451957  0.08751083
-#>  [35,]  0.15678242  0.14130240  0.12786653  0.11642143  0.10691061  0.09927449
-#>  [36,]  0.17570506  0.15863291  0.14382938  0.13124431  0.12082255  0.11250416
-#>  [37,]  0.19672239  0.17789641  0.16159265  0.14776340  0.13635407  0.12730362
-#>  [38,]  0.21992617  0.19918716  0.18125402  0.16608067  0.15361218  0.14378559
-#>  [39,]  0.24541483  0.22260736  0.20292029  0.18630811  0.17271459  0.16207394
-#>  [40,]  0.27329707  0.24827075  0.22671075  0.20857096  0.19379276  0.18230650
-#>  [41,]  0.30369648  0.27630700  0.25276140  0.23301166  0.21699553  0.20463838
-#>  [42,]  0.33675717  0.30686705  0.28123000  0.25979457  0.24249350  0.22924600
-#>  [43,]  0.37265028  0.34012931  0.31230189  0.28911141  0.27048408  0.25633160
-#>  [44,]  0.41158139  0.37630666  0.34619651  0.32118728  0.30119699  0.28612836
-#>  [45,]  0.45379865  0.41565400  0.38317449  0.35628729  0.33490034  0.31890583
-#>  [46,]  0.49960132  0.45847638  0.42354516  0.39472341  0.37190697  0.35497574
-#>  [47,]  0.54934867  0.50513715  0.46767419  0.43686157  0.41258087  0.39469783
-#>  [48,]  0.60346864  0.55606617  0.51599106  0.48312850  0.45734347  0.43848555
-#>  [49,]  0.66246615  0.61176735  0.56899612  0.53401823  0.50667954  0.48681134
-#>  [50,]  0.72693040  0.67282551  0.62726681  0.59009767  0.56114226  0.54021128
-#>  [51,]  0.79754094  0.73991185  0.69146260  0.65201113  0.62135720  0.59928857
-#>  [52,]  0.87507189  0.81378772  0.76232835  0.72048323  0.68802492  0.66471577
-#>  [53,]  0.96039392  0.89530625  0.84069562  0.79631988  0.76192160  0.73723526
-#>  [54,]  1.05447354  0.98541146  0.92748151  0.88040697  0.84389764  0.81765763
-#>  [55,]  1.15836937  1.08513437  1.02368478  0.97370640  0.93487364  0.90685782
-#>  [56,]  1.27322496  1.19558597  1.13037881  1.07724922  1.03583375  1.00576861
-#>  [57,]  1.40025798  1.31794662  1.24870138  1.19212569  1.14781600  1.11537136
-#>  [58,]  1.54074560  1.45345188  1.37984092  1.31947199  1.27189964  1.23668397
-#>  [59,]  1.69600601  1.60337474  1.52501940  1.46045384  1.40918941  1.37074590
-#>  [60,]  1.86737627  1.76900422  1.68547182  1.61624692  1.56079697  1.51860060
-#>  [61,]  2.05618647  1.95162070  1.86242264  1.78801441  1.72781956  1.68127544
-#>  [62,]  2.26373079  2.15246824  2.05705943  1.97688199  1.91131646  1.85975957
-#>  [63,]  2.49123576  2.37272438  2.27050424  2.18391083  2.11228359  2.05498017
-#>  [64,]  2.73982641  2.61346798  2.50378327  2.41006907  2.33162683  2.26777774
-#>  [65,]  3.01049081  2.87564586  2.75779542  2.65620251  2.57013483  2.49888092
-#>  [66,]  3.30404395  3.16003870  3.03328060  2.92300507  2.82845178  2.74888171
-#>  [67,]  3.62109147  3.46722729  3.33078826  3.21098996  3.10705111  3.01821155
-#>  [68,]  3.96199422  3.79755953  3.65064712  3.52046196  3.40621041  3.30711901
-#>  [69,]  4.32683414  4.15111900  3.99293644  3.85149156  3.72598836  3.61564942
-#>  [70,]  4.71538230  4.52769570  4.35745955  4.20389127  4.06620396  3.94362691
-#>  [71,]  5.12706947  4.92675930  4.74371992  4.57719452  4.42641819  4.29063886
-#>  [72,]  5.56095980  5.34743534  5.15089993  4.97063723  4.80591825  4.65602273
-#>  [73,]  6.01572782  5.78848452  5.57784263  5.38314184  5.20370402  5.03885489
-#>  [74,]  6.48963903  6.24828516  6.02303611  5.81330380  5.61847660  5.43794097
-#>  [75,]  6.98053434  6.72481888  6.48460061  6.25938007  6.04862811  5.85180711
-#>  [76,]  7.48581843  7.21565952  6.96027798  6.71927927  6.49223257  6.27869131
-#>  [77,]  8.00245248  7.71796535  7.44742359  7.19055320  6.94703703  6.71653429
-#>  [78,]  8.52695151  8.22847478  7.94300047  7.67038960  7.41045297  7.16296928
-#>  [79,]  9.05538719  8.74350623  8.44357635  8.15560633  7.87954762  7.61531073
-#>  [80,]  9.58339690  9.25896279  8.94532395  8.64264743  8.35103593  8.07054209
-#>  [81,] 10.10620053  9.77034299  9.44402590  9.12758225  8.82127397  8.52530370
-#>  [82,] 10.61862652 10.27275931  9.93508572  9.60610911  9.28625540  8.97588222
-#>  [83,] 11.11514902 10.76096635 10.41354709 10.07356563  9.74161319  9.41820396
-#>  [84,] 11.58993833 11.22940088 10.87412356 10.52494840 10.18262932  9.84783503
-#>  [85,] 12.03692655 11.67223617 11.31124157 10.95494480 10.60425575 10.25999173
-#>  [86,] 12.44989022 12.08345269 11.71909928 11.35798006 11.00114998 10.64956510
-#>  [87,] 12.82255117 12.45692710 12.09174355 11.72828237 11.36772859 11.01116334
-#>  [88,] 13.14869600 12.78654040 12.42316673 12.05996845 11.69824184 11.33917580
-#>  [89,] 13.42231331 13.06630531 12.70742403 12.34715088 11.98687122 11.62786118
-#>  [90,] 13.63774651 13.29051145 12.93877083 12.58406755 12.22785108 11.87146174
-#>  [91,] 13.78985837 13.45388527 13.11181767 12.76523156 12.41561359 12.06434337
-#>  [92,] 13.87420182 13.55176001 13.22169901 12.88559846 12.54495436 12.20115970
-#>  [93,] 13.88718961 13.58024896 13.26424953 12.94074537 12.61121396 12.27703592
-#>  [94,] 13.82625436 13.53641393 13.23618045 12.92705448 12.61046838 12.28776573
-#>  [95,] 13.68998909 13.41841915 13.13524618 12.84189188 12.53971929 12.23001241
-#>  [96,] 13.47825814 13.22566039 12.96039087 12.68377079 12.39707309 12.10150296
-#>  [97,] 13.19226855 12.95885863 12.71186368 12.45248755 12.18189676 11.90120262
-#>  [98,] 12.83459309 12.62010864 12.39129215 12.14921885 11.89493785 11.62945638
-#>  [99,] 12.40913873 12.21287455 12.00170428 11.77656945 11.53839665 11.28808429
+#>   [2,] 0.016847877 0.014508728 0.012470613 0.010700450 0.009167644 0.007844144
+#>   [3,] 0.016462640 0.014142054 0.012125595 0.010378896 0.008870353 0.007571139
+#>   [4,] 0.015987277 0.013701606 0.011720749 0.010009339 0.008535028 0.007268460
+#>   [5,] 0.015428570 0.013193488 0.011261493 0.009596529 0.008165789 0.006939642
+#>   [6,] 0.014796140 0.012626169 0.010755218 0.009146866 0.007768135 0.006589384
+#>   [7,] 0.014101905 0.012010011 0.010210879 0.008668043 0.007348650 0.006223293
+#>   [8,] 0.013359461 0.011356740 0.009638541 0.008168673 0.006914678 0.005847627
+#>   [9,] 0.012583465 0.010678923 0.009048947 0.007657918 0.006474027 0.005469041
+#>  [10,] 0.011789060 0.009989488 0.008453115 0.007145162 0.006034702 0.005094384
+#>  [11,] 0.010991375 0.009301312 0.007862005 0.006639751 0.005604695 0.004730531
+#>  [12,] 0.010205129 0.008626909 0.007286274 0.006150794 0.005191843 0.004384282
+#>  [13,] 0.009444349 0.007978211 0.006736112 0.005687049 0.004803746 0.004062321
+#>  [14,] 0.008722205 0.007366449 0.006221164 0.005256884 0.004447764 0.003771230
+#>  [15,] 0.008050946 0.006802131 0.005750539 0.004868308 0.004131064 0.003517561
+#>  [16,] 0.007441945 0.006295105 0.005332888 0.004529065 0.003860733 0.003307963
+#>  [17,] 0.006905822 0.005854693 0.004976550 0.004246785 0.003643938 0.003149345
+#>  [18,] 0.006452636 0.005489877 0.004689736 0.004029175 0.003488114 0.003049082
+#>  [19,] 0.006092121 0.005209535 0.004480760 0.003884245 0.003401199 0.003015243
+#>  [20,] 0.005833956 0.005022697 0.004358286 0.003820553 0.003391877 0.003056846
+#>  [21,] 0.005688054 0.004938816 0.004331595 0.003847467 0.003469839 0.003184123
+#>  [22,] 0.005664842 0.004968040 0.004410845 0.003975423 0.003646051 0.003408794
+#>  [23,] 0.005775534 0.005121473 0.004607331 0.004216190 0.003933015 0.003744346
+#>  [24,] 0.006032383 0.005411419 0.004933725 0.004583109 0.004345027 0.004206297
+#>  [25,] 0.006448894 0.005851599 0.005404300 0.005091325 0.004898418 0.004812456
+#>  [26,] 0.007040008 0.006457336 0.006035121 0.005757998 0.005611776 0.005583167
+#>  [27,] 0.007822245 0.007245708 0.006844214 0.006602478 0.006506143 0.006541519
+#>  [28,] 0.008813805 0.008235669 0.007851701 0.007646461 0.007605190 0.007713541
+#>  [29,] 0.010034639 0.009448136 0.009079904 0.008914113 0.008935348 0.009128351
+#>  [30,] 0.011506483 0.010906048 0.010553427 0.010432159 0.010525923 0.010818273
+#>  [31,] 0.013252886 0.012634408 0.012299211 0.012229957 0.012409160 0.012818911
+#>  [32,] 0.015299212 0.014660313 0.014346576 0.014339538 0.014620291 0.015169180
+#>  [33,] 0.017672673 0.017012991 0.016727254 0.016795635 0.017197544 0.017911292
+#>  [34,] 0.020402372 0.019723849 0.019475437 0.019635706 0.020182129 0.021090698
+#>  [35,] 0.023519411 0.022826566 0.022627837 0.022899960 0.023618221 0.024756006
+#>  [36,] 0.027057068 0.026357244 0.026223796 0.026631404 0.027552925 0.028958859
+#>  [37,] 0.031051076 0.030354638 0.030305449 0.030875925 0.032036263 0.033753806
+#>  [38,] 0.035540030 0.034860486 0.034917966 0.035682428 0.037121189 0.039198177
+#>  [39,] 0.040565946 0.039919975 0.040109903 0.041103046 0.042863647 0.045351968
+#>  [40,] 0.046174997 0.045582348 0.045933662 0.047193454 0.049322703 0.052277777
+#>  [41,] 0.052418433 0.051901676 0.052446105 0.054013284 0.056560761 0.060040800
+#>  [42,] 0.059353718 0.058937816 0.059709310 0.061626679 0.064643894 0.068708915
+#>  [43,] 0.067045855 0.066757538 0.067791493 0.070102989 0.073642291 0.078352875
+#>  [44,] 0.075568928 0.075435845 0.076768092 0.079517615 0.083630847 0.089046625
+#>  [45,] 0.085007801 0.085057443 0.086723000 0.089952986 0.094689892 0.100867763
+#>  [46,] 0.095459969 0.095718348 0.097749931 0.101499683 0.106906045 0.113898137
+#>  [47,] 0.107037490 0.107527578 0.109953865 0.114257643 0.120373191 0.128224571
+#>  [48,] 0.119868932 0.120608872 0.123452550 0.128337438 0.135193532 0.143939714
+#>  [49,] 0.134101258 0.135102357 0.138377959 0.143861538 0.151478677 0.161142943
+#>  [50,] 0.149901533 0.151166072 0.154877640 0.160965512 0.169350692 0.179941303
+#>  [51,] 0.167458346 0.168977232 0.173115858 0.179799049 0.188943047 0.200450388
+#>  [52,] 0.186982820 0.188733131 0.193274408 0.200526727 0.210401354 0.222795081
+#>  [53,] 0.208709068 0.210651549 0.215552996 0.223328398 0.233883795 0.247110077
+#>  [54,] 0.232893988 0.234970533 0.240169063 0.248399088 0.259561147 0.273540057
+#>  [55,] 0.259816237 0.261947449 0.267356933 0.275948296 0.287616274 0.302239444
+#>  [56,] 0.289774318 0.291857192 0.297366205 0.306198606 0.318243015 0.333371613
+#>  [57,] 0.323083664 0.324989476 0.330459289 0.339383527 0.351644380 0.367107507
+#>  [58,] 0.360072699 0.361645173 0.366908067 0.375744525 0.388030021 0.403623598
+#>  [59,] 0.401077858 0.402131679 0.406989660 0.415527247 0.427612952 0.443099181
+#>  [60,] 0.446437620 0.446757384 0.450981368 0.458976976 0.470605591 0.485713039
+#>  [61,] 0.496485660 0.495825320 0.499154868 0.506333424 0.517215182 0.531639561
+#>  [62,] 0.551543282 0.549626182 0.551769845 0.557825018 0.567638782 0.581044456
+#>  [63,] 0.611911348 0.608430916 0.609067268 0.613662883 0.622057979 0.634080248
+#>  [64,] 0.677861966 0.672483137 0.671262565 0.674034787 0.680633619 0.690881781
+#>  [65,] 0.749630241 0.741991698 0.738538989 0.739099316 0.743500784 0.751562003
+#>  [66,] 0.827406398 0.817123683 0.811041487 0.808980583 0.810764325 0.816208288
+#>  [67,] 0.911328584 0.897998151 0.888871343 0.883763749 0.882495200 0.884879540
+#>  [68,] 1.001476619 0.984680876 0.972081862 0.963491571 0.958727835 0.957604283
+#>  [69,] 1.097866897 1.077180270 1.060675237 1.048162150 1.039458642 1.034379850
+#>  [70,] 1.200448559 1.175444583 1.154600697 1.137727905 1.124645710 1.115172661
+#>  [71,] 1.309100916 1.279360340 1.253753836 1.232095679 1.214209550 1.199919455
+#>  [72,] 1.423631986 1.388751826 1.357976931 1.331127745 1.308034624 1.288529177
+#>  [73,] 1.543777861 1.503381307 1.467059865 1.434643277 1.405971204 1.380885044
+#>  [74,] 1.669202483 1.622949486 1.580741138 1.542419745 1.507836975 1.476846173
+#>  [75,] 1.799497292 1.747095638 1.698708322 1.654193545 1.613417664 1.576248037
+#>  [76,] 1.934180174 1.875396740 1.820597258 1.769659102 1.722465903 1.678900925
+#>  [77,] 2.072693079 2.007364959 1.945989275 1.888465708 1.834697540 1.784585607
+#>  [78,] 2.214397816 2.142442881 2.074405793 2.010211385 1.949784692 1.893045474
+#>  [79,] 2.358569621 2.279996087 2.205299835 2.134433310 2.067345022 2.003974647
+#>  [80,] 2.504388403 2.419302882 2.338044261 2.260594555 2.186927014 2.117001815
+#>  [81,] 2.650927834 2.559541368 2.471916884 2.388067317 2.307991410 2.231669994
+#>  [82,] 2.797142912 2.699774454 2.606083059 2.516113255 2.429889457 2.347412862
+#>  [83,] 2.941856985 2.838933842 2.739576847 2.643862040 2.551839111 2.463528899
+#>  [84,] 3.083749708 2.975804528 2.871282324 2.770289799 2.672900923 2.579155072
+#>  [85,] 3.221347772 3.109011739 2.999917085 2.894199543 2.791955825 2.693242391
+#>  [86,] 3.353020525 3.237012600 3.124020345 3.014206159 2.907687448 2.804536054
+#>  [87,] 3.476982804 3.358095005 3.241948302 3.128728719 3.018571903 2.911563207
+#>  [88,] 3.591307209 3.470386164 3.351879398 3.235992970 3.122878003 3.012631438
+#>  [89,] 3.693947859 3.571873086 3.451831993 3.334046661 3.218680754 3.105840936
+#>  [90,] 3.782777123 3.660436782 3.539696430 3.420789915 3.303890470 3.189112806
+#>  [91,] 3.855636146 3.733901223 3.613282770 3.494022079 3.376299110 3.260235232
+#>  [92,] 3.910398966 3.790097128 3.670384447 3.551505492 3.433644379 3.316928141
+#>  [93,] 3.945048919 3.826939423 3.708856874 3.591045297 3.473690819 3.356925611
+#>  [94,] 3.957764748 3.842515932 3.726708600 3.610582975 3.494325587 3.378073749
+#>  [95,] 3.947012517 3.835183394 3.722201164 3.608299705 3.493664992 3.378440025
+#>  [96,] 3.911638221 3.803665633 3.693952314 3.582724127 3.470166235 3.356428397
+#>  [97,] 3.850954966 3.747147491 3.641036026 3.532837711 3.422737360 3.310893030
+#>  [98,] 3.764817923 3.665357397 3.563071832 3.458169931 3.350837318 3.241242254
+#>  [99,] 3.653680108 3.558631127 3.460295569 3.358874966 3.254557514 3.147523816
 #> [100,]          NA          NA          NA          NA          NA          NA
-#>              [,53]       [,54]       [,55]       [,56]       [,57]       [,58]
+#>              [,60]       [,61]       [,62]       [,63]       [,64]       [,65]
 #>   [1,]          NA          NA          NA          NA          NA          NA
-#>   [2,]  0.06940278  0.06054323  0.05271745  0.04582656  0.03977698  0.03448103
-#>   [3,]  0.06795283  0.05914235  0.05138016  0.04456269  0.03859252  0.03337889
-#>   [4,]  0.06616155  0.05745742  0.04980850  0.04310729  0.03725329  0.03215338
-#>   [5,]  0.06405514  0.05551239  0.04802412  0.04147973  0.03577646  0.03081957
-#>   [6,]  0.06166928  0.05333923  0.04605541  0.03970507  0.03418401  0.02939664
-#>   [7,]  0.05904751  0.05097644  0.04393624  0.03781294  0.03250176  0.02790703
-#>   [8,]  0.05623934  0.04846747  0.04170457  0.03583639  0.03075840  0.02637560
-#>   [9,]  0.05329833  0.04585900  0.03940098  0.03381064  0.02898447  0.02482884
-#>  [10,]  0.05028028  0.04319948  0.03706746  0.03177202  0.02721146  0.02329409
-#>  [11,]  0.04724157  0.04053769  0.03474619  0.02975709  0.02547108  0.02179901
-#>  [12,]  0.04423782  0.03792170  0.03247875  0.02780187  0.02379474  0.02037115
-#>  [13,]  0.04132290  0.03539803  0.03030543  0.02594146  0.02221318  0.01903773
-#>  [14,]  0.03854830  0.03301121  0.02826495  0.02420974  0.02075640  0.01782564
-#>  [15,]  0.03596274  0.03080355  0.02639431  0.02263943  0.01945372  0.01676157
-#>  [16,]  0.03361219  0.02881522  0.02472899  0.02126228  0.01833401  0.01587234
-#>  [17,]  0.03154016  0.02708457  0.02330324  0.02010942  0.01742616  0.01518531
-#>  [18,]  0.02978812  0.02564860  0.02215063  0.01921195  0.01675959  0.01472899
-#>  [19,]  0.02839615  0.02454359  0.02130468  0.01860148  0.01636488  0.01453366
-#>  [20,]  0.02740370  0.02380584  0.02079950  0.01831089  0.01627447  0.01463207
-#>  [21,]  0.02685038  0.02347241  0.02067061  0.01837503  0.01652339  0.01506016
-#>  [22,]  0.02677675  0.02358190  0.02095564  0.01883148  0.01714999  0.01585785
-#>  [23,]  0.02722513  0.02417523  0.02169507  0.01972122  0.01819664  0.01706973
-#>  [24,]  0.02824030  0.02529625  0.02293288  0.02108934  0.01971044  0.01874576
-#>  [25,]  0.02987009  0.02699243  0.02471721  0.02298564  0.02174382  0.02094193
-#>  [26,]  0.03216597  0.02931532  0.02710083  0.02546517  0.02435513  0.02372085
-#>  [27,]  0.03518336  0.03232100  0.03014159  0.02858866  0.02760908  0.02715222
-#>  [28,]  0.03898201  0.03607040  0.03390279  0.03242295  0.03157715  0.03131331
-#>  [29,]  0.04362619  0.04062953  0.03845343  0.03704124  0.03633793  0.03628921
-#>  [30,]  0.04918481  0.04606969  0.04386844  0.04252336  0.04197734  0.04217316
-#>  [31,]  0.05573156  0.05246759  0.05022887  0.04895589  0.04858881  0.04906661
-#>  [32,]  0.06334502  0.05990554  0.05762200  0.05643242  0.05627341  0.05707938
-#>  [33,]  0.07210889  0.06847165  0.06614161  0.06505360  0.06513993  0.06632960
-#>  [34,]  0.08211227  0.07826013  0.07588821  0.07492743  0.07530503  0.07694375
-#>  [35,]  0.09345025  0.08937180  0.08696946  0.08616950  0.08689332  0.08905654
-#>  [36,]  0.10622461  0.10191476  0.09950074  0.09890342  0.10003762  0.10281099
-#>  [37,]  0.12054503  0.11600540  0.11360595  0.11326143  0.11487929  0.11835839
-#>  [38,]  0.13653057  0.13176973  0.12941863  0.12938520  0.13156875  0.13585850
-#>  [39,]  0.15431167  0.14934510  0.14708339  0.14742694  0.15026618  0.15547986
-#>  [40,]  0.17403262  0.16888237  0.16675773  0.16755084  0.17114253  0.17740026
-#>  [41,]  0.19585465  0.19054858  0.18861427  0.18993484  0.19438079  0.20180755
-#>  [42,]  0.21995940  0.21453006  0.21284338  0.21477276  0.22017762  0.22890060
-#>  [43,]  0.24655309  0.24103605  0.23965632  0.24227684  0.24874529  0.25889073
-#>  [44,]  0.27587103  0.27030265  0.26928862  0.27268065  0.28031395  0.29200328
-#>  [45,]  0.30818259  0.30259726  0.30200391  0.30624222  0.31513420  0.32847962
-#>  [46,]  0.34379631  0.33822312  0.33809791  0.34324750  0.35347997  0.36857937
-#>  [47,]  0.38306524  0.37752403  0.37790254  0.38401389  0.39565144  0.41258278
-#>  [48,]  0.42639199  0.42088886  0.42178997  0.42889374  0.44197804  0.46079331
-#>  [49,]  0.47423357  0.46875589  0.47017635  0.47827767  0.49282139  0.51354006
-#>  [50,]  0.52710543  0.52161638  0.52352506  0.53259743  0.54857780  0.57118008
-#>  [51,]  0.58558465  0.58001740  0.58234923  0.59232815  0.60968030  0.63410023
-#>  [52,]  0.65031182  0.64456347  0.64721312  0.65798960  0.67659993  0.70271848
-#>  [53,]  0.72199128  0.71591670  0.71873227  0.73014640  0.74984592  0.77748431
-#>  [54,]  0.80138958  0.79479519  0.79757199  0.80940661  0.82996467  0.85887805
-#>  [55,]  0.88933160  0.88196943  0.88444400  0.89641881  0.91753727  0.94740894
-#>  [56,]  0.98669438  0.97825645  0.98010102  0.99186719  1.01317519  1.04361170
-#>  [57,]  1.09439836  1.08451154  1.08532917  1.09646471  1.11751436  1.14804144
-#>  [58,]  1.21339589  1.20161759  1.20093807  1.21094411  1.23120718  1.26126696
-#>  [59,]  1.34465721  1.33047195  1.32774878  1.33604699  1.35491285  1.38386233
-#>  [60,]  1.48915388  1.47197099  1.46657954  1.47251086  1.48928581  1.51639695
-#>  [61,]  1.64783999  1.62699267  1.61822979  1.62105463  1.63496288  1.65942430
-#>  [62,]  1.82163155  1.79637746  1.78346266  1.78236282  1.79254914  1.81346967
-#>  [63,]  2.01138440  1.98090804  1.96298649  1.95706888  1.96260319  1.97901734
-#>  [64,]  2.21787145  2.18128842  2.15743591  2.14573829  2.14562221  2.15649764
-#>  [65,]  2.44175964  2.39812308  2.36735311  2.34885193  2.34202749  2.34627457
-#>  [66,]  2.68358743  2.63189678  2.59316991  2.56679036  2.55215078  2.54863425
-#>  [67,]  2.94374342  2.88295553  2.83519113  2.79981953  2.77622228  2.76377496
-#>  [68,]  3.22244661  3.15148949  3.09357991  3.04807835  3.01436036  2.99179885
-#>  [69,]  3.51972876  3.43751791  3.36834511  3.31156847  3.26656341  3.23270571
-#>  [70,]  3.83541916  3.74087640  3.65933105  3.59014616  3.53270377  3.48638864
-#>  [71,]  4.16913169  4.06120663  3.96620944  3.88351638  3.81252351  3.75263126
-#>  [72,]  4.52025414  4.39794785  4.28847303  4.19122819  4.10563142  4.03110592
-#>  [73,]  4.88793927  4.75033000  4.62543046  4.51267109  4.41150047  4.32137194
-#>  [74,]  5.27109691  5.11736735  4.97620126  4.84707103  4.72946452  4.62287267
-#>  [75,]  5.66838641  5.49785195  5.33970996  5.19348503  5.05871310  4.93493010
-#>  [76,]  6.07820837  5.89034566  5.71467826  5.55079309  5.39828280  5.25673541
-#>  [77,]  6.49869509  6.29316992  6.09961392  5.91768610  5.74704399  5.58733428
-#>  [78,]  6.92769880  6.70439239  6.49279573  6.29264892  6.10368182  5.92560566
-#>  [79,]  7.36277765  7.12181016  6.89225384  6.67393783  6.46667079  6.27023345
-#>  [80,]  7.80117939  7.54292946  7.29574556  7.05955248  6.83424293  6.61967090
-#>  [81,]  8.23982390  7.96494284  7.70072746  7.44720309  7.20435022  6.97209867
-#>  [82,]  8.67528576  8.38470532  8.10432525  7.83427439  7.57462309  7.32537818
-#>  [83,]  9.10377959  8.79871196  8.50330410  8.21778917  7.94232769  7.67700316
-#>  [84,]  9.52115093  9.20308005  8.89404267  8.59437482  8.30432553  8.02405324
-#>  [85,]  9.92287669  9.59354012  9.27251535  8.96023742  8.65704044  8.36315454
-#>  [86,] 10.30407909  9.96543999  9.63428720  9.31114862  8.99643806  8.69045288
-#>  [87,] 10.65955761 10.31376697  9.97452716  9.64245062  9.31802387  9.00160584
-#>  [88,] 10.98384297 10.63319249 10.28804433  9.94908510  9.61686560  9.29179980
-#>  [89,] 11.27127652 10.91814347 10.56935193 10.22565078  9.88764549  9.55579786
-#>  [90,] 11.51611746 11.16290308 10.81276253 10.46649378 10.12474662  9.78802324
-#>  [91,] 11.71267845 11.36174238 11.01251617 10.66583297 10.32237626  9.98268113
-#>  [92,] 11.85548829 11.50908190 11.16294118 10.81792050 10.47472640 10.13391990
-#>  [93,] 11.93947803 11.59967991 11.25864484 10.91723476 10.57616939 10.23602932
-#>  [94,] 11.96018404 11.62884150 11.29472800 10.95870055 10.62148310 10.28367061
-#>  [95,] 11.91395935 11.59263950 11.26701508 10.93792728 10.60609690 10.27212931
-#>  [96,] 11.79818192 11.48813588 11.17228761 10.85145372 10.52634629 10.19757866
-#>  [97,] 11.61144668 11.31359012 11.00850745 10.69698456 10.37972131 10.05733821
-#>  [98,] 11.35372713 11.06863930 10.77501375 10.47360238 10.16509161  9.85010982
-#>  [99,] 11.02649220 10.75443470 10.47267736 10.18193773  9.88288982  9.57617211
+#>   [2,] 0.006704435          NA          NA          NA          NA          NA
+#>   [3,] 0.006455159 0.005498954 0.004681573 0.003984410 0.003391042          NA
+#>   [4,] 0.006183183 0.005255522 0.004464415 0.003791231 0.003219582 0.002735122
+#>   [5,] 0.005891512 0.004997708 0.004237236 0.003591596 0.003044565 0.002581992
+#>   [6,] 0.005584135 0.004728884 0.004002877 0.003387890 0.002867995 0.002429336
+#>   [7,] 0.005265819 0.004453094 0.003764770 0.003183032 0.002692360 0.002279292
+#>   [8,] 0.004941890 0.004174882 0.003526801 0.002980364 0.002520559 0.002134397
+#>   [9,] 0.004618039 0.003899132 0.003293190 0.002783567 0.002355838 0.001997552
+#>  [10,] 0.004300151 0.003630942 0.003068400 0.002596594 0.002201750 0.001872004
+#>  [11,] 0.003994192 0.003375543 0.002857080 0.002423646 0.002062160 0.001761373
+#>  [12,] 0.003706134 0.003138261 0.002664063 0.002269191 0.001941278 0.001669701
+#>  [13,] 0.003441947 0.002924528 0.002494394 0.002138014 0.001843736 0.001601551
+#>  [14,] 0.003207638 0.002739947 0.002353417 0.002035322 0.001774706 0.001562143
+#>  [15,] 0.003009338 0.002590396 0.002246895 0.001966885 0.001740057 0.001557525
+#>  [16,] 0.002853445 0.002482180 0.002181183 0.001939215 0.001746557 0.001594792
+#>  [17,] 0.002746796 0.002422224 0.002163421 0.001959788 0.001802104 0.001682341
+#>  [18,] 0.002696882 0.002418290 0.002201782 0.002037293 0.001916004 0.001830161
+#>  [19,] 0.002712086 0.002479234 0.002305730 0.002181923 0.002099270 0.002050164
+#>  [20,] 0.002801945 0.002615278 0.002486316 0.002405681 0.002364958 0.002356540
+#>  [21,] 0.002977428 0.002838302 0.002756487 0.002722715 0.002728531 0.002766151
+#>  [22,] 0.003251222 0.003162150 0.003131414 0.003149670 0.003208232 0.003298939
+#>  [23,] 0.003638023 0.003602940 0.003628824 0.003706050 0.003825480 0.003978348
+#>  [24,] 0.004154825 0.004179372 0.004269337 0.004414580 0.004605266 0.004831763
+#>  [25,] 0.004821195 0.004913031 0.005076793 0.005301566 0.005576543 0.005890929
+#>  [26,] 0.005659538 0.005828673 0.006078564 0.006397235 0.006772598 0.007192354
+#>  [27,] 0.006695331 0.006954481 0.007305837 0.007736044 0.008231384 0.008777679
+#>  [28,] 0.007957333 0.008322298 0.008793861 0.009356945 0.009995814 0.010693984
+#>  [29,] 0.009477748 0.009967797 0.010582140 0.011303591 0.012113972 0.012994013
+#>  [30,] 0.011292353 0.011930619 0.012714560 0.013624466 0.014639245 0.015736308
+#>  [31,] 0.013440565 0.014254427 0.015239441 0.016372922 0.017630341 0.018985199
+#>  [32,] 0.015965453 0.016986901 0.018209503 0.019607106 0.021151178 0.022810662
+#>  [33,] 0.018913694 0.020179648 0.021681721 0.023389767 0.025270634 0.027287992
+#>  [34,] 0.022335460 0.023888029 0.025717085 0.027787930 0.030062127 0.032497293
+#>  [35,] 0.026284260 0.028170905 0.030380245 0.032872430 0.035603027 0.038522762
+#>  [36,] 0.030816713 0.033090301 0.035739041 0.038717303 0.041973900 0.045451765
+#>  [37,] 0.035992289 0.038711000 0.041863938 0.045399042 0.049257569 0.053373704
+#>  [38,] 0.041873025 0.045100072 0.048827364 0.052995728 0.057538025 0.062378689
+#>  [39,] 0.048523221 0.052326378 0.056702984 0.061586057 0.066899199 0.072556039
+#>  [40,] 0.056009160 0.060460043 0.065564923 0.071248300 0.077423630 0.083992652
+#>  [41,] 0.064398862 0.069571955 0.075486982 0.082059218 0.089191069 0.096771280
+#>  [42,] 0.073761907 0.079733305 0.086541887 0.094092992 0.102277079 0.110968784
+#>  [43,] 0.084169351 0.091015214 0.098800596 0.107420212 0.116751679 0.126654431
+#>  [44,] 0.095693765 0.103488468 0.112331729 0.122106970 0.132678109 0.143888301
+#>  [45,] 0.108409406 0.117223403 0.127201146 0.138214135 0.150111769 0.162719903
+#>  [46,] 0.122392553 0.132289958 0.143471719 0.155796827 0.169099405 0.183187065
+#>  [47,] 0.137721986 0.148757917 0.161203318 0.174904156 0.189678599 0.205315165
+#>  [48,] 0.154479624 0.166697327 0.180453038 0.195579251 0.211877599 0.229116786
+#>  [49,] 0.172751268 0.186179102 0.201275651 0.217859581 0.235715529 0.254591816
+#>  [50,] 0.192627435 0.207275761 0.223724283 0.241777581 0.261202980 0.281728029
+#>  [51,] 0.214204196 0.230062260 0.247851255 0.267361542 0.288342972 0.310502138
+#>  [52,] 0.237583969 0.254616855 0.273709060 0.294636720 0.317132233 0.340881291
+#>  [53,] 0.262876152 0.281021907 0.301351370 0.323626598 0.347562761 0.372824950
+#>  [54,] 0.290197523 0.309364532 0.330834001 0.354354211 0.379623544 0.406287072
+#>  [55,] 0.319672283 0.339737011 0.362215732 0.386843430 0.413302369 0.441218473
+#>  [56,] 0.351431669 0.372236850 0.395558879 0.421120103 0.448587582 0.477569269
+#>  [57,] 0.385613042 0.406966410 0.430929522 0.457212948 0.485469706 0.515291260
+#>  [58,] 0.422358405 0.444032044 0.468397333 0.495154124 0.523942804 0.554340130
+#>  [59,] 0.461812329 0.483542711 0.508034938 0.534979394 0.564005498 0.594677378
+#>  [60,] 0.504119303 0.525608081 0.549916815 0.576727881 0.605661620 0.636271876
+#>  [61,] 0.549420594 0.570336171 0.594117773 0.620441410 0.648920453 0.679101046
+#>  [62,] 0.597850731 0.617830647 0.640711088 0.666163513 0.693796620 0.723151636
+#>  [63,] 0.649533795 0.668187920 0.689766430 0.713938200 0.740309695 0.768420158
+#>  [64,] 0.704579719 0.721494255 0.741347771 0.763808642 0.788483651 0.814913072
+#>  [65,] 0.763080860 0.777823102 0.795511449 0.815815948 0.838346299 0.862646841
+#>  [66,] 0.825109071 0.837232879 0.852304619 0.869998217 0.889928877 0.911647977
+#>  [67,] 0.890713514 0.899765427 0.911764267 0.926390028 0.943265933 0.961953230
+#>  [68,] 0.959919394 0.965445285 0.973916925 0.985022496 0.998395602 1.013609968
+#>  [69,] 1.032727697 1.034279866 1.038779159 1.045923934 1.055360310 1.066676801
+#>  [70,] 1.109115923 1.106260497 1.106358766 1.109121052 1.114207845 1.121224360
+#>  [71,] 1.189039646 1.181364138 1.176656490 1.174640515 1.174992569 1.177336045
+#>  [72,] 1.272434584 1.259555460 1.249667922 1.242510492 1.237776471 1.235108400
+#>  [73,] 1.359218683 1.340788766 1.325385084 1.312761718 1.302629543 1.294650680
+#>  [74,] 1.449293595 1.425009125 1.403797037 1.385427426 1.369628884 1.356083002
+#>  [75,] 1.542544776 1.512151950 1.484888782 1.460541414 1.438855822 1.419532411
+#>  [76,] 1.638839389 1.602140197 1.568637619 1.538133462 1.510390283 1.485126156
+#>  [77,] 1.738021199 1.694878376 1.655006187 1.618221322 1.584301698 1.552981493
+#>  [78,] 1.839901735 1.790242670 1.743931495 1.700798645 1.660635833 1.623191450
+#>  [79,] 1.944247197 1.888066653 1.835309465 1.785818397 1.739397149 1.695806235
+#>  [80,] 2.050760918 1.988122427 1.928974850 1.873171667 1.820526634 1.770810257
+#>  [81,] 2.159061560 2.090097420 2.024676786 1.962662166 1.903875463 1.848095164
+#>  [82,] 2.268657766 2.193567566 2.122050757 2.053977244 1.989175340 1.927429810
+#>  [83,] 2.378920503 2.297968182 2.220588329 2.146656807 2.076006949 2.008428566
+#>  [84,] 2.489054941 2.402564406 2.319606547 2.240062083 2.163768476 2.090520004
+#>  [85,] 2.598074212 2.506423627 2.418219484 2.333346734 2.251646728 2.172918431
+#>  [86,] 2.704777875 2.608392768 2.515314837 2.425433254 2.338593789 2.254601228
+#>  [87,] 2.807738194 2.707083599 2.609538799 2.514997878 2.423312422 2.334295163
+#>  [88,] 2.905297426 2.800869353 2.699292488 2.600467302 2.504253510 2.410474916
+#>  [89,] 2.995579157 2.887895714 2.782743060 2.680030331 2.579628592 2.481376828
+#>  [90,] 3.076516251 2.966108822 2.857852131 2.751667051 2.647440073 2.545030336
+#>  [91,] 3.145897181 3.033302070 2.922423314 2.813197308 2.705530786 2.599308711
+#>  [92,] 3.201431437 3.087182419 2.974169535 2.862349099 2.751653443 2.641999509
+#>  [93,] 3.240833280 3.125455461 3.010799357 2.896846004 2.783559021 2.670893660
+#>  [94,] 3.261921520 3.145926881 3.030119832 2.914511131 2.799101412 2.683890410
+#>  [95,] 3.262731246 3.146616129 3.030151631 2.913383169 2.796353825 2.679113485
+#>  [96,] 3.241631698 3.125876371 3.009250374 2.891838350 2.773730646 2.655032064
+#>  [97,] 3.197442908 3.082513171 2.966226448 2.848710507 2.730106800 2.610578540
+#>  [98,] 3.129542522 3.015893126 2.900454399 2.783400156 2.664925496          NA
+#>  [99,] 3.037953600          NA          NA          NA          NA          NA
 #> [100,]          NA          NA          NA          NA          NA          NA
-#>             [,59]      [,60]      [,61]       [,62]       [,63]       [,64]
-#>   [1,]         NA         NA         NA          NA          NA          NA
-#>   [2,] 0.02985726 0.02583060         NA          NA          NA          NA
-#>   [3,] 0.02883794 0.02489276 0.02147330 0.018516200 0.015964446 0.013767074
-#>   [4,] 0.02772193 0.02388079 0.02055907 0.017692915 0.015225073 0.013104539
-#>   [5,] 0.02652237 0.02280607 0.01959952 0.016838847 0.014467003 0.012433323
-#>   [6,] 0.02525591 0.02168301 0.01860708 0.015964710 0.013699473 0.011761404
-#>   [7,] 0.02394199 0.02052845 0.01759634 0.015083165 0.012933511 0.011098435
-#>   [8,] 0.02260218 0.01936111 0.01658359 0.014208463 0.012181661 0.010455555
-#>   [9,] 0.02125948 0.01820104 0.01558640 0.013356121 0.011457756 0.009845232
-#>  [10,] 0.01993775 0.01706916 0.01462329 0.012542686 0.010776768 0.009281199
-#>  [11,] 0.01866124 0.01598696 0.01371350 0.011785609 0.010154760 0.008778477
-#>  [12,] 0.01745435 0.01497630 0.01287689 0.011103235 0.009608960 0.008353512
-#>  [13,] 0.01634151 0.01405940 0.01213402 0.010514936 0.009157946 0.008024428
-#>  [14,] 0.01534718 0.01325896 0.01150634 0.010041363 0.008821971 0.007811400
-#>  [15,] 0.01449613 0.01259842 0.01101651 0.009704833 0.008623391 0.007737147
-#>  [16,] 0.01381379 0.01210239 0.01068885 0.009529828 0.008587220 0.007827524
-#>  [17,] 0.01332668 0.01179716 0.01054990 0.009543595 0.008741777 0.008112227
-#>  [18,] 0.01306306 0.01171131 0.01062909 0.009776842 0.009119428 0.008625587
-#>  [19,] 0.01305356 0.01187642 0.01095946 0.010264509 0.009757401 0.009407436
-#>  [20,] 0.01333190 0.01232779 0.01157842 0.011046586 0.010698663 0.010504046
-#>  [21,] 0.01393565 0.01310524 0.01252858 0.012168983 0.011992839 0.011969107
-#>  [22,] 0.01490701 0.01425388 0.01385859 0.013684412 0.013697151 0.013864732
-#>  [23,] 0.01629353 0.01582494 0.01562399 0.015653266 0.015877361 0.016262464
-#>  [24,] 0.01814886 0.01787650 0.01788797 0.018144479 0.018608684 0.019244255
-#>  [25,] 0.02053340 0.02047420 0.02072214 0.021236331 0.021976650 0.022903387
-#>  [26,] 0.02351495 0.02369189 0.02420725 0.025017173 0.026077877 0.027345299
-#>  [27,] 0.02716922 0.02761223 0.02843375 0.029586059 0.031020735 0.032688278
-#>  [28,] 0.03158028 0.03232708 0.03350225 0.035053231 0.036925844 0.039063979
-#>  [29,] 0.03684086 0.03793790 0.03952392 0.041540444 0.043926394 0.046617722
-#>  [30,] 0.04305265 0.04455591 0.04662058 0.049181110 0.052168231 0.055508533
-#>  [31,] 0.05032633 0.05230219 0.05492476 0.058120210 0.061809690 0.065908871
-#>  [32,] 0.05878166 0.06130757 0.06457948 0.068513983 0.073021141 0.078004026
-#>  [33,] 0.06854731 0.07171241 0.07573789 0.080529354 0.085984224 0.091991138
-#>  [34,] 0.07976069 0.08366621 0.08856262 0.094343113 0.100890761 0.108077834
-#>  [35,] 0.09256775 0.09732713 0.10322508 0.110140835 0.117941349 0.126480456
-#>  [36,] 0.10712260 0.11286139 0.11990447 0.128115567 0.137343640 0.147421917
-#>  [37,] 0.12358731 0.13044260 0.13878674 0.148466307 0.159310340 0.171129182
-#>  [38,] 0.14213162 0.15025109 0.16006340 0.171396318 0.184056970 0.197830451
-#>  [39,] 0.16293277 0.17247323 0.18393033 0.197111344 0.211799454 0.227752084
-#>  [40,] 0.18617554 0.19730087 0.21058659 0.225817777 0.242751615 0.261115391
-#>  [41,] 0.21205239 0.22493091 0.24023334 0.257720885 0.277122666 0.298133355
-#>  [42,] 0.24076387 0.25556506 0.27307292 0.293023168 0.315114811 0.339007456
-#>  [43,] 0.27251938 0.28940985 0.30930818 0.331922937 0.356921062 0.383924691
-#>  [44,] 0.30753809 0.32667701 0.34914208 0.374613219 0.402723393 0.433054964
-#>  [45,] 0.34605035 0.36758407 0.39277770 0.421281048 0.452691326 0.486548959
-#>  [46,] 0.38829922 0.41235540 0.44041860 0.472107218 0.506981057 0.544536632
-#>  [47,] 0.43454241 0.46122352 0.49226964 0.527266539 0.565735184 0.607126428
-#>  [48,] 0.48505426 0.51443070 0.54853810 0.586928593 0.629083078 0.674405293
-#>  [49,] 0.54012794 0.57223076 0.60943522 0.651258983 0.697141913 0.746439511
-#>  [50,] 0.60007744 0.63489094 0.67517794 0.720420998 0.770018303 0.823276378
-#>  [51,] 0.66523939 0.70269370 0.74599072 0.794577587 0.847810471 0.904946628
-#>  [52,] 0.73597446 0.77593824 0.82210739 0.873893517 0.930610837 0.991467524
-#>  [53,] 0.81266803 0.85494163 0.90377269 0.958537518 1.018508835 1.082846455
-#>  [54,] 0.89573001 0.94003921 0.99124342 1.048684234 1.111593797 1.179084844
-#>  [55,] 0.98559363 1.03158412 1.08478891 1.144515764 1.209957664 1.280182146
-#>  [56,] 1.08271283 1.12994584 1.18469066 1.246222591 1.313697329 1.386139713
-#>  [57,] 1.18755839 1.23550741 1.29124101 1.354003735 1.422916403 1.496964292
-#>  [58,] 1.30061240 1.34866147 1.40474067 1.468065972 1.537726247 1.612670968
-#>  [59,] 1.42236141 1.46980490 1.52549514 1.588622080 1.658246154 1.733285379
-#>  [60,] 1.55328807 1.59933228 1.65380994 1.715888091 1.784602653 1.858845146
-#>  [61,] 1.69386168 1.73762825 1.78998505 1.850079656 1.916927970 1.989400467
-#>  [62,] 1.84452779 1.88505912 1.93430840 1.991407692 2.055357766 2.125013972
-#>  [63,] 2.00569736 2.04196399 2.08704910 2.140073595 2.200028375 2.265759953
-#>  [64,] 2.17773586 2.20864586 2.24845054 2.296264304 2.351073785 2.411723201
-#>  [65,] 2.36095286 2.38536324 2.41872386 2.460147608 2.508622673 2.562997653
-#>  [66,] 2.55559256 2.57232252 2.59804213 2.631868007 2.672795778 2.719685112
-#>  [67,] 2.76182567 2.76967169 2.78653573 2.811543436 2.843703841 2.881894198
-#>  [68,] 2.97974304 2.97749554 2.98428882 2.999262990 3.021446234 3.049739628
-#>  [69,] 3.20935102 3.19581240 3.19133733 3.195085657 3.206110235 3.223341729
-#>  [70,] 3.45056854 3.42457244 3.40766796 3.399039825 3.397770675 3.402825916
-#>  [71,] 3.70322556 3.66365677 3.63321781 3.611123033 3.596489442 3.588321591
-#>  [72,] 3.96706203 3.91287702 3.86787396 3.831301213 3.802314039 3.779959687
-#>  [73,] 4.24172658 4.17197395 4.11147181 4.059506324 4.015274147 3.977867816
-#>  [74,] 4.52677357 4.44061416 4.36379097 4.295631095 4.235374892 4.182161769
-#>  [75,] 4.82165711 4.71838320 4.62454716 4.539519396 4.462585390 4.392931993
-#>  [76,] 5.12572060 5.00477373 4.89337867 4.790950756 4.696821124 4.610223660
-#>  [77,] 5.43818027 5.29916712 5.16982587 5.049617619 4.937918808 4.834009068
-#>  [78,] 5.75810166 5.60080750 5.45330276 5.315094277 5.185602732 5.064151462
-#>  [79,] 6.08436831 5.90876753 5.74305974 5.586796868 5.439442083 5.300359847
-#>  [80,] 6.41564262 6.22190577 6.03813786 5.863934611 5.698799464 5.542135137
-#>  [81,] 6.75031973 6.53881680 6.33731539 6.145453266 5.962771730 5.788708833
-#>  [82,] 7.08647621 6.85777566 6.63904864 6.429972962 6.230125332 6.038976535
-#>  [83,] 7.42181654 7.17667998 6.94141041 6.715723595 6.499229520 6.291429690
-#>  [84,] 7.75362138 7.49299377 7.24203010 7.000482239 6.767991871 6.544090141
-#>  [85,] 8.07870277 7.80369812 7.53804103 7.281518014 7.033801723 6.794453086
-#>  [86,] 8.39337209 8.10525504 7.82604115 7.555550779 7.293487904 7.039444855
-#>  [87,] 8.69342721 8.39359092 8.10207389 7.818730483 7.543297671 7.275402445
-#>  [88,] 8.97416542 8.66410623 8.36163597 8.066644137 7.778903825 7.498081719
-#>  [89,] 9.23042795 8.91171802 8.59971864 8.294356842 7.995446467 7.702700683
-#>  [90,] 9.45668138 9.13094003 8.81088758 8.496492217 8.187614670 7.884023033
-#>  [91,] 9.64713883 9.31600402 8.98940490 8.667355709 8.349771532 8.036485269
-#>  [92,] 9.79592215 9.46102333 9.12939448 8.801101830 8.476123498 8.154368123
-#>  [93,] 9.89726293 9.56019668 9.22504838 8.891943187 8.560931690 8.232009823
-#>  [94,] 9.94573700 9.60804666 9.27086902 8.934395627 8.598759365 8.264055065
-#>  [95,] 9.93652339 9.59968405 9.26193764 8.923549916 8.584745670 8.245729625
-#>  [96,] 9.86567524 9.53108470 9.19419599 8.855356558 8.514892023 8.173126677
-#>  [97,] 9.73038678 9.39936322 9.06472460 8.726906857 8.386343963 8.043487412
-#>  [98,] 9.52923817 9.20302437 8.87199856 8.536690716 8.197648652 7.855455970
-#>  [99,] 9.26239857 8.94217217         NA          NA          NA          NA
-#> [100,]         NA         NA         NA          NA          NA          NA
-#>              [,65]       [,66]       [,67]       [,68]       [,69]       [,70]
-#>   [1,]          NA          NA          NA          NA          NA          NA
-#>   [2,]          NA          NA          NA          NA          NA          NA
-#>   [3,]          NA          NA          NA          NA          NA          NA
-#>   [4,] 0.011286093 0.009729852 0.008400824          NA          NA          NA
-#>   [5,] 0.010693027 0.009206730 0.007939968 0.006862738 0.005949071          NA
-#>   [6,] 0.010106467 0.008696037 0.007496397 0.006478261 0.005616335 0.004888912
-#>   [7,] 0.009534925 0.008205343 0.007076908 0.006121209 0.005313753 0.004633563
-#>   [8,] 0.008988388 0.007743705 0.006689816 0.005799306 0.005048584 0.004417475
-#>   [9,] 0.008478240 0.007321653 0.006344991 0.005521923 0.004829819 0.004249358
-#>  [10,] 0.008017259 0.006951253 0.006053980 0.005300239 0.004668395 0.004139990
-#>  [11,] 0.007619710 0.006646250 0.005830200 0.005147498 0.004577488 0.004102553
-#>  [12,] 0.007301542 0.006422328 0.005689256 0.005079359 0.004572910 0.004153074
-#>  [13,] 0.007080701 0.006297476 0.005649349 0.005114361 0.004673621 0.004310975
-#>  [14,] 0.006977555 0.006292464 0.005731809 0.005274507 0.004902356 0.004599740
-#>  [15,] 0.007015435 0.006431439 0.005961745 0.005585955 0.005286368 0.005047714
-#>  [16,] 0.007221290 0.006742629 0.006368795 0.006079834 0.005858297 0.005689020
-#>  [17,] 0.007626436 0.007259154 0.006988004 0.006793169 0.006657154 0.006564599
-#>  [18,] 0.008267411 0.008019934 0.007860786 0.007769920 0.007729422 0.007723374
-#>  [19,] 0.009186899 0.009070684 0.009035991 0.009062107 0.009130254 0.009223518
-#>  [20,] 0.010434732 0.010464979 0.010571046 0.010731027 0.010924762 0.011133818
-#>  [21,] 0.012068940 0.012265379 0.012533146 0.012848533 0.013189375 0.013535109
-#>  [22,] 0.014156822 0.014544577 0.015000491 0.015498340 0.016013235 0.016521755
-#>  [23,] 0.016776027 0.017386558 0.018063520 0.018777351 0.019499593 0.020203124
-#>  [24,] 0.020015604 0.020887715 0.021826108 0.022796929 0.023767174 0.024705031
-#>  [25,] 0.023976984 0.025157910 0.026406692 0.027684094 0.028951435 0.030171068
-#>  [26,] 0.028774861 0.030321401 0.031939262 0.033582571 0.035205677 0.036763775
-#>  [27,] 0.034537924 0.036517614 0.038574163 0.040653635 0.042701927 0.044665555
-#>  [28,] 0.041409382 0.043901685 0.046478654 0.049076677 0.051631511 0.054079260
-#>  [29,] 0.049547247 0.052644716 0.055837138 0.059049412 0.062205243 0.065228354
-#>  [30,] 0.059124316 0.062933692 0.066851019 0.070787664 0.074653136 0.078356556
-#>  [31,] 0.070327790 0.074970998 0.079738090 0.084524639 0.089223557 0.093726871
-#>  [32,] 0.083358510 0.088973470 0.094731417 0.100509619 0.106181733 0.111619922
-#>  [33,] 0.098429750 0.105170955 0.112077640 0.119006019 0.125807557 0.132331498
-#>  [34,] 0.115765549 0.123804328 0.132034679 0.140288754 0.148392628 0.156169272
-#>  [35,] 0.135598570 0.145122963 0.154868788 0.164640895 0.174236493 0.183448645
-#>  [36,] 0.158167495 0.169381648 0.180850996 0.192349607 0.203642097 0.214487702
-#>  [37,] 0.183713974 0.196836983 0.210252928 0.223701402 0.236910456 0.249601333
-#>  [38,] 0.212479194 0.227743311 0.243342090 0.258976765 0.274334643 0.289094570
-#>  [39,] 0.244700122 0.262348264 0.280376699 0.298444261 0.316193164 0.333255270
-#>  [40,] 0.280605549 0.300888036 0.321600176 0.342354257 0.362742915 0.382346310
-#>  [41,] 0.320412035 0.343582527 0.367235482 0.390932429 0.414211882 0.436597506
-#>  [42,] 0.364319916 0.390630525 0.417479457 0.444373275 0.470791833 0.496197508
-#>  [43,] 0.412509522 0.442205103 0.472497398 0.502833876 0.532631270 0.561285975
-#>  [44,] 0.465137781 0.498449435 0.532418087 0.566428144 0.599828929 0.631946346
-#>  [45,] 0.522335375 0.559473232 0.597329517 0.635221848 0.672428129 0.708199553
-#>  [46,] 0.584204608 0.625349993 0.667275533 0.709228677 0.750412273 0.789998997
-#>  [47,] 0.650818118 0.696115235 0.742253609 0.788407579 0.833701793 0.877227124
-#>  [48,] 0.722218554 0.771765859 0.822213930 0.872661601 0.922152773 0.969693881
-#>  [49,] 0.798419271 0.852260744 0.907059923 0.961838391 1.015557464 1.067137268
-#>  [50,] 0.879406081 0.937522622 0.996650305 1.055732463 1.113646808 1.169226160
-#>  [51,] 0.965140001 1.027441211 1.090802663 1.154089266 1.216095031 1.275565457
-#>  [52,] 1.055560933 1.121877556 1.189298498 1.256611000 1.322526270 1.385703535
-#>  [53,] 1.150592116 1.220669406 1.291889615 1.362964051 1.432523092 1.499141873
-#>  [54,] 1.250145155 1.323637458 1.398305640 1.472787839 1.545636694 1.615346611
-#>  [55,] 1.354125414 1.430592216 1.508262408 1.585704788 1.661398479 1.733761719
-#>  [56,] 1.462437492 1.541341178 1.621470929 1.701331091 1.779332637 1.853823370
-#>  [57,] 1.574990560 1.655696071 1.737646578 1.819287892 1.898969297 1.974975032
-#>  [58,] 1.691703292 1.773479852 1.856518191 1.939212487 2.019857823 2.096682787
-#>  [59,] 1.812508196 1.894533194 1.977836742 2.060769178 2.141579790 2.218450361
-#>  [60,] 1.937355214 2.018720285 2.101383334 2.183659421 2.263761233 2.339833364
-#>  [61,] 2.066214482 2.145933756 2.226976264 2.307630980 2.386083790 2.460452301
-#>  [62,] 2.199078282 2.276098698 2.354477053 2.432485865 2.508294446 2.580003975
-#>  [63,] 2.335962236 2.409175749 2.483795328 2.558086913 2.630213649 2.698270987
-#>  [64,] 2.476905894 2.545163331 2.614892584 2.684362915 2.751741663 2.815129123
-#>  [65,] 2.621972879 2.684099141 2.747784859 2.811312304 2.872863076 2.930552496
-#>  [66,] 2.771250767 2.826061011 2.882544381 2.939005397 2.993649426 3.044616371
-#>  [67,] 2.924850842 2.971167240 3.019300250 3.067585200 3.114259949 3.157497646
-#>  [68,] 3.082907758 3.119576386 3.158238129 3.197266769 3.234940368 3.269472910
-#>  [69,] 3.245579015 3.271486429 3.299598812 3.328334959 3.356019651 3.380914022
-#>  [70,] 3.413043943 3.427132971 3.443675402 3.461140342 3.477904465 3.492280989
-#>  [71,] 3.585501688 3.586786014 3.590808613 3.596092836 3.601070989 3.604111862
-#>  [72,] 3.763167417 3.750744558 3.741379534 3.733652457 3.726053547 3.717009206
-#>  [73,] 3.946265764 3.919328090 3.895798979 3.874316407 3.853429369 3.831622552
-#>  [74,] 4.135020309 4.092863848 4.054492404 4.018601574 3.983798691 3.948626182
-#>  [75,] 4.329637796 4.271668657 4.217879284 4.167021471 4.117759332 4.068691499
-#>  [76,] 4.530285785 4.456024117 4.386345873 4.320056654 4.255874938 4.192453334
-#>  [77,] 4.737062591 4.646144125 4.560210434 4.478117848 4.398636264 4.320469685
-#>  [78,] 4.949958675 4.842134025 4.739680366 4.641501342 4.546415167 4.453174707
-#>  [79,] 5.168809206 5.043941189 4.924801160 4.810336712 4.699411522 4.590825268
-#>  [80,] 5.393238197 5.251297587 5.115397843 4.984527617 4.857593884 4.733441979
-#>  [81,] 5.622595561 5.463655735 5.311010403 5.163687271 5.020635564 4.880746435
-#>  [82,] 5.855889422 5.680120487 5.510825698 5.347071125 5.187848702 5.032097246
-#>  [83,] 6.091717192 5.899380184 5.713609430 5.533510346 5.358119892 5.186428379
-#>  [84,] 6.328199997 6.119641803 5.917642775 5.721350654 5.529851869 5.342194243
-#>  [85,] 6.562926087 6.338575672 6.120669228 5.908402000 5.700916611 5.497326697
-#>  [86,] 6.792909622 6.553276143 6.319857911 6.091905169 5.868625783 5.649209739
-#>  [87,] 7.014571708 6.760244947 6.511789961 6.268521770 6.029724747 5.794677820
-#>  [88,] 7.223750523 6.955403965 6.692474516 6.434353872 6.180416138 5.930043472
-#>  [89,] 7.415746813 7.134143487 6.857400153 6.584998875 6.316418259 6.051159184
-#>  [90,] 7.585409775 7.291410778 7.001626321 6.715643839 6.433062185 6.153517008
-#>  [91,] 7.727266452 7.421841813 7.119917333 6.821201506 6.525429448 6.232387411
-#>  [92,] 7.835695143 7.519936416 7.206918840 6.896487585 6.588529502 6.282996168
-#>  [93,] 7.905140107 7.580273788 7.257373460 6.936435665 6.617512983 6.300735016
-#>  [94,] 7.930361159 7.597761752 7.266368604 6.936342473 6.607913243 6.281398220
-#>  [95,] 7.906707853 7.567909137 7.229605665 6.892132453 6.555904876 6.221433690
-#>  [96,] 7.830404052 7.487106917 7.143676029 6.800626981 6.458564547          NA
-#>  [97,] 7.698825320 7.352900405 7.006326149          NA          NA          NA
-#>  [98,]          NA          NA          NA          NA          NA          NA
-#>  [99,]          NA          NA          NA          NA          NA          NA
-#> [100,]          NA          NA          NA          NA          NA          NA
-#>              [,71]       [,72]       [,73]       [,74]       [,75]       [,76]
-#>   [1,]          NA          NA          NA          NA          NA          NA
-#>   [2,]          NA          NA          NA          NA          NA          NA
-#>   [3,]          NA          NA          NA          NA          NA          NA
-#>   [4,]          NA          NA          NA          NA          NA          NA
-#>   [5,]          NA          NA          NA          NA          NA          NA
-#>   [6,] 0.004277511 0.003766562          NA          NA          NA          NA
-#>   [7,] 0.004062812 0.003586509 0.003192226 0.002869870          NA          NA
-#>   [8,] 0.003888869 0.003448402 0.003084198 0.002786643 0.002548213          NA
-#>   [9,] 0.003764174 0.003360557 0.003027195 0.002754972 0.002536794 0.002367468
-#>  [10,] 0.003699405 0.003333579 0.003031761 0.002785321 0.002587593 0.002433764
-#>  [11,] 0.003707796 0.003380767 0.003111247 0.002891061 0.002713949 0.002575463
-#>  [12,] 0.003805610 0.003518619 0.003282349 0.003089031 0.002932766 0.002809439
-#>  [13,] 0.004012733 0.003767455 0.003565763 0.003400214 0.003265205 0.003156907
-#>  [14,] 0.004353384 0.004152164 0.003986961 0.003850547 0.003737522 0.003644271
-#>  [15,] 0.004856948 0.004703090 0.004577112 0.004471864 0.004382029 0.004304117
-#>  [16,] 0.005558951 0.005457036 0.005374135 0.005302992 0.005238225 0.005176347
-#>  [17,] 0.006502156 0.006458419 0.006423888 0.006390978 0.006354050 0.006309470
-#>  [18,] 0.007737779 0.007760546 0.007781505 0.007792467 0.007787303 0.007762045
-#>  [19,] 0.009326830 0.009427010 0.009512844 0.009575204 0.009607184 0.009604252
-#>  [20,] 0.011341547 0.011533195 0.011696054 0.011819652 0.011895957 0.011919591
-#>  [21,] 0.013866906 0.014167857 0.014423224 0.014620701 0.014750708 0.014806678
-#>  [22,] 0.017002177 0.017434757 0.017802079 0.018089422 0.018285151 0.018381093
-#>  [23,] 0.020862487 0.021454293 0.021957686 0.022354836 0.022631445 0.022777234
-#>  [24,] 0.025580330 0.026365087 0.027034105 0.027565621 0.027941951 0.028150114
-#>  [25,] 0.031306971 0.032325448 0.033195909 0.033891687 0.034390856 0.034677021
-#>  [26,] 0.038213667 0.039514652 0.040629513 0.041525542 0.042175570 0.042558944
-#>  [27,] 0.046492620 0.048133922 0.049544186 0.050683340 0.051517794 0.052021656
-#>  [28,] 0.056357576 0.058407039 0.060172666 0.061605492 0.062664147 0.063316347
-#>  [29,] 0.068043958 0.070580449 0.072771249 0.074556744 0.075886212 0.076719655
-#>  [30,] 0.081808445 0.084922781 0.087619245 0.089825573 0.091479897 0.092532983
-#>  [31,] 0.097927884 0.101723647 0.105017676 0.107722790 0.109763948 0.111080950
-#>  [32,] 0.116697446 0.121291627 0.125287103 0.128579235 0.131077524 0.132708860
-#>  [33,] 0.138427936 0.143951354 0.148764497 0.152742447 0.155776703 0.157779070
-#>  [34,] 0.163442192 0.170039609 0.175799064 0.180572245 0.184229841 0.186666176
-#>  [35,] 0.192070538 0.199900412 0.206746986 0.212435158 0.216811739 0.219750948
-#>  [36,] 0.224645278 0.233879067 0.241965062 0.248697697 0.253896595 0.257413028
-#>  [37,] 0.261494269 0.272315223 0.281803287 0.289718512 0.295849787 0.300022402
-#>  [38,] 0.302933645 0.315535013 0.326596464 0.335839518 0.343018588 0.347929777
-#>  [39,] 0.349259824 0.363842432 0.376654986 0.387376152 0.395721965 0.401456009
-#>  [40,] 0.400740977 0.417510119 0.432254997 0.444606979 0.454239711 0.460880838
-#>  [41,] 0.457608197 0.476769819 0.493628207 0.507762925 0.518801182 0.526431230
-#>  [42,] 0.520046635 0.541802813 0.560951671 0.577016491 0.589574019 0.598269706
-#>  [43,] 0.588186935 0.612730667 0.634337920 0.652471328 0.666653269 0.676483089
-#>  [44,] 0.662097325 0.689606686 0.713825843 0.734152626 0.750051347 0.761072147
-#>  [45,] 0.741776724 0.772408474 0.799372755 0.821998763 0.839689353 0.851942638
-#>  [46,] 0.827149240 0.861032006 0.890848097 0.915854687 0.935390193 0.948898257
-#>  [47,] 0.918060425 0.955287593 0.988029172 1.015467470 1.036874009 1.051635984
-#>  [48,] 1.014275586 1.054898103 1.090599294 1.120484433 1.143756311 1.159744253
-#>  [49,] 1.115480424 1.159499700 1.198148668 1.230454174 1.255549169 1.272704315
-#>  [50,] 1.221284168 1.268645319 1.310178206 1.344830736 1.371665707 1.389895041
-#>  [51,] 1.331225301 1.381810971 1.426106405 1.462981018 1.491428029 1.510601297
-#>  [52,] 1.444779852 1.498404859 1.545279253 1.584195437 1.614078548 1.634025861
-#>  [53,] 1.561372110 1.617779163 1.666983033 1.707701662 1.738794565 1.759304715
-#>  [54,] 1.680387532 1.739244229 1.790459730 1.832681136 1.864705763 1.885525360
-#>  [55,] 1.801187463 1.862084792 1.914924629 1.958287928 1.990914150 2.011747667
-#>  [56,] 1.923125242 1.985577713 2.039585583 2.083669357 2.116515856 2.137026613
-#>  [57,] 2.045563160 2.109010693 2.163663320 2.207987718 2.240624063 2.260436180
-#>  [58,] 2.167889711 2.231701320 2.286412121 2.330442383 2.362392286 2.381093565
-#>  [59,] 2.289536546 2.353015802 2.407140140 2.450291491 2.481037193 2.498182844
-#>  [60,] 2.409994582 2.472386760 2.525228683 2.566872481 2.595860133 2.610977243
-#>  [61,] 2.528828717 2.589329473 2.640149769 2.679620734 2.706266614 2.718859175
-#>  [62,] 2.645690726 2.703456069 2.751481402 2.788085695 2.811783036 2.821337357
-#>  [63,] 2.760329957 2.814487220 2.858920054 2.891943934 2.912070112 2.918060369
-#>  [64,] 2.872601566 2.922261027 2.962290003 2.991008740 3.006932531 3.008826233
-#>  [65,] 2.982472103 3.026738865 3.061549259 3.085235964 3.096324586 3.093587690
-#>  [66,] 3.090022355 3.128008066 3.156791942 3.174725971 3.180351593 3.172453047
-#>  [67,] 3.195447376 3.226281372 3.248247040 3.259721626 3.259267084 3.245682565
-#>  [68,] 3.299053680 3.321893136 3.336273554 3.340602364 3.333465823 3.313680514
-#>  [69,] 3.401253515 3.415292231 3.421352031 3.417874392 3.403472767 3.376983033
-#>  [70,] 3.502556091 3.507031608 3.504072489 3.492157077 3.469928097 3.436242015
-#>  [71,] 3.603555529 3.597754338 3.585118659 3.564165566 3.533568425 3.492205195
-#>  [72,] 3.704915192 3.688175902 3.665248408 3.634689563 3.595204235 3.545692587
-#>  [73,] 3.807347931 3.779062387 3.745270111 3.704568188 3.655693556 3.597569351
-#>  [74,] 3.911591695 3.871204166 3.826014690 3.774660706 3.715911785 3.648715135
-#>  [75,] 4.018379937 3.965384612 3.908302993 3.845812967 3.776717597 3.699989879
-#>  [76,] 4.128406269 4.062343468 3.992908256 3.918819386 3.838914878 3.752196133
-#>  [77,] 4.242283026 4.162734623 4.080513537 3.994380459 3.903210761 3.806038028
-#>  [78,] 4.360493673 4.267078381 4.171664276 4.073056066 3.970170083 3.862077254
-#>  [79,] 4.483339456 4.375708682 4.266716552 4.155215179 4.040166917 3.920686735
-#>  [80,] 4.610881319 4.488716372 4.365782138 4.240983097 4.113334311 3.982003120
-#>  [81,] 4.742878815 4.605890265 4.468672131 4.330187970 4.189513964 4.045879761
-#>  [82,] 4.878728614 4.726658568 4.574841648 4.422309042 4.268208173 4.111842444
-#>  [83,] 5.017406056 4.850034038 4.683338883 4.516429787 4.348537125 4.179050777
-#>  [84,] 5.157414060 4.974567047 4.792762533 4.611199777 4.429205164 4.246268720
-#>  [85,] 5.296744420 5.098311390 4.901232214 4.704809679 4.508480221 4.311848178
-#>  [86,] 5.432856986 5.218808077 5.006376852 4.794984086 4.584190817 4.373729807
-#>  [87,] 5.562682406 5.333092499 5.105346101 4.878996919 4.653745048 4.429465106
-#>  [88,] 5.682653799 5.437729956 5.194849437 4.953713660 4.714175458 4.476263346
-#>  [89,] 5.788771888 5.528883720 5.271226698 5.015663810 4.762212789 4.511065955
-#>  [90,] 5.876706724 5.602418354 5.330552367 5.061145471 4.794390129 4.530649487
-#>  [91,] 5.941937078 5.654038948 5.368773901 5.086361943 4.807176969 4.531756341
-#>  [92,] 5.979925958 5.679464376 5.381881810 5.087587724 4.797140242 4.511250023
-#>  [93,] 5.986327613 5.674629612 5.366106259 5.061358416 4.761126617          NA
-#>  [94,] 5.957217952 5.635908831 5.318131748 5.004675960          NA          NA
-#>  [95,] 5.889336889 5.560347735          NA          NA          NA          NA
-#>  [96,]          NA          NA          NA          NA          NA          NA
-#>  [97,]          NA          NA          NA          NA          NA          NA
-#>  [98,]          NA          NA          NA          NA          NA          NA
-#>  [99,]          NA          NA          NA          NA          NA          NA
-#> [100,]          NA          NA          NA          NA          NA          NA
-#>              [,77]       [,78]       [,79]       [,80]       [,81]       [,82]
-#>   [1,]          NA          NA          NA          NA          NA          NA
-#>   [2,]          NA          NA          NA          NA          NA          NA
-#>   [3,]          NA          NA          NA          NA          NA          NA
-#>   [4,]          NA          NA          NA          NA          NA          NA
-#>   [5,]          NA          NA          NA          NA          NA          NA
-#>   [6,]          NA          NA          NA          NA          NA          NA
-#>   [7,]          NA          NA          NA          NA          NA          NA
-#>   [8,]          NA          NA          NA          NA          NA          NA
-#>   [9,] 0.002243613          NA          NA          NA          NA          NA
-#>  [10,] 0.002320800 0.002247406          NA          NA          NA          NA
-#>  [11,] 0.002472910 0.002405321 0.002373461 0.002379863          NA          NA
-#>  [12,] 0.002716680 0.002653845 0.002622036 0.002624149 0.002664942          NA
-#>  [13,] 0.003073238 0.003013870 0.002980252 0.002975670 0.003005330 0.003076454
-#>  [14,] 0.003568961 0.003511554 0.003473853 0.003459568 0.003474406 0.003526176
-#>  [15,] 0.004236475 0.004179326 0.004134828 0.004107149 0.004102564 0.004129565
-#>  [16,] 0.005115803 0.005057036 0.005002554 0.004957020 0.004927355 0.004922847
-#>  [17,] 0.006255679 0.006193275 0.006125110 0.006056385 0.005994756 0.005950446
-#>  [18,] 0.007714994 0.007646831 0.007560734 0.007462488 0.007360591 0.007266364
-#>  [19,] 0.009564401 0.009488299 0.009379427 0.009244204 0.009092093 0.008935709
-#>  [20,] 0.011888033 0.011801815 0.011664687 0.011483753 0.011269594 0.011036342
-#>  [21,] 0.014785325 0.014686888 0.014515336 0.014278526 0.013988314 0.013660629
-#>  [22,] 0.018372887 0.018260289 0.018047422 0.017742955 0.017360218 0.016917251
-#>  [23,] 0.022786391 0.022657953 0.022396108 0.022010406 0.021515873 0.020933029
-#>  [24,] 0.028182393 0.028036817 0.027717524 0.027235014 0.026606260 0.025854694
-#>  [25,] 0.034740020 0.034576517 0.034190460 0.033593366 0.032804439 0.031850521
-#>  [26,] 0.042662410 0.042480850 0.042017832 0.041285958 0.040306988 0.039111738
-#>  [27,] 0.052177819 0.051978872 0.051427779 0.050538292 0.049335084 0.047853595
-#>  [28,] 0.063540242 0.063325533 0.062674298 0.061601499 0.060135121 0.058315962
-#>  [29,] 0.077029443 0.076801685 0.076037243 0.074752337 0.072978711 0.070763344
-#>  [30,] 0.092950232 0.092713349 0.091821579 0.090292445 0.088161936 0.085484144
-#>  [31,] 0.111630868 0.111390072 0.110355724 0.108546681 0.106003715 0.102789062
-#>  [32,] 0.133420451 0.133182268 0.131988860 0.129860435 0.126843136 0.123008487
-#>  [33,] 0.158685179 0.158457410 0.157087088 0.154595784 0.151035651 0.146488761
-#>  [34,] 0.187803397 0.187594977 0.186028334 0.183126400 0.178948034 0.173587236
-#>  [35,] 0.221159369 0.220980116 0.219195948 0.215831153 0.210952048 0.204666062
-#>  [36,] 0.259135765 0.258995990 0.256970994 0.253086406 0.247416816 0.240084702
-#>  [37,] 0.302104906 0.302014875 0.299723263 0.295257037 0.288699930 0.280191213
-#>  [38,] 0.350418876 0.350388092 0.347801131 0.342686306 0.335137430 0.325312416
-#>  [39,] 0.404398676 0.404434975 0.401520442 0.395684755 0.387032812 0.375743126
-#>  [40,] 0.464322655 0.464431119 0.461152663 0.454518391 0.444645348 0.431734697
-#>  [41,] 0.530414562 0.530596229 0.526912659 0.519396487 0.508178025 0.493483218
-#>  [42,] 0.602831576 0.603081974 0.598946478 0.590459408 0.577765531 0.561117746
-#>  [43,] 0.681652790 0.681960309 0.677319611 0.667766932 0.653462718 0.634689035
-#>  [44,] 0.766868622 0.767212750 0.762006241 0.751287552 0.735234082 0.714159264
-#>  [45,] 0.858371678 0.858721149 0.852880007 0.840889333 0.822944768 0.799393268
-#>  [46,] 0.955949596 0.956260489 0.949706833 0.936332820 0.916353632 0.890151816
-#>  [47,] 1.059280353 1.059494224 1.052140322 1.037266543 1.015108884 0.986087405
-#>  [48,] 1.167930511 1.167972593 1.159720181 1.143225551 1.118746734 1.086743031
-#>  [49,] 1.281356738 1.281134314 1.271874046 1.253633350 1.226693416 1.191554248
-#>  [50,] 1.398910891 1.398311888 1.387922968 1.367807500 1.338270826 1.299854788
-#>  [51,] 1.519848767 1.518740649 1.507090663 1.484968975 1.452705880 1.410885798
-#>  [52,] 1.643342505 1.641571531 1.628516508 1.604255234 1.569143522 1.523808636
-#>  [53,] 1.768496450 1.765887334 1.751272047 1.724736792 1.686663163 1.637721006
-#>  [54,] 1.894366105 1.890722131 1.874380626 1.845436868 1.804298134 1.751675994
-#>  [55,] 2.019979674 2.015083265 1.996839614 1.965353575 1.921057596 1.864703467
-#>  [56,] 2.144361510 2.137975248 2.117644481 2.083483911 2.035950182 1.975833106
-#>  [57,] 2.266556709 2.258424771 2.235813943 2.198848754 2.148008554 2.084118282
-#>  [58,] 2.385655964 2.375505925 2.350415246 2.310517919 2.256313973 2.188659866
-#>  [59,] 2.500819809 2.488364714 2.460588666 2.417634364 2.360019942 2.288629085
-#>  [60,] 2.611301330 2.596241941 2.565570295 2.519436619 2.458374033 2.383288532
-#>  [61,] 2.716466519 2.698493613 2.664712244 2.615278557 2.550737040 2.472010530
-#>  [62,] 2.815811520 2.794608094 2.757499509 2.704645793 2.636598744 2.554292151
-#>  [63,] 2.908976149 2.884219404 2.843562885 2.787168085 2.715589720 2.629766361
-#>  [64,] 2.995753221 2.967116182 2.922687476 2.862627338 2.787488792 2.698208924
-#>  [65,] 3.076093407 3.043246054 2.994816553 2.930960949 2.852225920 2.759540910
-#>  [66,] 3.150105470 3.112715282 3.060050663 2.992260473 2.909880523 2.813826797
-#>  [67,] 3.218051913 3.175783757 3.118642094 3.046765707 2.960675367 2.861268361
-#>  [68,] 3.280340178 3.232855511 3.170984898 3.094854453 3.004966307 2.902194645
-#>  [69,] 3.337509614 3.284465020 3.217600800 3.137028319 3.043228273 2.937048400
-#>  [70,] 3.390214476 3.331259624 3.259121356 3.173894943 3.076037888 2.966369425
-#>  [71,] 3.439203215 3.373978368 3.296266717 3.206147052 3.104053174 2.990775219
-#>  [72,] 3.485294282 3.413427566 3.329821347 3.234538720 3.127990693 3.010939318
-#>  [73,] 3.529348607 3.450453307 3.360606964 3.259859113 3.148600439 3.027567612
-#>  [74,] 3.572238870 3.485911083 3.389452916 3.282903975 3.166638732 3.041372861
-#>  [75,] 3.614815643 3.520632663 3.417164161 3.304445021 3.182839258 3.053047566
-#>  [76,] 3.657870496 3.555390366 3.444487018 3.325197419 3.197882466 3.063235355
-#>  [77,] 3.702096273 3.590858953 3.472072933 3.345785604 3.212363512 3.072501064
-#>  [78,] 3.748044908 3.627575541 3.500440650 3.366707792 3.226759120 3.081299876
-#>  [79,] 3.796083492 3.665898215 3.529937459 3.388299848 3.241393980 3.089946066
-#>  [80,] 3.846349673 3.705964409 3.560700526 3.410699469 3.256407595 3.098582270
-#>  [81,] 3.898707999 3.747650589 3.592619797 3.433812100 3.271722936 3.107150557
-#>  [82,] 3.952709391 3.790535322 3.625304444 3.457280460 3.287018703 3.115367055
-#>  [83,] 4.007556491 3.833868349 3.658055345 3.480460050 3.301707458 3.122702271
-#>  [84,] 4.062078194 3.876548784 3.689846539 3.502403434 3.314922258 3.128369642
-#>  [85,] 4.114717050 3.917115898 3.719318929 3.521856349 3.325514689 3.131325030
-#>  [86,] 4.163533428 3.953756124 3.744789583 3.537268778 3.332067199 3.130279863
-#>  [87,] 4.206230164 3.984329701 3.764279798 3.546823863 3.332922363 3.123730328
-#>  [88,] 4.240200940 4.006419865 3.775564491 3.548486951 3.326231088 3.110004344
-#>  [89,] 4.262604617 4.017406469 3.776244496 3.540076011 3.310020717          NA
-#>  [90,] 4.270466302 4.014564476 3.763841872 3.519353271          NA          NA
-#>  [91,] 4.260803993 3.995185859          NA          NA          NA          NA
-#>  [92,] 4.230777320          NA          NA          NA          NA          NA
-#>  [93,]          NA          NA          NA          NA          NA          NA
-#>  [94,]          NA          NA          NA          NA          NA          NA
-#>  [95,]          NA          NA          NA          NA          NA          NA
-#>  [96,]          NA          NA          NA          NA          NA          NA
-#>  [97,]          NA          NA          NA          NA          NA          NA
-#>  [98,]          NA          NA          NA          NA          NA          NA
-#>  [99,]          NA          NA          NA          NA          NA          NA
-#> [100,]          NA          NA          NA          NA          NA          NA
-#>              [,83]       [,84]       [,85]       [,86]       [,87]       [,88]
+#>              [,66]       [,67]       [,68]        [,69]        [,70]
+#>   [1,]          NA          NA          NA           NA           NA
+#>   [2,]          NA          NA          NA           NA           NA
+#>   [3,]          NA          NA          NA           NA           NA
+#>   [4,] 0.002325360 0.001979470          NA           NA           NA
+#>   [5,] 0.002191588 0.001862735 0.001586301 0.0013544747           NA
+#>   [6,] 0.002059920 0.001749406 0.001488927 0.0012709115 0.0010889388
+#>   [7,] 0.001932204 0.001641100 0.001397426 0.0011938953 0.0010243401
+#>   [8,] 0.001810689 0.001539836 0.001313638 0.0011251252 0.0009684075
+#>   [9,] 0.001698006 0.001448037 0.001239829 0.0010667502 0.0009232029
+#>  [10,] 0.001597175 0.001368556 0.001178735 0.0010214245 0.0008913277
+#>  [11,] 0.001511642 0.001304730 0.001133626 0.0009923918 0.0008760202
+#>  [12,] 0.001445356 0.001260469 0.001108422 0.0009836050 0.0008812879
+#>  [13,] 0.001402881 0.001240390 0.001107827 0.0009998847 0.0009120786
+#>  [14,] 0.001389545 0.001249979 0.001137520 0.0010471182 0.0009744945
+#>  [15,] 0.001411636 0.001295806 0.001204378 0.0011325034 0.0010760517
+#>  [16,] 0.001476635 0.001385774 0.001316748 0.0012648380 0.0012259878
+#>  [17,] 0.001593487 0.001529415 0.001484765 0.0014548572 0.0014356198
+#>  [18,] 0.001772921 0.001738227 0.001720712 0.0017156183 0.0017187529
+#>  [19,] 0.002027798 0.002026055 0.002039422 0.0020629336 0.0020921393
+#>  [20,] 0.002373501 0.002409504 0.002458731 0.0025158478 0.0025759866
+#>  [21,] 0.002828353 0.002908393 0.002999959 0.0030971563 0.0031945088
+#>  [22,] 0.003414061 0.003546232 0.003688427 0.0038339573 0.0039765144
+#>  [23,] 0.004156176 0.004350726 0.004553990 0.0047582269 0.0049560198
+#>  [24,] 0.005084567 0.005354272 0.005631590 0.0059074043 0.0061728726
+#>  [25,] 0.006233873 0.006594468 0.006961786 0.0073249673 0.0076733664
+#>  [26,] 0.007643949 0.008114580 0.008591267 0.0090609784 0.0095108207
+#>  [27,] 0.009360254 0.009963967 0.010573308 0.0111725705 0.0117460980
+#>  [28,] 0.011434190 0.012198439 0.012968143 0.0137243453 0.0144480230
+#>  [29,] 0.013923331 0.014880501 0.015843231 0.0167886450 0.0176936652
+#>  [30,] 0.016891556 0.018079477 0.019273364 0.0204456614 0.0215684427
+#>  [31,] 0.020409019 0.021871463 0.023340602 0.0247833419 0.0261660031
+#>  [32,] 0.024551960 0.026339085 0.028133984 0.0298970515 0.0315878374
+#>  [33,] 0.029402308 0.031571033 0.033748980 0.0358889527 0.0379425843
+#>  [34,] 0.035047071 0.037661339 0.040286670 0.0428670706 0.0453449876
+#>  [35,] 0.041577481 0.044708393 0.047852608 0.0509440163 0.0539144786
+#>  [36,] 0.049087903 0.052813663 0.056555369 0.0602353533 0.0637733637
+#>  [37,] 0.057674492 0.062080144 0.066504775 0.0708576041 0.0750446158
+#>  [38,] 0.067433619 0.072610532 0.077809813 0.0829259118 0.0878492840
+#>  [39,] 0.078460092 0.084505152 0.090576274 0.0965513891 0.1023035560
+#>  [40,] 0.090845211 0.097859697 0.104904168 0.1118382077 0.1185155326
+#>  [41,] 0.104674711 0.112762825 0.120884969 0.1288805036 0.1365817948
+#>  [42,] 0.120026658 0.129293695 0.138598795 0.1477591912 0.1565838677
+#>  [43,] 0.136969383 0.147519534 0.158111604 0.1685388030 0.1785847089
+#>  [44,] 0.155559542 0.167493336 0.179472540 0.1912644819 0.2026253619
+#>  [45,] 0.175840390 0.189251809 0.202711539 0.2159592679 0.2287219321
+#>  [46,] 0.197840373 0.212813662 0.227837342 0.2426218225 0.2568630460
+#>  [47,] 0.221572119 0.238178362 0.254836006 0.2712247323 0.2870079515
+#>  [48,] 0.247031910 0.265325439 0.283670064 0.3017135201 0.3190854048
+#>  [49,] 0.274199694 0.294214420 0.314278394 0.3340064729 0.3529934688
+#>  [50,] 0.303039675 0.324785444 0.346576882 0.3679953658 0.3886003156
+#>  [51,] 0.333501481 0.356960580 0.380459899 0.4035471237 0.4257460855
+#>  [52,] 0.365521905 0.390645826 0.415802597 0.4405064222 0.4642458088
+#>  [53,] 0.399027145 0.425733747 0.452463963 0.4786991811 0.5038933462
+#>  [54,] 0.433935468 0.462106665 0.490290550 0.5179368590 0.5444662518
+#>  [55,] 0.470160190 0.499640269 0.529120761 0.5580214127 0.5857314108
+#>  [56,] 0.507612828 0.538207523 0.568789523 0.5987507500 0.6274512660
+#>  [57,] 0.546206289 0.577682695 0.609133169 0.6399244735 0.6693904069
+#>  [58,] 0.585857959 0.617945345 0.649994349 0.6813497014 0.7113222815
+#>  [59,] 0.626492555 0.658884127 0.691226773 0.7228467479 0.7530357802
+#>  [60,] 0.668044632 0.700400249 0.732699629 0.7642544592 0.7943414546
+#>  [61,] 0.710460691 0.742410511 0.774301518 0.8054350306 0.8350771574
+#>  [62,] 0.753700844 0.784849837 0.815943829 0.8462781663 0.8751129319
+#>  [63,] 0.797740057 0.827673290 0.857563483 0.8867044922 0.9143550231
+#>  [64,] 0.842569027 0.870857598 0.899125039 0.9266681806 0.9527489388
+#>  [65,] 0.888194794 0.914402249 0.940622203 0.9661587880 0.9902815366
+#>  [66,] 0.934641178 0.958330229 0.982078788 1.0052023438 1.0269821542
+#>  [67,] 0.981949153 1.002688509 1.023549192 1.0438617433 1.0629228273
+#>  [68,] 1.030177240 1.047548307 1.065118460 1.0822364930 1.0982176408
+#>  [69,] 1.079401912 1.093005181 1.106901925 1.1204618271 1.1330212435
+#>  [70,] 1.129717954 1.139178838 1.149044387 1.1587071556 1.1675265085
+#>  [71,] 1.181238598 1.186212539 1.191718676 1.1971737306 1.2019612574
+#>  [72,] 1.234095108 1.234271787 1.235123365 1.2360913212 1.2365838822
+#>  [73,] 1.288435404 1.283541913 1.279479263 1.2757135905 1.2716776120
+#>  [74,] 1.344421163 1.334224066 1.325024250 1.3163117819 1.3075430920
+#>  [75,] 1.402222771 1.386529009 1.372005933 1.3581662601 1.3444888843
+#>  [76,] 1.462011471 1.440668147 1.420671573 1.4015554329 1.3828194876
+#>  [77,] 1.523948070 1.496841192 1.471254809 1.4467416275 1.4228205137
+#>  [78,] 1.588167726 1.555220059 1.523958785 1.4939536095 1.4647407721
+#>  [79,] 1.654760513 1.615928751 1.578935522 1.5433656375 1.5087712098
+#>  [80,] 1.723747818 1.679019328 1.636261681 1.5950732385 1.5550209270
+#>  [81,] 1.795055006 1.744444446 1.695911230 1.6490662553 1.6034908472
+#>  [82,] 1.868481289 1.812027428 1.757725995 1.7052001556 1.6540460301
+#>  [83,] 1.943668256 1.881431330 1.821385576 1.7631670642 1.7063880688
+#>  [84,] 2.020069067 1.952128998 1.886378579 1.8224684498 1.7600294554
+#>  [85,] 2.096920807 2.023376584 1.951977597 1.8823918272 1.8142722031
+#>  [86,] 2.173222882 2.094193351 2.017220703 1.9419941582 1.8681933112
+#>  [87,] 2.247724613 2.163350834 2.080902425 2.0000948098 1.9206398053
+#>  [88,] 2.318925159 2.229374417 2.141577149 2.0552808860 1.9702360279
+#>  [89,] 2.385088706 2.290560131 2.197577620 2.1059274522 2.0154055336
+#>  [90,] 2.444277280 2.345008910 2.247050630 2.1502345759 2.0544093422
+#>  [91,] 2.494402669 2.390679637 2.288011072 2.1862822063 2.0854013929
+#>  [92,] 2.533297741 2.425461138 2.318414357 2.2121027007 2.1065008390
+#>  [93,] 2.558805947 2.447261762 2.336245670 2.2257693438 2.1158793776
+#>  [94,] 2.568886097 2.454113482 2.339622893 2.2254975469 2.1118601838
+#>  [95,] 2.561727656 2.444285693 2.326908250 2.2097537020 2.0930233603
+#>  [96,] 2.535870058 2.416402109 2.296822037 2.1773650416           NA
+#>  [97,] 2.490317988 2.369552690          NA           NA           NA
+#>  [98,]          NA          NA          NA           NA           NA
+#>  [99,]          NA          NA          NA           NA           NA
+#> [100,]          NA          NA          NA           NA           NA
+#>               [,71]        [,72]        [,73]        [,74]        [,75]
+#>   [1,]           NA           NA           NA           NA           NA
+#>   [2,]           NA           NA           NA           NA           NA
+#>   [3,]           NA           NA           NA           NA           NA
+#>   [4,]           NA           NA           NA           NA           NA
+#>   [5,]           NA           NA           NA           NA           NA
+#>   [6,] 0.0009375978 0.0008123714           NA           NA           NA
+#>   [7,] 0.0008835731 0.0007672732 0.0006718857 0.0005945400           NA
+#>   [8,] 0.0008385411 0.0007314156 0.0006436585 0.0005725554 0.0005159865
+#>   [9,] 0.0008044975 0.0007067426 0.0006267530 0.0005619747 0.0005104250
+#>  [10,] 0.0007840100 0.0006957982 0.0006236929 0.0005652990 0.0005187701
+#>  [11,] 0.0007803255 0.0007018435 0.0006377518 0.0005858059 0.0005442893
+#>  [12,] 0.0007975141 0.0007290104 0.0006731145 0.0006277176 0.0005912211
+#>  [13,] 0.0008406525 0.0007824962 0.0007350816 0.0006964132 0.0006649916
+#>  [14,] 0.0009160513 0.0008688025 0.0008303188 0.0007986869 0.0007724812
+#>  [15,] 0.0010315296 0.0009960240 0.0009671577 0.0009430591 0.0009223428
+#>  [16,] 0.0011967397 0.0011741887 0.0011559505 0.0011401432 0.0011253785
+#>  [17,] 0.0014235449 0.0014156541 0.0014094824 0.0014030722 0.0013949774
+#>  [18,] 0.0017264503 0.0017355597 0.0017434431 0.0017479861 0.0017476167
+#>  [19,] 0.0021230887 0.0021523358 0.0021769575 0.0021945824 0.0022034274
+#>  [20,] 0.0026347563 0.0026882677 0.0027331747 0.0027667258 0.0027868217
+#>  [21,] 0.0032869972 0.0033701093 0.0034399088 0.0034931135 0.0035271781
+#>  [22,] 0.0041102253 0.0042297383 0.0043303241 0.0044079858 0.0044595742
+#>  [23,] 0.0051403746 0.0053048408 0.0054436505 0.0055518700 0.0056255529
+#>  [24,] 0.0064195605 0.0066396069 0.0068259122 0.0069723369 0.0070739031
+#>  [25,] 0.0079967299 0.0082854171 0.0085306449 0.0087247459 0.0088614279
+#>  [26,] 0.0099282766 0.0103014881 0.0106195713 0.0108729464 0.0110536685
+#>  [27,] 0.0122785864 0.0127554461 0.0131631992 0.0134898980 0.0137255421
+#>  [28,] 0.0151204779 0.0157237866 0.0162412992 0.0166581639 0.0169618490
+#>  [29,] 0.0185354941 0.0192921754 0.0199432140 0.0204702272 0.0208575944
+#>  [30,] 0.0226140013 0.0235555422 0.0243679466 0.0250285746 0.0255180684
+#>  [31,] 0.0274550458 0.0286179144 0.0296239729 0.0304454894 0.0310586215
+#>  [32,] 0.0331659210 0.0345919389 0.0358287222 0.0368424949 0.0376040760
+#>  [33,] 0.0398613976 0.0415980431 0.0431076729 0.0443493915 0.0452877132
+#>  [34,] 0.0476625775 0.0497631894 0.0515930162 0.0531028391 0.0542497843
+#>  [35,] 0.0566953385 0.0592191904 0.0614218504 0.0632444428 0.0646355037
+#>  [36,] 0.0670883499 0.0701005607 0.0727338824 0.0749183198 0.0765924997
+#>  [37,] 0.0789706556 0.0825419030 0.0856686316 0.0882681401 0.0902677153
+#>  [38,] 0.0924688398 0.0966748439 0.1003621535 0.1034336612 0.1058037796
+#>  [39,] 0.1077038142 0.1126245606 0.1169433271 0.1205468010 0.1233348989
+#>  [40,] 0.1247872887 0.1305059655 0.1355297767 0.1397273271 0.1429823456
+#>  [41,] 0.1438180143 0.1504196447 0.1562235316 0.1610782682 0.1648496600
+#>  [42,] 0.1648779117 0.1724476728 0.1791065544 0.1846811894 0.1890177108
+#>  [43,] 0.1880282244 0.1966494525 0.2042362963 0.2105914984 0.2155397924
+#>  [44,] 0.2133058509 0.2230577499 0.2316414636 0.2388339774 0.2444369610
+#>  [45,] 0.2407200288 0.2516751088 0.2613181921 0.2693987507 0.2756938334
+#>  [46,] 0.2702495467 0.2824708395 0.2932268387 0.3022379095 0.3092550789
+#>  [47,] 0.3018406595 0.3153787704 0.3272895935 0.3372630117 0.3450228340
+#>  [48,] 0.3354058694 0.3502959412 0.3633891057 0.3743436605 0.3828552547
+#>  [49,] 0.3708237104 0.3870823897 0.4013682871 0.4133073375 0.4225663908
+#>  [50,] 0.4079396430 0.4255621495 0.4410314207 0.4539406265 0.4639275237
+#>  [51,] 0.4465681204 0.4655255291 0.4821466514 0.4959919093 0.5066700559
+#>  [52,] 0.4864958377 0.5067326862 0.5244498767 0.5391755549 0.5504899697
+#>  [53,] 0.5274861200 0.5489184540 0.5676499908 0.5831775491 0.5950538028
+#>  [54,] 0.5692843469 0.5917983095 0.6114353656 0.6276624451 0.6400060098
+#>  [55,] 0.6116242566 0.6350753161 0.6554813877 0.6722814374 0.6849775017
+#>  [56,] 0.6542349237 0.6784478146 0.6994588104 0.7166813027 0.7295950895
+#>  [57,] 0.6968481641 0.7216175961 0.7430426271 0.7605138926 0.7734914984
+#>  [58,] 0.7392060977 0.7642982573 0.7859211443 0.8034458302 0.8163155792
+#>  [59,] 0.7810685865 0.8062234262 0.8278049090 0.8451680387 0.8577423238
+#>  [60,] 0.8222202773 0.8471545521 0.8684351545 0.8854047368 0.8974822912
+#>  [61,] 0.8624769986 0.8868879763 0.9075914488 0.9239215561 0.9352900769
+#>  [62,] 0.9016913030 0.9252610413 0.9450982719 0.9605324802 0.9709715036
+#>  [63,] 0.9397569965 0.9621570481 0.9808303046 0.9951053665 1.0043892740
+#>  [64,] 0.9766125520 0.9975089330 1.0147162793 1.0275658797 1.0354669034
+#>  [65,] 1.0122433595 1.0313015969 1.0467413072 1.0578997446 1.0641908331
+#>  [66,] 1.0466828156 1.0635728778 1.0769476667 1.0861532957 1.0906107017
+#>  [67,] 1.0800122887 1.0944131989 1.1054340865 1.1124323641 1.1148378249
+#>  [68,] 1.1123600102 1.1239639520 1.1323535939 1.1368995873 1.1370419866
+#>  [69,] 1.1438989354 1.1524146769 1.1579100111 1.1597702472 1.1574466720
+#>  [70,] 1.1748435825 1.1799990749 1.1823531692 1.1813067420 1.1763228822
+#>  [71,] 1.2054458047 1.2069898510 1.2059728760 1.2018117668 1.1939816451
+#>  [72,] 1.2359893755 1.2336923135 1.2290916162 1.2216202315 1.2107652977
+#>  [73,] 1.2667831900 1.2604365920 1.2520559000 1.2410898859 1.2270375565
+#>  [74,] 1.2981528124 1.2875682637 1.2752261110 1.2605905573 1.2431723344
+#>  [75,] 1.3304300455 1.3154371309 1.2989646574 1.2804918622 1.2595412119
+#>  [76,] 1.3639401861 1.3443838767 1.3236222129 1.3011492296 1.2764994458
+#>  [77,] 1.3989866690 1.3747243623 1.3495218643 1.3228881008 1.2943704184
+#>  [78,] 1.4358329090 1.4067314267 1.3769410725 1.3459862482 1.3134284957
+#>  [79,] 1.4746813344 1.4406142241 1.4060915129 1.3706543020 1.3338804002
+#>  [80,] 1.5156498669 1.4764953761 1.4370970899 1.3970147887 1.3558454004
+#>  [81,] 1.5587464382 1.5143865364 1.4699707190 1.4250802619 1.3793348799
+#>  [82,] 1.6038425268 1.5541633338 1.5045908165 1.4547314346 1.4042321569
+#>  [83,] 1.6506471219 1.5955410598 1.5406788164 1.4856965756 1.4302737582
+#>  [84,] 1.6986829443 1.6380528638 1.5777794016 1.5175337797 1.4570336761
+#>  [85,] 1.7472671260 1.6810325655 1.6152454600 1.5496180207 1.4839124123
+#>  [86,] 1.7954988268 1.7236044438 1.6522300038 1.5811350968 1.5101327962
+#>  [87,] 1.8422563862 1.7646824616 1.6876873639 1.6110846369 1.5347445982
+#>  [88,] 1.8862065311 1.8029812838 1.7203858541 1.6382941984 1.5566398113
+#>  [89,] 1.9258278240 1.8370411002 1.7489337404 1.6614461152 1.5745800853
+#>  [90,] 1.9594499243 1.8652676423 1.7718197208 1.6791181247 1.5872371723
+#>  [91,] 1.9853093260 1.8859878758 1.7874682227 1.6898379066 1.5932463482
+#>  [92,] 2.0016210410 1.8975206742 1.7943086592 1.6921505253 1.5912716655
+#>  [93,] 2.0066642769 1.8982603814 1.7908564299 1.6846964472 1.5800806060
+#>  [94,] 1.9988785734 1.8867696416 1.7758019692 1.6662963826           NA
+#>  [95,] 1.9769652648 1.8618763381           NA           NA           NA
+#>  [96,]           NA           NA           NA           NA           NA
+#>  [97,]           NA           NA           NA           NA           NA
+#>  [98,]           NA           NA           NA           NA           NA
+#>  [99,]           NA           NA           NA           NA           NA
+#> [100,]           NA           NA           NA           NA           NA
+#>               [,76]        [,77]        [,78]        [,79]        [,80]
+#>   [1,]           NA           NA           NA           NA           NA
+#>   [2,]           NA           NA           NA           NA           NA
+#>   [3,]           NA           NA           NA           NA           NA
+#>   [4,]           NA           NA           NA           NA           NA
+#>   [5,]           NA           NA           NA           NA           NA
+#>   [6,]           NA           NA           NA           NA           NA
+#>   [7,]           NA           NA           NA           NA           NA
+#>   [8,]           NA           NA           NA           NA           NA
+#>   [9,] 0.0004706477 0.0004416811           NA           NA           NA
+#>  [10,] 0.0004827677 0.0004564338 0.0004393758           NA           NA
+#>  [11,] 0.0005119776 0.0004881150 0.0004724030 0.0004650014 0.0004665391
+#>  [12,] 0.0005625056 0.0005409132 0.0005262396 0.0005187384 0.0005191353
+#>  [13,] 0.0006397895 0.0006202381 0.0006062250 0.0005981011 0.0005966983
+#>  [14,] 0.0007507470 0.0007329929 0.0007191932 0.0007097993 0.0007057593
+#>  [15,] 0.0009041009 0.0008879026 0.0008738015 0.0008623513 0.0008546287
+#>  [16,] 0.0011107619 0.0010959007 0.0010809175 0.0010664701 0.0010537768
+#>  [17,] 0.0013842747 0.0013705806 0.0013540722 0.0013355119 0.0013162760
+#>  [18,] 0.0017413291 0.0017287120 0.0017099778 0.0016859935 0.0016583113
+#>  [19,] 0.0022023370 0.0021908254 0.0021691154 0.0021381762 0.0020997578
+#>  [20,] 0.0027920737 0.0027818622 0.0027563879 0.0027167181 0.0026648248
+#>  [21,] 0.0035403776 0.0035318838 0.0035018340 0.0034513860 0.0033827615
+#>  [22,] 0.0044828995 0.0044768330 0.0044413943 0.0043778206 0.0042886139
+#>  [23,] 0.0056618875 0.0056593295 0.0056177135 0.0055383381 0.0054240207
+#>  [24,] 0.0071269854 0.0071294824 0.0070809585 0.0069827488 0.0068380236
+#>  [25,] 0.0089360197 0.0089456895 0.0088896247 0.0087691630 0.0085878684
+#>  [26,] 0.0111557403 0.0111753893 0.0111112946 0.0109647506 0.0107397582
+#>  [27,] 0.0138624732 0.0138957245 0.0138233063 0.0136464097 0.0133695184
+#>  [28,] 0.0171426376 0.0171940663 0.0171132816 0.0169012952 0.0165631208
+#>  [29,] 0.0210930728 0.0211683435 0.0210794565 0.0208271482 0.0204170110
+#>  [30,] 0.0258211134 0.0259271152 0.0258307511 0.0255323649 0.0250381763
+#>  [31,] 0.0314443520 0.0315893225 0.0314865144 0.0311357366 0.0305438861
+#>  [32,] 0.0380900233 0.0382836527 0.0381758752 0.0377657965 0.0370610401
+#>  [33,] 0.0458939503 0.0461474547 0.0460366379 0.0455597063 0.0447250591
+#>  [34,] 0.0549989981 0.0553251492 0.0552136653 0.0546616278 0.0536782613
+#>  [35,] 0.0655529910 0.0659660897 0.0658567028 0.0652205332 0.0640676811
+#>  [36,] 0.0777060685 0.0782218476 0.0781176194 0.0773874275 0.0760423008
+#>  [37,] 0.0916074724 0.0922429145 0.0921470564 0.0913119771 0.0897496917
+#>  [38,] 0.1074017868 0.1081748445 0.1080905082 0.1071385675 0.1053320875
+#>  [39,] 0.1252246809 0.1261538878 0.1260838881 0.1250018438 0.1229219443
+#>  [40,] 0.1451982373 0.1463022014 0.1462486670 0.1450218251 0.1426370776
+#>  [41,] 0.1674259856 0.1687227593 0.1686867098 0.1672987173 0.1645755028
+#>  [42,] 0.1919877925 0.1934941210 0.1934749711 0.1919075889 0.1888101437
+#>  [43,] 0.2189347937 0.2206652455 0.2206602440 0.2188931057 0.2153836042
+#>  [44,] 0.2482845790 0.2502505724 0.2502541843 0.2482645485 0.2443032298
+#>  [45,] 0.2800168621 0.2822256058 0.2822288547 0.2799913612 0.2755367020
+#>  [46,] 0.3140698758 0.3165232507 0.3165130383 0.3139994803 0.3090084210
+#>  [47,] 0.3503377311 0.3530311450 0.3529895741 0.3501686999 0.3445969239
+#>  [48,] 0.3886689628 0.3915902174 0.3914939431 0.3883313011 0.3821335709
+#>  [49,] 0.4288664531 0.4319946665 0.4318143058 0.4282721476 0.4214026932
+#>  [50,] 0.4706888803 0.4739935107 0.4736931398 0.4697303926 0.4621433496
+#>  [51,] 0.5138537809 0.5172937982 0.5168305661 0.5124028856 0.5040527717
+#>  [52,] 0.5580422442 0.5615654932 0.5608893773 0.5559492861 0.5467915044
+#>  [53,] 0.6029051807 0.6064479763 0.6055017001 0.5999988128 0.5899901615
+#>  [54,] 0.6480710256 0.6515580112 0.6502771369 0.6441584672 0.6332576342
+#>  [55,] 0.6931546596 0.6964989494 0.6948121510 0.6880224874 0.6761905003
+#>  [56,] 0.7377672555 0.7408708700 0.7387003800 0.7311827114 0.7183833131
+#>  [57,] 0.7815267013 0.7842812897 0.7815435019 0.7732394665 0.7594393803
+#>  [58,] 0.8240682070 0.8263560332 0.8229622342 0.8138125585 0.7989816078
+#>  [59,] 0.8650546797 0.8667498347 0.8626070230 0.8525519122 0.8366629604
+#>  [60,] 0.9041864535 0.9051562402 0.9001679864 0.8891474245 0.8721761017
+#>  [61,] 0.9412099890 0.9413164124 0.9353837003 0.9233376177 0.9052618096
+#>  [62,] 0.9759252014 0.9750264851 0.9680484767 0.9549167431 0.9357158207
+#>  [63,] 1.0081911476 1.0061431930 0.9980178512 0.9837400582 0.9633938425
+#>  [64,] 1.0379298804 1.0345875803 1.0252120934 1.0097270979 0.9882145613
+#>  [65,] 1.0651283696 1.0603466922 1.0496176462 1.0328628574 1.0101605806
+#>  [66,] 1.0898384727 1.0834732399 1.0712864996 1.0531969062 1.0292773235
+#>  [67,] 1.1121750178 1.1040833170 1.0903335908 1.0708405415 1.0456700243
+#>  [68,] 1.1323121190 1.1223523073 1.1069323924 1.0859621610 1.0594990032
+#>  [69,] 1.1504778845 1.1385091689 1.1213088947 1.0987810818 1.0709734671
+#>  [70,] 1.1669476855 1.1528292933 1.1337342082 1.1095600487 1.0803440931
+#>  [71,] 1.1820361406 1.1656261273 1.1445159988 1.1185966677 1.0878946404
+#>  [72,] 1.1960879311 1.1772417051 1.1539889326 1.1262139563 1.0939327925
+#>  [73,] 1.2094675062 1.1880361888 1.1625042522 1.1327501512 1.0987803750
+#>  [74,] 1.2225476793 1.1983764488 1.1704185410 1.1385478427 1.1027630223
+#>  [75,] 1.2356970634 1.2086236641 1.1780816764 1.1439424453 1.1061993029
+#>  [76,] 1.2492662648 1.2191198872 1.1858239309 1.1492499721 1.1093892674
+#>  [77,] 1.2635727650 1.2301735209 1.1939421784 1.1547540696 1.1126023716
+#>  [78,] 1.2788844785 1.2420437076 1.2026852087 1.1606923122 1.1160647637
+#>  [79,] 1.2954020994 1.2549237390 1.2122382506 1.1672418463 1.1199460146
+#>  [80,] 1.3132405302 1.2689237699 1.2227069725 1.1745046342 1.1243455224
+#>  [81,] 1.3324099322 1.2840533475 1.2341014407 1.1824927514 1.1292790208
+#>  [82,] 1.3527972287 1.3002045435 1.2463207828 1.1911144447 1.1346658665
+#>  [83,] 1.3741492007 1.3171367703 1.2591395807 1.2001619255 1.1403180351
+#>  [84,] 1.3960586262 1.3344646527 1.2721972897 1.2093021276 1.1459319951
+#>  [85,] 1.4179551630 1.3516505580 1.2849921971 1.2180718584 1.1510848163
+#>  [86,] 1.4391028412 1.3680035345 1.2968815580 1.2258788813 1.1552359550
+#>  [87,] 1.4586060465 1.3826864040 1.3070895305 1.2320104315 1.1577361083
+#>  [88,] 1.4754257101 1.3947325757 1.3147243333 1.2356504539 1.1578443013
+#>  [89,] 1.4884070261 1.4030737461 1.3188056413 1.2359064398 1.1547539469
+#>  [90,] 1.4963193877 1.4065790144 1.3183026007 1.2318460990 1.1476279871
+#>  [91,] 1.4979083525 1.4041050822 1.3121819946           NA           NA
+#>  [92,] 1.4919583618 1.3945561438           NA           NA           NA
+#>  [93,]           NA           NA           NA           NA           NA
+#>  [94,]           NA           NA           NA           NA           NA
+#>  [95,]           NA           NA           NA           NA           NA
+#>  [96,]           NA           NA           NA           NA           NA
+#>  [97,]           NA           NA           NA           NA           NA
+#>  [98,]           NA           NA           NA           NA           NA
+#>  [99,]           NA           NA           NA           NA           NA
+#> [100,]           NA           NA           NA           NA           NA
+#>               [,81]        [,82]        [,83]        [,84]       [,85]
+#>   [1,]           NA           NA           NA           NA          NA
+#>   [2,]           NA           NA           NA           NA          NA
+#>   [3,]           NA           NA           NA           NA          NA
+#>   [4,]           NA           NA           NA           NA          NA
+#>   [5,]           NA           NA           NA           NA          NA
+#>   [6,]           NA           NA           NA           NA          NA
+#>   [7,]           NA           NA           NA           NA          NA
+#>   [8,]           NA           NA           NA           NA          NA
+#>   [9,]           NA           NA           NA           NA          NA
+#>  [10,]           NA           NA           NA           NA          NA
+#>  [11,]           NA           NA           NA           NA          NA
+#>  [12,] 0.0005286529           NA           NA           NA          NA
+#>  [13,] 0.0006033562 0.0006199585           NA           NA          NA
+#>  [14,] 0.0007085474 0.0007202017 0.0007433708           NA          NA
+#>  [15,] 0.0008522634 0.0008574773 0.0008731310 0.0009027789          NA
+#>  [16,] 0.0010446484 0.0010415266 0.0010475298 0.0010665070 0.001103098
+#>  [17,] 0.0012983867 0.0012845493 0.0012781965 0.0012835381 0.001305619
+#>  [18,] 0.0016292017 0.0016016879 0.0015795852 0.0015675463 0.001571113
+#>  [19,] 0.0020564226 0.0020115769 0.0019695035 0.0019353983 0.001915413
+#>  [20,] 0.0026036151 0.0025369574 0.0024697047 0.0024077192 0.002357902
+#>  [21,] 0.0032992745 0.0032053505 0.0031065374 0.0030095137 0.002922099
+#>  [22,] 0.0041775691 0.0040497822 0.0039116458 0.0037708358 0.003636296
+#>  [23,] 0.0052791223 0.0051095449 0.0049227053 0.0047274948 0.004534231
+#>  [24,] 0.0066518104 0.0064309761 0.0061841758 0.0059217770 0.005655769
+#>  [25,] 0.0083515501 0.0080682276 0.0077480468 0.0074031609 0.007047587
+#>  [26,] 0.0104430415 0.0100839905 0.0096745395 0.0092289930 0.008763818
+#>  [27,] 0.0130004225 0.0125501361 0.0120327290 0.0114650862 0.010866619
+#>  [28,] 0.0161077862 0.0155482222 0.0149010365 0.0141861947 0.013426631
+#>  [29,] 0.0198595047 0.0191698105 0.0183675393 0.0174763154 0.016523268
+#>  [30,] 0.0243602949 0.0235165338 0.0225300386 0.0214287571 0.020244787
+#>  [31,] 0.0297249650 0.0286998490 0.0274958238 0.0261459191 0.024688086
+#>  [32,] 0.0360777706 0.0348404108 0.0333810697 0.0317387177 0.029958161
+#>  [33,] 0.0435513216 0.0420670047 0.0403098071 0.0383256043 0.036167187
+#>  [34,] 0.0522849806 0.0505149842 0.0484124128 0.0460311223 0.043433146
+#>  [35,] 0.0624227106 0.0603241686 0.0578235787 0.0549839653 0.051877997
+#>  [36,] 0.0741103445 0.0716361766 0.0686797336 0.0653145092 0.061625332
+#>  [37,] 0.0874922718 0.0845911906 0.0811159147 0.0771518193 0.072797547
+#>  [38,] 0.1027075659 0.0993241745 0.0952621115 0.0906201500 0.085512523
+#>  [39,] 0.1198856063 0.1159606006 0.1112391352 0.1058349923 0.099879880
+#>  [40,] 0.1391412862 0.1346117721 0.1291540990 0.1228987500 0.115996886
+#>  [41,] 0.1605699306 0.1553698673 0.1490956314 0.1418961617 0.133944116
+#>  [42,] 0.1842420884 0.1783028631 0.1711289776 0.1628896189 0.153781026
+#>  [43,] 0.2101983920 0.2034495308 0.1952911732 0.1859145570 0.175541589
+#>  [44,] 0.2384447084 0.2308147211 0.2215865041 0.2109751242 0.199230206
+#>  [45,] 0.2689478241 0.2603651762 0.2499824800 0.2380403453 0.224818081
+#>  [46,] 0.3016319112 0.2920261119 0.2804065573 0.2670410080 0.252240287
+#>  [47,] 0.3363760241 0.3256788094 0.3127438427 0.2978674885 0.281393723
+#>  [48,] 0.3730128488 0.3611594350 0.3468359852 0.3303687159 0.312136145
+#>  [49,] 0.4113288984 0.3982592723 0.3824814329 0.3643524400 0.344286436
+#>  [50,] 0.4510662928 0.4367264991 0.4194371798 0.3995869202 0.377626203
+#>  [51,] 0.4919262007 0.4762695811 0.4574220656 0.4358040895 0.411902773
+#>  [52,] 0.5335739428 0.5165622757 0.4961216208 0.4727041825 0.446833549
+#>  [53,] 0.5756456747 0.5572501616 0.5351943664 0.5099617377 0.482111655
+#>  [54,] 0.6177564812 0.5979585247 0.5742794024 0.5472328071 0.517412698
+#>  [55,] 0.6595096303 0.6383013493 0.6130050371 0.5841631369 0.552402430
+#>  [56,] 0.7005066638 0.6778910951 0.6509981456 0.6203970152 0.586745003
+#>  [57,] 0.7403579387 0.7163488814 0.6878938902 0.6555864382 0.620111517
+#>  [58,] 0.7786931966 0.7533146655 0.7233454046 0.6894002159 0.652188474
+#>  [59,] 0.8151717221 0.7884569877 0.7570330328 0.7215326304 0.682685810
+#>  [60,] 0.8494916588 0.8214818688 0.7886727298 0.7517112803 0.711344137
+#>  [61,] 0.8813980934 0.8521404861 0.8180232713 0.7797037850 0.737940927
+#>  [62,] 0.9106895744 0.8802353145 0.8448919820 0.8053230849 0.762295383
+#>  [63,] 0.9372228178 0.9056245023 0.8691387771 0.8284311563 0.784271845
+#>  [64,] 0.9609154450 0.9282243489 0.8906784012 0.8489410454 0.803781668
+#>  [65,] 0.9817467046 0.9480098502 0.9094808489 0.8668172238 0.820783569
+#>  [66,] 0.9997562256 0.9650133757 0.9255700450 0.8820743518 0.835282551
+#>  [67,] 1.0150409421 0.9793216274 0.9390209407 0.8947746075 0.847327549
+#>  [68,] 1.0277503948 0.9910710949 0.9499552409 0.9050237955 0.857008013
+#>  [69,] 1.0380806622 1.0004422591 0.9585360116 0.9129664676 0.864449620
+#>  [70,] 1.0462671831 1.0076528058 0.9649614170 0.9187802902 0.869809355
+#>  [71,] 1.0525767176 1.0129500886 0.9694578096 0.9226698541 0.873270085
+#>  [72,] 1.0572986496 1.0166030332 0.9722723465 0.9248600738 0.875034781
+#>  [73,] 1.0607357694 1.0188936082 0.9736652333 0.9255892492 0.875320391
+#>  [74,] 1.0631946047 1.0201079155 0.9739016274 0.9251017914 0.874351361
+#>  [75,] 1.0649753002 1.0205268837 0.9732431628 0.9236405534 0.872352704
+#>  [76,] 1.0663610015 1.0204165064 0.9719390188 0.9214386673 0.869542508
+#>  [77,] 1.0676066828 1.0200175516 0.9702164483 0.9187107932 0.866123785
+#>  [78,] 1.0689273995 1.0195347105 0.9682707209 0.9156437298 0.862275602
+#>  [79,] 1.0704860291 1.0191252417 0.9662545362 0.9123864443 0.858143572
+#>  [80,] 1.0723807193 1.0188873175 0.9642671069 0.9090397266 0.853829917
+#>  [81,] 1.0746324524 1.0188484728 0.9623433121 0.9056458732 0.849383531
+#>  [82,] 1.0771733766 1.0189547858 0.9604435406 0.9021790220 0.844790662
+#>  [83,] 1.0798367965 1.0190616595 0.9584450740 0.8985369786 0.839967064
+#>  [84,] 1.0823499433 1.0189272816 0.9561360582 0.8945355565 0.834752612
+#>  [85,] 1.0843308149 1.0182099969 0.9532132423 0.8899065678 0.828909481
+#>  [86,] 1.0852904440 1.0164708696 0.9492846961 0.8843006047          NA
+#>  [87,] 1.0846418803 1.0131826299 0.9438786033           NA          NA
+#>  [88,] 1.0817169365 1.0077459348           NA           NA          NA
+#>  [89,] 1.0757913057           NA           NA           NA          NA
+#>  [90,]           NA           NA           NA           NA          NA
+#>  [91,]           NA           NA           NA           NA          NA
+#>  [92,]           NA           NA           NA           NA          NA
+#>  [93,]           NA           NA           NA           NA          NA
+#>  [94,]           NA           NA           NA           NA          NA
+#>  [95,]           NA           NA           NA           NA          NA
+#>  [96,]           NA           NA           NA           NA          NA
+#>  [97,]           NA           NA           NA           NA          NA
+#>  [98,]           NA           NA           NA           NA          NA
+#>  [99,]           NA           NA           NA           NA          NA
+#> [100,]           NA           NA           NA           NA          NA
+#>              [,86]       [,87]       [,88]       [,89]       [,90]       [,91]
 #>   [1,]          NA          NA          NA          NA          NA          NA
 #>   [2,]          NA          NA          NA          NA          NA          NA
 #>   [3,]          NA          NA          NA          NA          NA          NA
@@ -1534,80 +1722,80 @@ density(x = test, n = 100, sigma = 3, weights = runif(100))
 #>  [11,]          NA          NA          NA          NA          NA          NA
 #>  [12,]          NA          NA          NA          NA          NA          NA
 #>  [13,]          NA          NA          NA          NA          NA          NA
-#>  [14,] 0.003624916          NA          NA          NA          NA          NA
-#>  [15,] 0.004198988 0.004324150          NA          NA          NA          NA
-#>  [16,] 0.004955280 0.005039065 0.005191372          NA          NA          NA
-#>  [17,] 0.005936364 0.005968229 0.006064697 0.006247474          NA          NA
-#>  [18,] 0.007194057 0.007160958 0.007187501 0.007297369 0.007517562          NA
-#>  [19,] 0.008790900 0.008676838 0.008616094 0.008634717 0.008762280 0.009031893
-#>  [20,] 0.010801755 0.010587264 0.010418011 0.010322884 0.010334527 0.010489320
-#>  [21,] 0.013315501 0.012977071 0.012673570 0.012437296 0.012304564 0.012315641
-#>  [22,] 0.016436793 0.015946225 0.015477488 0.015066969 0.014755380 0.014587612
-#>  [23,] 0.020287830 0.019611532 0.018940514 0.018316064 0.017784150 0.017395173
-#>  [24,] 0.025010083 0.024108297 0.023191019 0.022305392 0.021503661 0.020842784
-#>  [25,] 0.030765878 0.029591863 0.028376469 0.027173821 0.026043635 0.025050665
-#>  [26,] 0.037739776 0.036238937 0.034664702 0.033079489 0.031551885 0.030155884
-#>  [27,] 0.046139608 0.044248600 0.042244903 0.040200741 0.038195201 0.036313198
-#>  [28,] 0.056197070 0.053842889 0.051328163 0.048736672 0.046159879 0.043695560
-#>  [29,] 0.068167737 0.065266814 0.062147514 0.058907175 0.055651779 0.052494189
-#>  [30,] 0.082330358 0.078787691 0.074957304 0.070952358 0.066895799 0.062918108
-#>  [31,] 0.098985303 0.094693657 0.090031785 0.085131232 0.080134660 0.075193027
-#>  [32,] 0.118452029 0.113291234 0.107662806 0.101719534 0.095626884 0.089559493
-#>  [33,] 0.141065462 0.134901850 0.128156495 0.121006611 0.113643887 0.106270202
-#>  [34,] 0.167171187 0.159857214 0.151828860 0.143291260 0.134466098 0.125586416
-#>  [35,] 0.197119414 0.188493510 0.179000251 0.168876506 0.158378076 0.147773444
-#>  [36,] 0.231257708 0.221144392 0.209988676 0.198063293 0.185662607 0.173095175
-#>  [37,] 0.269922510 0.258132828 0.245102031 0.231143134 0.216593830 0.201807704
-#>  [38,] 0.313429591 0.299761904 0.284629322 0.268389824 0.251429478 0.234152141
-#>  [39,] 0.362063585 0.346304753 0.328831063 0.310050360 0.290402375 0.270346725
-#>  [40,] 0.416066867 0.397993851 0.377929067 0.356335304 0.333711416 0.310578452
-#>  [41,] 0.475628099 0.455009999 0.432095945 0.407408855 0.381512273 0.354994454
-#>  [42,] 0.540870810 0.517471346 0.491444651 0.463378978 0.433908151 0.403693419
-#>  [43,] 0.611842483 0.585422910 0.556018495 0.524287975 0.490940964 0.456717404
-#>  [44,] 0.688504608 0.658827025 0.625782061 0.590103919 0.552583318 0.514044382
-#>  [45,] 0.770724213 0.737555237 0.700613507 0.660713386 0.618731706 0.575581926
-#>  [46,] 0.858267391 0.821382118 0.780298684 0.735915920 0.689201324 0.641162377
-#>  [47,] 0.950795288 0.909981443 0.864527540 0.815420639 0.763722886 0.710539863
-#>  [48,] 1.047862960 1.002925156 0.952893143 0.898845324 0.841941754 0.783389445
-#>  [49,] 1.148921461 1.099685407 1.044893654 0.985718273 0.923419634 0.859308637
-#>  [50,] 1.253323344 1.199639887 1.139937414 1.075483075 1.007638997 0.937821420
-#>  [51,] 1.360331677 1.302080516 1.237351204 1.167506371 1.094010255 1.018384789
-#>  [52,] 1.469132494 1.406225400 1.336391601 1.261088494 1.181881611 1.100397744
-#>  [53,] 1.578850437 1.511233833 1.436259188 1.355476772 1.270551364 1.183212532
-#>  [54,] 1.688567183 1.616223929 1.536115234 1.449881128 1.359282317 1.266147803
-#>  [55,] 1.797342106 1.720292356 1.635100329 1.543491472 1.447317835 1.348503269
-#>  [56,] 1.904234482 1.822535488 1.732354321 1.635496292 1.533898997 1.429575346
-#>  [57,] 2.008326430 1.922071236 1.827036854 1.725101775 1.618282202 1.508673219
-#>  [58,] 2.108745753 2.018060710 1.918347713 1.811550721 1.699756589 1.585134728
-#>  [59,] 2.204687794 2.109728908 2.005546214 1.894140541 1.777660603 1.658341488
-#>  [60,] 2.295435459 2.196383621 2.087968882 1.972239662 1.851397086 1.727732692
-#>  [61,] 2.380376651 2.277431834 2.165044774 2.045301726 1.920446376 1.792817118
-#>  [62,] 2.459018460 2.352393036 2.236307876 2.112877105 1.984376951 1.853182968
-#>  [63,] 2.530997612 2.420908980 2.301406204 2.174621365 2.042853339 1.908505266
-#>  [64,] 2.596086868 2.482749610 2.360107334 2.230300496 2.095641095 1.958550681
-#>  [65,] 2.654197215 2.537815066 2.412300317 2.279792828 2.142608842 2.003179734
-#>  [66,] 2.705375918 2.586133808 2.457994030 2.323087746 2.183727428 2.042346487
-#>  [67,] 2.749800594 2.627857079 2.497312186 2.360281378 2.219066397 2.076095835
-#>  [68,] 2.787769643 2.663250006 2.530485289 2.391569540 2.248788004 2.104558615
-#>  [69,] 2.819689415 2.692679719 2.557839885 2.417238237 2.273139029 2.127944718
-#>  [70,] 2.846058535 2.716600884 2.579785464 2.437652038 2.292440633 2.146534380
-#>  [71,] 2.867449775 2.735539004 2.596799329 2.453240557 2.307076443 2.160667771
-#>  [72,] 2.884489832 2.750071808 2.609409680 2.464483253 2.317478987 2.170732918
-#>  [73,] 2.897837264 2.760808931 2.618177085 2.471892644 2.324114531 2.177151976
-#>  [74,] 2.908158788 2.768370056 2.623674441 2.475995980 2.327466298 2.180365763
-#>  [75,] 2.916104054 2.773361584 2.626465454 2.477315384 2.328016038 2.180816509
-#>  [76,] 2.922279025 2.776351938 2.627081714 2.476346475 2.326223968 2.178928833
-#>  [77,] 2.927218131 2.777845625 2.625998463 2.473535603 2.322507178 2.175089050
-#>  [78,] 2.931355507 2.778256378 2.623609368 2.469255962 2.317216815 2.169623175
-#>  [79,] 2.934995877 2.777879887 2.620200813 2.463783140 2.310614619 2.162774209
-#>  [80,] 2.938285938 2.776866985 2.615926559 2.457270966 2.302849696 2.154679676
-#>  [81,] 2.941187510 2.775198522 2.610784013 2.449728887 2.293936804 2.145350695
-#>  [82,] 2.943454128 2.772663563 2.604593715 2.441002497 2.283737761 2.134654223
-#>  [83,] 2.944613159 2.768842937 2.596984021 2.430759146 2.271947894          NA
-#>  [84,] 2.943955857 2.763100443 2.587383213 2.418480804          NA          NA
-#>  [85,] 2.940537915 2.754584162 2.575021346          NA          NA          NA
-#>  [86,] 2.933193053 2.742240214          NA          NA          NA          NA
-#>  [87,] 2.920561804          NA          NA          NA          NA          NA
+#>  [14,]          NA          NA          NA          NA          NA          NA
+#>  [15,]          NA          NA          NA          NA          NA          NA
+#>  [16,]          NA          NA          NA          NA          NA          NA
+#>  [17,] 0.001350381          NA          NA          NA          NA          NA
+#>  [18,] 0.001596773 0.001652021          NA          NA          NA          NA
+#>  [19,] 0.001916704 0.001947485 0.002017083          NA          NA          NA
+#>  [20,] 0.002328226 0.002327784 0.002366825 0.002456795          NA          NA
+#>  [21,] 0.002853268 0.002813181 0.002813205 0.002865947 0.002985259          NA
+#>  [22,] 0.003518230 0.003428095 0.003378613 0.003383783 0.003458877          NA
+#>  [23,] 0.004354613 0.004201684 0.004089808 0.004034652 0.004053175 0.004163581
+#>  [24,] 0.005399674 0.005168459 0.004978476 0.004847405 0.004794211 0.004839092
+#>  [25,] 0.006697059 0.006368878 0.006081798 0.005855916 0.005712596 0.005674385
+#>  [26,] 0.008297418 0.007849920 0.007442969 0.007099569 0.006843943 0.006701415
+#>  [27,] 0.010258948 0.009665595 0.009111685 0.008623699 0.008229271 0.007957008
+#>  [28,] 0.012647822 0.011877354 0.011144519 0.010479953 0.009915340 0.009483171
+#>  [29,] 0.015538469 0.014554355 0.013605181 0.012726524 0.011954876 0.011327302
+#>  [30,] 0.019013650 0.017773538 0.016564590 0.015428240 0.014406652 0.013542277
+#>  [31,] 0.023164271 0.021619461 0.020100739 0.018656436 0.017335394 0.016186371
+#>  [32,] 0.028088886 0.026183847 0.024298277 0.022488597 0.020811460 0.019322990
+#>  [33,] 0.033892829 0.031564783 0.029247791 0.027007701 0.024910269 0.023020168
+#>  [34,] 0.040686944 0.037865548 0.035044726 0.032301258 0.029711433 0.027349810
+#>  [35,] 0.048585862 0.045193017 0.041787931 0.038459981 0.035297579 0.032386643
+#>  [36,] 0.057705813 0.053655630 0.049577798 0.045576107 0.041752839 0.038206883
+#>  [37,] 0.068161969 0.063360932 0.058513996 0.053741338 0.049161001 0.044886597
+#>  [38,] 0.080065329 0.074412682 0.068692824 0.063044437 0.057603349 0.052499775
+#>  [39,] 0.093519217 0.086907598 0.080204215 0.073568501 0.067156211 0.061116153
+#>  [40,] 0.108615431 0.100931784 0.093128461 0.085387981 0.077888275 0.070798815
+#>  [41,] 0.125430186 0.116556966 0.107532739 0.098565528 0.089857743 0.081601661
+#>  [42,] 0.144019955 0.133836629 0.123467574 0.113148763 0.103109421 0.093566801
+#>  [43,] 0.164417389 0.152802229 0.140963348 0.129167100 0.117671854 0.106721990
+#>  [44,] 0.186627479 0.173459634 0.160027028 0.146628765 0.133554623 0.121078214
+#>  [45,] 0.210624173 0.195785984 0.180639276 0.165518154 0.150745957 0.136627527
+#>  [46,] 0.236347625 0.219727136 0.202752095 0.185793679 0.169210770 0.153341288
+#>  [47,] 0.263702290 0.245195897 0.226287194 0.207386260 0.188889275 0.171168881
+#>  [48,] 0.292556018 0.272071175 0.251135192 0.230198576 0.209696276 0.190037043
+#>  [49,] 0.322740307 0.300198201 0.277155793 0.254105186 0.231521225 0.209849861
+#>  [50,] 0.354051793 0.329389885 0.304179003 0.278953586 0.254229124 0.230489503
+#>  [51,] 0.386255031 0.359429369 0.332007418 0.304566235 0.277662264 0.251817698
+#>  [52,] 0.419086550 0.390073731 0.360419568 0.330743509 0.301642814 0.273677939
+#>  [53,] 0.452260080 0.421058771 0.389174226 0.357267540 0.325976165 0.295898369
+#>  [54,] 0.485472822 0.452104733 0.418015569 0.383906793 0.350454947 0.318295247
+#>  [55,] 0.518412517 0.482922760 0.446678988 0.410421231 0.374863559 0.340676864
+#>  [56,] 0.550765073 0.513221839 0.474897339 0.436567876 0.398983046 0.362847785
+#>  [57,] 0.582222423 0.542715951 0.502407368 0.462106516 0.422596128 0.384613218
+#>  [58,] 0.612490303 0.571131133 0.528956067 0.486805364 0.445492181 0.405783373
+#>  [59,] 0.641295603 0.598212160 0.554306673 0.510446407 0.467471976 0.426177628
+#>  [60,] 0.668393007 0.623728562 0.578244096 0.532830266 0.488352009 0.445628371
+#>  [61,] 0.693570645 0.647479763 0.600579564 0.553780385 0.507968271 0.463984396
+#>  [62,] 0.716654546 0.669299150 0.621154342 0.573146433 0.526179372 0.481113784
+#>  [63,] 0.737511781 0.689056975 0.639842433 0.590806846 0.542868958 0.496906200
+#>  [64,] 0.756052214 0.706662041 0.656552237 0.606670495 0.557947399 0.511274629
+#>  [65,] 0.772228909 0.722062214 0.671227213 0.620677515 0.571352798 0.524156538
+#>  [66,] 0.786037280 0.735243848 0.683845613 0.632799358 0.583051360 0.535514523
+#>  [67,] 0.797513124 0.746230258 0.694419409 0.643038184 0.593037192 0.545336473
+#>  [68,] 0.806729736 0.755079399 0.702992555 0.651425661 0.601331606 0.553635278
+#>  [69,] 0.813794281 0.761880918 0.709638693 0.658021287 0.607981964 0.560448097
+#>  [70,] 0.818843604 0.766752704 0.714458403 0.662910264 0.613060078 0.565835154
+#>  [71,] 0.822039610 0.769837024 0.717576045 0.666200946 0.616660131 0.569877998
+#>  [72,] 0.823564272 0.771296293 0.719136180 0.668021797 0.618896041 0.572677109
+#>  [73,] 0.823614290 0.771308415 0.719299507 0.668517777 0.619898150 0.574348749
+#>  [74,] 0.822395328 0.770061647 0.718238200 0.667846023 0.619809088 0.575020876
+#>  [75,] 0.820115723 0.767748817 0.716130507 0.666170674 0.618778695 0.574828035
+#>  [76,] 0.816979548 0.764560793 0.713154483 0.663656727 0.616957885 0.573905145
+#>  [77,] 0.813178905 0.760679098 0.709480773 0.660462873 0.614491436 0.572380203
+#>  [78,] 0.808885443 0.756267646 0.705264452 0.656733350 0.611509808 0.570366054
+#>  [79,] 0.804241151 0.751463717 0.700636082 0.652589013 0.608120217          NA
+#>  [80,] 0.799348691 0.746368450 0.695692290 0.648117982 0.604397390          NA
+#>  [81,] 0.794261710 0.741037321 0.690486379 0.643366412          NA          NA
+#>  [82,] 0.788975779 0.735471280 0.685019672          NA          NA          NA
+#>  [83,] 0.783420790 0.729609389          NA          NA          NA          NA
+#>  [84,] 0.777455813          NA          NA          NA          NA          NA
+#>  [85,]          NA          NA          NA          NA          NA          NA
+#>  [86,]          NA          NA          NA          NA          NA          NA
+#>  [87,]          NA          NA          NA          NA          NA          NA
 #>  [88,]          NA          NA          NA          NA          NA          NA
 #>  [89,]          NA          NA          NA          NA          NA          NA
 #>  [90,]          NA          NA          NA          NA          NA          NA
@@ -1621,212 +1809,220 @@ density(x = test, n = 100, sigma = 3, weights = runif(100))
 #>  [98,]          NA          NA          NA          NA          NA          NA
 #>  [99,]          NA          NA          NA          NA          NA          NA
 #> [100,]          NA          NA          NA          NA          NA          NA
-#>             [,89]      [,90]      [,91]      [,92]      [,93]      [,94]
-#>   [1,]         NA         NA         NA         NA         NA         NA
-#>   [2,]         NA         NA         NA         NA         NA         NA
-#>   [3,]         NA         NA         NA         NA         NA         NA
-#>   [4,]         NA         NA         NA         NA         NA         NA
-#>   [5,]         NA         NA         NA         NA         NA         NA
-#>   [6,]         NA         NA         NA         NA         NA         NA
-#>   [7,]         NA         NA         NA         NA         NA         NA
-#>   [8,]         NA         NA         NA         NA         NA         NA
-#>   [9,]         NA         NA         NA         NA         NA         NA
-#>  [10,]         NA         NA         NA         NA         NA         NA
-#>  [11,]         NA         NA         NA         NA         NA         NA
-#>  [12,]         NA         NA         NA         NA         NA         NA
-#>  [13,]         NA         NA         NA         NA         NA         NA
-#>  [14,]         NA         NA         NA         NA         NA         NA
-#>  [15,]         NA         NA         NA         NA         NA         NA
-#>  [16,]         NA         NA         NA         NA         NA         NA
-#>  [17,]         NA         NA         NA         NA         NA         NA
-#>  [18,]         NA         NA         NA         NA         NA         NA
-#>  [19,]         NA         NA         NA         NA         NA         NA
-#>  [20,] 0.01082729         NA         NA         NA         NA         NA
-#>  [21,] 0.01251461 0.01294913         NA         NA         NA         NA
-#>  [22,] 0.01461255 0.01488277         NA         NA         NA         NA
-#>  [23,] 0.01720369 0.01726806 0.01764996         NA         NA         NA
-#>  [24,] 0.02038404 0.02019258 0.02033684 0.02088781         NA         NA
-#>  [25,] 0.02426414 0.02375720 0.02360620 0.02388988         NA         NA
-#>  [26,] 0.02897012 0.02807712 0.02756246 0.02751386 0.02801990         NA
-#>  [27,] 0.03464445 0.03328251 0.03232372 0.03186620 0.03200844 0.03284753
-#>  [28,] 0.04144647 0.03951906 0.03802225 0.03706617 0.03676068 0.03721350
-#>  [29,] 0.04955242 0.04694802 0.04480453 0.04324596 0.04239520 0.04237204
-#>  [30,] 0.05915511 0.05574591 0.05283100 0.05055046 0.04904209 0.04843936
-#>  [31,] 0.07046284 0.06610357 0.06227531 0.05913661 0.05684237 0.05554156
-#>  [32,] 0.08369777 0.07822469 0.07332293 0.06917223 0.06594700 0.06381378
-#>  [33,] 0.09909344 0.09232359 0.08616921 0.08083427 0.07651536 0.07339891
-#>  [34,] 0.11689153 0.10862227 0.10101672 0.09430645 0.08871319 0.08444580
-#>  [35,] 0.13733766 0.12734662 0.11807191 0.10977633 0.10271002 0.09710701
-#>  [36,] 0.16067644 0.14872191 0.13754096 0.12743161 0.11867590 0.11153604
-#>  [37,] 0.18714558 0.17296743 0.15962507 0.14745590 0.13677768 0.12788398
-#>  [38,] 0.21696930 0.20029054 0.18451497 0.17002391 0.15717474 0.14629585
-#>  [39,] 0.25035108 0.23088001 0.21238505 0.19529608 0.18001430 0.16690643
-#>  [40,] 0.28746596 0.26489907 0.24338697 0.22341297 0.20542637 0.18983591
-#>  [41,] 0.32845262 0.30247813 0.27764317 0.25448939 0.23351857 0.21518523
-#>  [42,] 0.37340549 0.34370760 0.31524032 0.28860855 0.26437095 0.24303155
-#>  [43,] 0.42236720 0.38863104 0.35622312 0.32581648 0.29803095 0.27342381
-#>  [44,] 0.47532172 0.43723881 0.40058858 0.36611685 0.33450882 0.30637860
-#>  [45,] 0.53218851 0.48946277 0.44828113 0.40946657 0.37377361 0.34187659
-#>  [46,] 0.59281809 0.54517216 0.49918884 0.45577232 0.41575003 0.37985968
-#>  [47,] 0.65698920 0.60417096 0.55314101 0.50488829 0.46031634 0.42022901
-#>  [48,] 0.72440798 0.66619705 0.60990727 0.55661526 0.50730337 0.46284400
-#>  [49,] 0.79470927 0.73092329 0.66919842 0.61070123 0.55649500 0.50752255
-#>  [50,] 0.86746022 0.79796068 0.73066917 0.66684367 0.60762987 0.55404242
-#>  [51,] 0.94216611 0.86686352 0.79392256 0.72469334 0.66040468 0.60214386
-#>  [52,] 1.01827852 0.93713663 0.85851636 0.78385973 0.71447873 0.65153346
-#>  [53,] 1.09520543 1.00824436 0.92397090 0.84391791 0.76947980 0.70188904
-#>  [54,] 1.17232307 1.07962115 0.98977845 0.90441666 0.82501112 0.75286555
-#>  [55,] 1.24898920 1.15068339 1.05541362 0.96488753 0.88065917 0.80410180
-#>  [56,] 1.32455719 1.22084199 1.12034450 1.02485466 0.93600221 0.85522765
-#>  [57,] 1.39839055 1.28951539 1.18404420 1.08384481 0.99061905 0.90587169
-#>  [58,] 1.46987729 1.35614241 1.24600229 1.14139756 1.04409793 0.95566891
-#>  [59,] 1.53844362 1.42019458 1.30573581 1.19707506 1.09604515 1.00426826
-#>  [60,] 1.60356646 1.48118753 1.36279948 1.25047116 1.14609323 1.05133990
-#>  [61,] 1.66478447 1.53869089 1.41679480 1.30121966 1.19390830 1.09658179
-#>  [62,] 1.72170709 1.59233677 1.46737775 1.34900142 1.23919668 1.13972571
-#>  [63,] 1.77402152 1.64182625 1.51426502 1.39355021 1.28171031 1.18054223
-#>  [64,] 1.82149740 1.68693406 1.55723853 1.43465715 1.32125109 1.21884488
-#>  [65,] 1.86398928 1.72751122 1.59614836 1.47217377 1.35767391 1.25449307
-#>  [66,] 1.90143681 1.76348578 1.63091391 1.50601355 1.39088848 1.28739394
-#>  [67,] 1.93386290 1.79486176 1.66152349 1.53615196 1.42085966 1.31750283
-#>  [68,] 1.96136985 1.82171622 1.68803220 1.56262505 1.44760640 1.34482237
-#>  [69,] 1.98413371 1.84419470 1.71055828 1.58552633 1.47119910 1.36939997
-#>  [70,] 2.00239686 1.86250493 1.72927770 1.60500211 1.49175521 1.39132353
-#>  [71,] 2.01645894 1.87690889 1.74441707 1.62124488 1.50943302 1.41071529
-#>  [72,] 2.02666606 1.88771302 1.75624461 1.63448485 1.52442332 1.42772350
-#>  [73,] 2.03339826 1.89525664 1.76505918 1.64497929 1.53693895 1.44251193
-#>  [74,] 2.03705511 1.89989826 1.77117716 1.65299971 1.54720205 1.45524723
-#>  [75,] 2.03803935 1.90199992 1.77491713 1.65881672 1.55542912         NA
-#>  [76,] 2.03673862 1.90190944 1.77658247 1.66268298         NA         NA
-#>  [77,] 2.03350547 1.89994084 1.77644220 1.66481426         NA         NA
-#>  [78,] 2.02863591 1.89635346 1.77471044         NA         NA         NA
-#>  [79,] 2.02234739 1.89133040         NA         NA         NA         NA
-#>  [80,] 2.01475692 1.88495743         NA         NA         NA         NA
-#>  [81,] 2.00586099         NA         NA         NA         NA         NA
-#>  [82,]         NA         NA         NA         NA         NA         NA
-#>  [83,]         NA         NA         NA         NA         NA         NA
-#>  [84,]         NA         NA         NA         NA         NA         NA
-#>  [85,]         NA         NA         NA         NA         NA         NA
-#>  [86,]         NA         NA         NA         NA         NA         NA
-#>  [87,]         NA         NA         NA         NA         NA         NA
-#>  [88,]         NA         NA         NA         NA         NA         NA
-#>  [89,]         NA         NA         NA         NA         NA         NA
-#>  [90,]         NA         NA         NA         NA         NA         NA
-#>  [91,]         NA         NA         NA         NA         NA         NA
-#>  [92,]         NA         NA         NA         NA         NA         NA
-#>  [93,]         NA         NA         NA         NA         NA         NA
-#>  [94,]         NA         NA         NA         NA         NA         NA
-#>  [95,]         NA         NA         NA         NA         NA         NA
-#>  [96,]         NA         NA         NA         NA         NA         NA
-#>  [97,]         NA         NA         NA         NA         NA         NA
-#>  [98,]         NA         NA         NA         NA         NA         NA
-#>  [99,]         NA         NA         NA         NA         NA         NA
-#> [100,]         NA         NA         NA         NA         NA         NA
-#>             [,95]      [,96]      [,97]     [,98]     [,99] [,100]
-#>   [1,]         NA         NA         NA        NA        NA     NA
-#>   [2,]         NA         NA         NA        NA        NA     NA
-#>   [3,]         NA         NA         NA        NA        NA     NA
-#>   [4,]         NA         NA         NA        NA        NA     NA
-#>   [5,]         NA         NA         NA        NA        NA     NA
-#>   [6,]         NA         NA         NA        NA        NA     NA
-#>   [7,]         NA         NA         NA        NA        NA     NA
-#>   [8,]         NA         NA         NA        NA        NA     NA
-#>   [9,]         NA         NA         NA        NA        NA     NA
-#>  [10,]         NA         NA         NA        NA        NA     NA
-#>  [11,]         NA         NA         NA        NA        NA     NA
-#>  [12,]         NA         NA         NA        NA        NA     NA
-#>  [13,]         NA         NA         NA        NA        NA     NA
-#>  [14,]         NA         NA         NA        NA        NA     NA
-#>  [15,]         NA         NA         NA        NA        NA     NA
-#>  [16,]         NA         NA         NA        NA        NA     NA
-#>  [17,]         NA         NA         NA        NA        NA     NA
-#>  [18,]         NA         NA         NA        NA        NA     NA
-#>  [19,]         NA         NA         NA        NA        NA     NA
-#>  [20,]         NA         NA         NA        NA        NA     NA
-#>  [21,]         NA         NA         NA        NA        NA     NA
-#>  [22,]         NA         NA         NA        NA        NA     NA
-#>  [23,]         NA         NA         NA        NA        NA     NA
-#>  [24,]         NA         NA         NA        NA        NA     NA
-#>  [25,]         NA         NA         NA        NA        NA     NA
-#>  [26,]         NA         NA         NA        NA        NA     NA
-#>  [27,]         NA         NA         NA        NA        NA     NA
-#>  [28,]         NA         NA         NA        NA        NA     NA
-#>  [29,] 0.04329057         NA         NA        NA        NA     NA
-#>  [30,] 0.04886873         NA         NA        NA        NA     NA
-#>  [31,] 0.05537450         NA         NA        NA        NA     NA
-#>  [32,] 0.06292842 0.06343235         NA        NA        NA     NA
-#>  [33,] 0.07165816 0.07144942         NA        NA        NA     NA
-#>  [34,] 0.08169697 0.08063942 0.08142075        NA        NA     NA
-#>  [35,] 0.09318174 0.09112504 0.09109904        NA        NA     NA
-#>  [36,] 0.10625061 0.10303047 0.10205351        NA        NA     NA
-#>  [37,] 0.12104016 0.11647905 0.11439568 0.1149401        NA     NA
-#>  [38,] 0.13768211 0.13159046 0.12823445 0.1277771        NA     NA
-#>  [39,] 0.15629981 0.14847763 0.14367349 0.1420642        NA     NA
-#>  [40,] 0.17700436 0.16724347 0.16080840 0.1578904        NA     NA
-#>  [41,] 0.19989061 0.18797735 0.17972372 0.1753363 0.1749396     NA
-#>  [42,] 0.22503316 0.21075162 0.20048987 0.1944705 0.1928253     NA
-#>  [43,] 0.25248245 0.23561822 0.22316025 0.2153479 0.2123201     NA
-#>  [44,] 0.28226110 0.26260541 0.24776835 0.2380067 0.2334663     NA
-#>  [45,] 0.31436073 0.29171500 0.27432528 0.2624663 0.2562906     NA
-#>  [46,] 0.34873939 0.32291996 0.30281760 0.2887256 0.2808027     NA
-#>  [47,] 0.38531967 0.35616269 0.33320575 0.3167610 0.3069930     NA
-#>  [48,] 0.42398773 0.39135404 0.36542301 0.3465258 0.3348324     NA
-#>  [49,] 0.46459331 0.42837313 0.39937517 0.3779498 0.3642711     NA
-#>  [50,] 0.50695077 0.46706802 0.43494090 0.4109387 0.3952391     NA
-#>  [51,] 0.55084112 0.50725733 0.47197295 0.4453759 0.4276459     NA
-#>  [52,] 0.59601517 0.54873267 0.51029999 0.4811229 0.4613819     NA
-#>  [53,] 0.64219761 0.59126198 0.54972924 0.5180219 0.4963195     NA
-#>  [54,] 0.68909190 0.63459354 0.59004966 0.5558982 0.5323152     NA
-#>  [55,] 0.73638593 0.67846064 0.63103582 0.5945629 0.5692118     NA
-#>  [56,] 0.78375815 0.72258672 0.67245204 0.6338166 0.6068409     NA
-#>  [57,] 0.83088409 0.76669087 0.71405699 0.6734529 0.6450256     NA
-#>  [58,] 0.87744299 0.81049345 0.75560837 0.7132623 0.6835841     NA
-#>  [59,] 0.92312434 0.85372174 0.79686765 0.7530361 0.7223319     NA
-#>  [60,] 0.96763427 0.89611538 0.83760472 0.7925701 0.7610854     NA
-#>  [61,] 1.01070137 0.93743154 0.87760223 0.8316681        NA     NA
-#>  [62,] 1.05208209 0.97744960 0.91665958 0.8701456        NA     NA
-#>  [63,] 1.09156527 1.01597515 0.95459635 0.9078317        NA     NA
-#>  [64,] 1.12897592 1.05284333 0.99125502 0.9445720        NA     NA
-#>  [65,] 1.16417797 1.08792123 1.02650283        NA        NA     NA
-#>  [66,] 1.19707595 1.12110916 1.06023265        NA        NA     NA
-#>  [67,] 1.22761536 1.15234083 1.09236264        NA        NA     NA
-#>  [68,] 1.25578171 1.18158203         NA        NA        NA     NA
-#>  [69,] 1.28159787 1.20882772         NA        NA        NA     NA
-#>  [70,] 1.30511969         NA         NA        NA        NA     NA
-#>  [71,] 1.32642972         NA         NA        NA        NA     NA
-#>  [72,] 1.34562875         NA         NA        NA        NA     NA
-#>  [73,]         NA         NA         NA        NA        NA     NA
-#>  [74,]         NA         NA         NA        NA        NA     NA
-#>  [75,]         NA         NA         NA        NA        NA     NA
-#>  [76,]         NA         NA         NA        NA        NA     NA
-#>  [77,]         NA         NA         NA        NA        NA     NA
-#>  [78,]         NA         NA         NA        NA        NA     NA
-#>  [79,]         NA         NA         NA        NA        NA     NA
-#>  [80,]         NA         NA         NA        NA        NA     NA
-#>  [81,]         NA         NA         NA        NA        NA     NA
-#>  [82,]         NA         NA         NA        NA        NA     NA
-#>  [83,]         NA         NA         NA        NA        NA     NA
-#>  [84,]         NA         NA         NA        NA        NA     NA
-#>  [85,]         NA         NA         NA        NA        NA     NA
-#>  [86,]         NA         NA         NA        NA        NA     NA
-#>  [87,]         NA         NA         NA        NA        NA     NA
-#>  [88,]         NA         NA         NA        NA        NA     NA
-#>  [89,]         NA         NA         NA        NA        NA     NA
-#>  [90,]         NA         NA         NA        NA        NA     NA
-#>  [91,]         NA         NA         NA        NA        NA     NA
-#>  [92,]         NA         NA         NA        NA        NA     NA
-#>  [93,]         NA         NA         NA        NA        NA     NA
-#>  [94,]         NA         NA         NA        NA        NA     NA
-#>  [95,]         NA         NA         NA        NA        NA     NA
-#>  [96,]         NA         NA         NA        NA        NA     NA
-#>  [97,]         NA         NA         NA        NA        NA     NA
-#>  [98,]         NA         NA         NA        NA        NA     NA
-#>  [99,]         NA         NA         NA        NA        NA     NA
-#> [100,]         NA         NA         NA        NA        NA     NA
+#>              [,92]       [,93]       [,94]      [,95]      [,96]      [,97]
+#>   [1,]          NA          NA          NA         NA         NA         NA
+#>   [2,]          NA          NA          NA         NA         NA         NA
+#>   [3,]          NA          NA          NA         NA         NA         NA
+#>   [4,]          NA          NA          NA         NA         NA         NA
+#>   [5,]          NA          NA          NA         NA         NA         NA
+#>   [6,]          NA          NA          NA         NA         NA         NA
+#>   [7,]          NA          NA          NA         NA         NA         NA
+#>   [8,]          NA          NA          NA         NA         NA         NA
+#>   [9,]          NA          NA          NA         NA         NA         NA
+#>  [10,]          NA          NA          NA         NA         NA         NA
+#>  [11,]          NA          NA          NA         NA         NA         NA
+#>  [12,]          NA          NA          NA         NA         NA         NA
+#>  [13,]          NA          NA          NA         NA         NA         NA
+#>  [14,]          NA          NA          NA         NA         NA         NA
+#>  [15,]          NA          NA          NA         NA         NA         NA
+#>  [16,]          NA          NA          NA         NA         NA         NA
+#>  [17,]          NA          NA          NA         NA         NA         NA
+#>  [18,]          NA          NA          NA         NA         NA         NA
+#>  [19,]          NA          NA          NA         NA         NA         NA
+#>  [20,]          NA          NA          NA         NA         NA         NA
+#>  [21,]          NA          NA          NA         NA         NA         NA
+#>  [22,]          NA          NA          NA         NA         NA         NA
+#>  [23,]          NA          NA          NA         NA         NA         NA
+#>  [24,] 0.005003362          NA          NA         NA         NA         NA
+#>  [25,] 0.005764893          NA          NA         NA         NA         NA
+#>  [26,] 0.006698272 0.006861550          NA         NA         NA         NA
+#>  [27,] 0.007836328 0.007897230 0.008169944         NA         NA         NA
+#>  [28,] 0.009216526 0.009148829 0.009313500         NA         NA         NA
+#>  [29,] 0.010881170 0.010653867 0.010682445 0.01100306         NA         NA
+#>  [30,] 0.012877488 0.012454260 0.012313792 0.01249596         NA         NA
+#>  [31,] 0.015257577 0.014596287 0.014248441 0.01425810         NA         NA
+#>  [32,] 0.018078176 0.017130409 0.016531039 0.01632884 0.01656919         NA
+#>  [33,] 0.021400237 0.020110897 0.019209671 0.01875064 0.01878364         NA
+#>  [34,] 0.025288263 0.023595277 0.022335395 0.02156866 0.02134987 0.02172726
+#>  [35,] 0.029809403 0.027643544 0.025961570 0.02483023 0.02430977 0.02445275
+#>  [36,] 0.035032275 0.032317149 0.030142999 0.02858408 0.02770668 0.02756800
+#>  [37,] 0.041025536 0.037677754 0.034934852 0.03287946 0.03158454 0.03111232
+#>  [38,] 0.047856180 0.043785755 0.040391410 0.03776508 0.03598708 0.03512506
+#>  [39,] 0.055587627 0.050698617 0.046564612 0.04328786 0.04095670 0.03964469
+#>  [40,] 0.064277602 0.058469020 0.053502469 0.04949154 0.04653338 0.04470784
+#>  [41,] 0.073975899 0.067142903 0.061247357 0.05641527 0.05275337 0.05034830
+#>  [42,] 0.084722078 0.076757444 0.069834267 0.06409208 0.05964796 0.05659585
+#>  [43,] 0.096543185 0.087339055 0.079289054 0.07254733 0.06724214 0.06347519
+#>  [44,] 0.109451604 0.098901485 0.089626772 0.08179733 0.07555338 0.07100488
+#>  [45,] 0.123443129 0.111444106 0.100850166 0.09184796 0.08459042 0.07919628
+#>  [46,] 0.138495370 0.124950489 0.112948394 0.10269352 0.09435231 0.08805268
+#>  [47,] 0.154566588 0.139387333 0.125896058 0.11431593 0.10482758 0.09756858
+#>  [48,] 0.171595047 0.154703849 0.139652603 0.12668405 0.11599368 0.10772914
+#>  [49,] 0.189498948 0.170831633 0.154162140 0.13975354 0.12781675 0.11850989
+#>  [50,] 0.208177007 0.187685086 0.169353730 0.15346696 0.14025164 0.12987668
+#>  [51,] 0.227509665 0.205162390 0.185142131 0.16775434 0.15324227 0.14178589
+#>  [52,] 0.247360942 0.223147028 0.201429019 0.18253416 0.16672239 0.15418497
+#>  [53,] 0.267580879 0.241509807 0.218104633 0.19771459 0.18061654 0.16701315
+#>  [54,] 0.288008479 0.260111327 0.235049813 0.21319520 0.19484138 0.18020247
+#>  [55,] 0.308475065 0.278804809 0.252138344 0.22886886 0.20930724 0.19367895
+#>  [56,] 0.328807904 0.297439167 0.269239540 0.24462386 0.22391984 0.20736405
+#>  [57,] 0.348833984 0.315862236 0.286220964 0.26034622 0.23858218 0.22117612
+#>  [58,] 0.368383788 0.333924021 0.302951208 0.27592199 0.25319650 0.23503204
+#>  [59,] 0.387294940 0.351479862 0.319302634 0.29123967 0.26766629 0.24884888
+#>  [60,] 0.405415605 0.368393444 0.335154009 0.30619246 0.28189825 0.26254558
+#>  [61,] 0.422607549 0.384539537 0.350392961 0.32068045 0.29580419 0.27604450
+#>  [62,] 0.438748787 0.399806441 0.364918225 0.33461264 0.30930284 0.28927304
+#>  [63,] 0.453735793 0.414098096 0.378641618 0.34790879 0.32232145 0.30216497
+#>  [64,] 0.467485250 0.427335819 0.391489739 0.36050099 0.33479728 0.31466168
+#>  [65,] 0.479935348 0.439459689 0.403405366 0.37233502 0.34667875 0.32671313
+#>  [66,] 0.491046647 0.450429548 0.414348509 0.38337134 0.35792633 0.33827854
+#>  [67,] 0.500802518 0.460225623 0.424297101 0.39358575 0.36851302 0.34932662
+#>  [68,] 0.509209158 0.468848725 0.433247254 0.40296958 0.37842442         NA
+#>  [69,] 0.516295153 0.476319969 0.441213010 0.41152933 0.38765814         NA
+#>  [70,] 0.522110526 0.482679938 0.448225471 0.41928571         NA         NA
+#>  [71,] 0.526725186 0.487987171 0.454331210 0.42627178         NA         NA
+#>  [72,] 0.530226639 0.492315844 0.459589813 0.43253036         NA         NA
+#>  [73,] 0.532716849 0.495752533 0.464070461         NA         NA         NA
+#>  [74,] 0.534308093 0.498391922 0.467847463         NA         NA         NA
+#>  [75,] 0.535117737 0.500331430          NA         NA         NA         NA
+#>  [76,] 0.535261900          NA          NA         NA         NA         NA
+#>  [77,] 0.534848071          NA          NA         NA         NA         NA
+#>  [78,]          NA          NA          NA         NA         NA         NA
+#>  [79,]          NA          NA          NA         NA         NA         NA
+#>  [80,]          NA          NA          NA         NA         NA         NA
+#>  [81,]          NA          NA          NA         NA         NA         NA
+#>  [82,]          NA          NA          NA         NA         NA         NA
+#>  [83,]          NA          NA          NA         NA         NA         NA
+#>  [84,]          NA          NA          NA         NA         NA         NA
+#>  [85,]          NA          NA          NA         NA         NA         NA
+#>  [86,]          NA          NA          NA         NA         NA         NA
+#>  [87,]          NA          NA          NA         NA         NA         NA
+#>  [88,]          NA          NA          NA         NA         NA         NA
+#>  [89,]          NA          NA          NA         NA         NA         NA
+#>  [90,]          NA          NA          NA         NA         NA         NA
+#>  [91,]          NA          NA          NA         NA         NA         NA
+#>  [92,]          NA          NA          NA         NA         NA         NA
+#>  [93,]          NA          NA          NA         NA         NA         NA
+#>  [94,]          NA          NA          NA         NA         NA         NA
+#>  [95,]          NA          NA          NA         NA         NA         NA
+#>  [96,]          NA          NA          NA         NA         NA         NA
+#>  [97,]          NA          NA          NA         NA         NA         NA
+#>  [98,]          NA          NA          NA         NA         NA         NA
+#>  [99,]          NA          NA          NA         NA         NA         NA
+#> [100,]          NA          NA          NA         NA         NA         NA
+#>             [,98]      [,99] [,100]
+#>   [1,]         NA         NA     NA
+#>   [2,]         NA         NA     NA
+#>   [3,]         NA         NA     NA
+#>   [4,]         NA         NA     NA
+#>   [5,]         NA         NA     NA
+#>   [6,]         NA         NA     NA
+#>   [7,]         NA         NA     NA
+#>   [8,]         NA         NA     NA
+#>   [9,]         NA         NA     NA
+#>  [10,]         NA         NA     NA
+#>  [11,]         NA         NA     NA
+#>  [12,]         NA         NA     NA
+#>  [13,]         NA         NA     NA
+#>  [14,]         NA         NA     NA
+#>  [15,]         NA         NA     NA
+#>  [16,]         NA         NA     NA
+#>  [17,]         NA         NA     NA
+#>  [18,]         NA         NA     NA
+#>  [19,]         NA         NA     NA
+#>  [20,]         NA         NA     NA
+#>  [21,]         NA         NA     NA
+#>  [22,]         NA         NA     NA
+#>  [23,]         NA         NA     NA
+#>  [24,]         NA         NA     NA
+#>  [25,]         NA         NA     NA
+#>  [26,]         NA         NA     NA
+#>  [27,]         NA         NA     NA
+#>  [28,]         NA         NA     NA
+#>  [29,]         NA         NA     NA
+#>  [30,]         NA         NA     NA
+#>  [31,]         NA         NA     NA
+#>  [32,]         NA         NA     NA
+#>  [33,]         NA         NA     NA
+#>  [34,]         NA         NA     NA
+#>  [35,]         NA         NA     NA
+#>  [36,]         NA         NA     NA
+#>  [37,] 0.03151244         NA     NA
+#>  [38,] 0.03523227         NA     NA
+#>  [39,] 0.03940882         NA     NA
+#>  [40,] 0.04407589         NA     NA
+#>  [41,] 0.04926513 0.04954447     NA
+#>  [42,] 0.05500509 0.05491765     NA
+#>  [43,] 0.06132029 0.06082059     NA
+#>  [44,] 0.06823028 0.06727378     NA
+#>  [45,] 0.07574877 0.07429299     NA
+#>  [46,] 0.08388285 0.08188860     NA
+#>  [47,] 0.09263228 0.09006496     NA
+#>  [48,] 0.10198903 0.09881992     NA
+#>  [49,] 0.11193691 0.10814444     NA
+#>  [50,] 0.12245146 0.11802246     NA
+#>  [51,] 0.13350007 0.12843077     NA
+#>  [52,] 0.14504224 0.13933929     NA
+#>  [53,] 0.15703014 0.15071130     NA
+#>  [54,] 0.16940935 0.16250396     NA
+#>  [55,] 0.18211976 0.17466901     NA
+#>  [56,] 0.19509664 0.18715347     NA
+#>  [57,] 0.20827186 0.19990059     NA
+#>  [58,] 0.22157512 0.21285081     NA
+#>  [59,] 0.23493535 0.22594273     NA
+#>  [60,] 0.24828200 0.23911421     NA
+#>  [61,] 0.26154639         NA     NA
+#>  [62,] 0.27466293         NA     NA
+#>  [63,] 0.28757025         NA     NA
+#>  [64,] 0.30021214         NA     NA
+#>  [65,]         NA         NA     NA
+#>  [66,]         NA         NA     NA
+#>  [67,]         NA         NA     NA
+#>  [68,]         NA         NA     NA
+#>  [69,]         NA         NA     NA
+#>  [70,]         NA         NA     NA
+#>  [71,]         NA         NA     NA
+#>  [72,]         NA         NA     NA
+#>  [73,]         NA         NA     NA
+#>  [74,]         NA         NA     NA
+#>  [75,]         NA         NA     NA
+#>  [76,]         NA         NA     NA
+#>  [77,]         NA         NA     NA
+#>  [78,]         NA         NA     NA
+#>  [79,]         NA         NA     NA
+#>  [80,]         NA         NA     NA
+#>  [81,]         NA         NA     NA
+#>  [82,]         NA         NA     NA
+#>  [83,]         NA         NA     NA
+#>  [84,]         NA         NA     NA
+#>  [85,]         NA         NA     NA
+#>  [86,]         NA         NA     NA
+#>  [87,]         NA         NA     NA
+#>  [88,]         NA         NA     NA
+#>  [89,]         NA         NA     NA
+#>  [90,]         NA         NA     NA
+#>  [91,]         NA         NA     NA
+#>  [92,]         NA         NA     NA
+#>  [93,]         NA         NA     NA
+#>  [94,]         NA         NA     NA
+#>  [95,]         NA         NA     NA
+#>  [96,]         NA         NA     NA
+#>  [97,]         NA         NA     NA
+#>  [98,]         NA         NA     NA
+#>  [99,]         NA         NA     NA
+#> [100,]         NA         NA     NA
+#> 
+#> $kernel
+#> [1] "vmf"
+#> 
+#> $halfwidth
+#> [1] 18.24185
 #> 
 #> attr(,"class")
 #> [1] "list"        "sph_density"
-density(x = test, n = 100, kamb = FALSE)
+
+# Von Mises-Fisher Kernel density with a fixed bandwidth
+density(x = test, n = 100, vmf_hw = 10)
 #> $x
 #>   [1] -1.00000000 -0.97979798 -0.95959596 -0.93939394 -0.91919192 -0.89898990
 #>   [7] -0.87878788 -0.85858586 -0.83838384 -0.81818182 -0.79797980 -0.77777778
@@ -1866,108 +2062,108 @@ density(x = test, n = 100, kamb = FALSE)
 #>  [97]  0.93939394  0.95959596  0.97979798  1.00000000
 #> 
 #> $density
-#>        [,1]     [,2]     [,3]      [,4]      [,5]      [,6]      [,7]      [,8]
-#>   [1,]   NA       NA       NA        NA        NA        NA        NA        NA
-#>   [2,]   NA       NA       NA        NA        NA        NA        NA        NA
-#>   [3,]   NA       NA       NA        NA        NA        NA        NA        NA
-#>   [4,]   NA       NA       NA        NA        NA        NA        NA        NA
-#>   [5,]   NA       NA       NA        NA        NA        NA        NA        NA
-#>   [6,]   NA       NA       NA        NA        NA        NA        NA        NA
-#>   [7,]   NA       NA       NA        NA        NA        NA        NA        NA
-#>   [8,]   NA       NA       NA        NA        NA        NA        NA        NA
-#>   [9,]   NA       NA       NA        NA        NA        NA        NA        NA
-#>  [10,]   NA       NA       NA        NA        NA        NA        NA        NA
-#>  [11,]   NA       NA       NA        NA        NA        NA        NA        NA
-#>  [12,]   NA       NA       NA        NA        NA        NA        NA        NA
-#>  [13,]   NA       NA       NA        NA        NA        NA        NA        NA
-#>  [14,]   NA       NA       NA        NA        NA        NA        NA        NA
-#>  [15,]   NA       NA       NA        NA        NA        NA        NA        NA
-#>  [16,]   NA       NA       NA        NA        NA        NA        NA        NA
-#>  [17,]   NA       NA       NA        NA        NA        NA        NA        NA
-#>  [18,]   NA       NA       NA        NA        NA        NA        NA        NA
-#>  [19,]   NA       NA       NA        NA        NA        NA        NA        NA
-#>  [20,]   NA       NA       NA        NA        NA        NA        NA        NA
-#>  [21,]   NA       NA       NA        NA        NA        NA        NA        NA
-#>  [22,]   NA       NA       NA        NA        NA        NA        NA        NA
-#>  [23,]   NA       NA       NA        NA        NA        NA        NA        NA
-#>  [24,]   NA       NA       NA        NA        NA        NA        NA        NA
-#>  [25,]   NA       NA       NA        NA        NA        NA        NA        NA
-#>  [26,]   NA       NA       NA        NA        NA        NA        NA 0.7425152
-#>  [27,]   NA       NA       NA        NA        NA        NA 0.7689709 0.7662425
-#>  [28,]   NA       NA       NA        NA        NA        NA 0.7938085 0.7914737
-#>  [29,]   NA       NA       NA        NA        NA 0.8186226 0.8201046 0.8180518
-#>  [30,]   NA       NA       NA        NA        NA 0.8454761 0.8476777 0.8457686
-#>  [31,]   NA       NA       NA        NA        NA 0.8735167 0.8763049 0.8743820
-#>  [32,]   NA       NA       NA        NA 0.8952721 0.9025249 0.9057409 0.9036361
-#>  [33,]   NA       NA       NA        NA 0.9241899 0.9322720 0.9357403 0.9332833
-#>  [34,]   NA       NA       NA 0.9413343 0.9538100 0.9625422 0.9660801 0.9631072
-#>  [35,]   NA       NA       NA 0.9704947 0.9839635 0.9931552 0.9965825 0.9929446
-#>  [36,]   NA       NA       NA 1.0002567 1.0145279 1.0239876 1.0271355 1.0227060
-#>  [37,]   NA       NA 1.011924 1.0305666 1.0454467 1.0549922 1.0577121 1.0523933
-#>  [38,]   NA       NA 1.041889 1.0614415 1.0767454 1.0862134 1.0883846 1.0821138
-#>  [39,]   NA       NA 1.072692 1.0929823 1.1085444 1.1177996 1.1193360 1.1120893
-#>  [40,]   NA       NA 1.104507 1.1253827 1.1410665 1.1500092 1.1508646 1.1426603
-#>  [41,]   NA 1.112140 1.137591 1.1589330 1.1746400 1.1832126 1.1833850 1.1742849
-#>  [42,]   NA 1.145996 1.172288 1.1940188 1.2096960 1.2178884 1.2174226 1.2075326
-#>  [43,]   NA 1.181924 1.209022 1.2311141 1.2467607 1.2546139 1.2536031 1.2430728
-#>  [44,]   NA 1.220363 1.248288 1.2707707 1.2864424 1.2940516 1.2926378 1.2816586
-#>  [45,]   NA 1.261801 1.290636 1.3136014 1.3294143 1.3369299 1.3353040 1.3241070
-#>  [46,]   NA 1.306756 1.336653 1.3602608 1.3763935 1.3840221 1.3824219 1.3712757
-#>  [47,]   NA 1.355761 1.386944 1.4114219 1.4281167 1.4361204 1.4348297 1.4240371
-#>  [48,]   NA 1.409335 1.442104 1.4677512 1.4853145 1.4940101 1.4933563 1.4832522
-#>  [49,]   NA 1.467965 1.502695 1.5298823 1.5486835 1.5584412 1.5587936 1.5497422
-#>  [50,]   NA 1.532077 1.569220 1.5983889 1.6188596 1.6301011 1.6318689 1.6242618
-#>  [51,]   NA 1.602017 1.642100 1.6737590 1.6963910 1.7095880 1.7132185 1.7074733
-#>  [52,]   NA 1.678024 1.721644 1.7563699 1.7817133 1.7973853 1.8033626 1.7999220
-#>  [53,]   NA 1.760210 1.808034 1.8464660 1.8751264 1.8938394 1.9026833 1.9020147
-#>  [54,]   NA 1.848542 1.901301 1.9441384 1.9767749 1.9991394 2.0114048 2.0140009
-#>  [55,]   NA 1.942829 2.001312 2.0493089 2.0866307 2.1133006 2.1295771 2.1359567
-#>  [56,]   NA 2.042705 2.107753 2.1617164 2.2044803 2.2361508 2.2570629 2.2677723
-#>  [57,]   NA 2.147629 2.220127 2.2809080 2.3299146 2.3673213 2.3935284 2.4091428
-#>  [58,]   NA 2.256873 2.337743 2.4062329 2.4623230 2.5062399 2.5384366 2.5595625
-#>  [59,]   NA 2.369529 2.459719 2.5368412 2.6008915 2.6521289 2.6910450 2.7183214
-#>  [60,]   NA 2.484512 2.584983 2.6716861 2.7446033 2.8040053 2.8504052 2.8845060
-#>  [61,]   NA       NA 2.712284 2.8095297 2.8922442 2.9606846 3.0153668 3.0570013
-#>  [62,]   NA       NA 2.840199 2.9489531 3.0424108 3.1207886 3.1845830 3.2344968
-#>  [63,]   NA       NA 2.967154 3.0883702 3.1935222 3.2827547 3.3565197 3.4154940
-#>  [64,]   NA       NA 3.091441 3.2260456 3.3438360 3.4448500 3.5294671 3.5983165
-#>  [65,]   NA       NA       NA 3.3601166 3.4914670 3.6051878 3.7015541 3.7811229
-#>  [66,]   NA       NA       NA 3.4886198 3.6344111 3.7617480 3.8707663 3.9619218
-#>  [67,]   NA       NA       NA 3.6095225 3.7705730 3.9124018 4.0349668 4.1385903
-#>  [68,]   NA       NA       NA        NA 3.8977987 4.0549402 4.1919216 4.3088957
-#>  [69,]   NA       NA       NA        NA 4.0139134 4.1871080 4.3393293 4.4705210
-#>  [70,]   NA       NA       NA        NA        NA 4.3066432 4.4748558 4.6210954
-#>  [71,]   NA       NA       NA        NA        NA 4.4113213 4.5961749 4.7582297
-#>  [72,]   NA       NA       NA        NA        NA 4.4990057 4.7010140 4.8795577
-#>  [73,]   NA       NA       NA        NA        NA        NA 4.7872070 4.9827841
-#>  [74,]   NA       NA       NA        NA        NA        NA 4.8527520 5.0657384
-#>  [75,]   NA       NA       NA        NA        NA        NA        NA 5.1264343
-#>  [76,]   NA       NA       NA        NA        NA        NA        NA        NA
-#>  [77,]   NA       NA       NA        NA        NA        NA        NA        NA
-#>  [78,]   NA       NA       NA        NA        NA        NA        NA        NA
-#>  [79,]   NA       NA       NA        NA        NA        NA        NA        NA
-#>  [80,]   NA       NA       NA        NA        NA        NA        NA        NA
-#>  [81,]   NA       NA       NA        NA        NA        NA        NA        NA
-#>  [82,]   NA       NA       NA        NA        NA        NA        NA        NA
-#>  [83,]   NA       NA       NA        NA        NA        NA        NA        NA
-#>  [84,]   NA       NA       NA        NA        NA        NA        NA        NA
-#>  [85,]   NA       NA       NA        NA        NA        NA        NA        NA
-#>  [86,]   NA       NA       NA        NA        NA        NA        NA        NA
-#>  [87,]   NA       NA       NA        NA        NA        NA        NA        NA
-#>  [88,]   NA       NA       NA        NA        NA        NA        NA        NA
-#>  [89,]   NA       NA       NA        NA        NA        NA        NA        NA
-#>  [90,]   NA       NA       NA        NA        NA        NA        NA        NA
-#>  [91,]   NA       NA       NA        NA        NA        NA        NA        NA
-#>  [92,]   NA       NA       NA        NA        NA        NA        NA        NA
-#>  [93,]   NA       NA       NA        NA        NA        NA        NA        NA
-#>  [94,]   NA       NA       NA        NA        NA        NA        NA        NA
-#>  [95,]   NA       NA       NA        NA        NA        NA        NA        NA
-#>  [96,]   NA       NA       NA        NA        NA        NA        NA        NA
-#>  [97,]   NA       NA       NA        NA        NA        NA        NA        NA
-#>  [98,]   NA       NA       NA        NA        NA        NA        NA        NA
-#>  [99,]   NA       NA       NA        NA        NA        NA        NA        NA
-#> [100,]   NA       NA       NA        NA        NA        NA        NA        NA
-#>             [,9]     [,10]     [,11]     [,12]     [,13]     [,14]     [,15]
+#>        [,1]      [,2]      [,3]      [,4]      [,5]      [,6]      [,7]
+#>   [1,]   NA        NA        NA        NA        NA        NA        NA
+#>   [2,]   NA        NA        NA        NA        NA        NA        NA
+#>   [3,]   NA        NA        NA        NA        NA        NA        NA
+#>   [4,]   NA        NA        NA        NA        NA        NA        NA
+#>   [5,]   NA        NA        NA        NA        NA        NA        NA
+#>   [6,]   NA        NA        NA        NA        NA        NA        NA
+#>   [7,]   NA        NA        NA        NA        NA        NA        NA
+#>   [8,]   NA        NA        NA        NA        NA        NA        NA
+#>   [9,]   NA        NA        NA        NA        NA        NA        NA
+#>  [10,]   NA        NA        NA        NA        NA        NA        NA
+#>  [11,]   NA        NA        NA        NA        NA        NA        NA
+#>  [12,]   NA        NA        NA        NA        NA        NA        NA
+#>  [13,]   NA        NA        NA        NA        NA        NA        NA
+#>  [14,]   NA        NA        NA        NA        NA        NA        NA
+#>  [15,]   NA        NA        NA        NA        NA        NA        NA
+#>  [16,]   NA        NA        NA        NA        NA        NA        NA
+#>  [17,]   NA        NA        NA        NA        NA        NA        NA
+#>  [18,]   NA        NA        NA        NA        NA        NA        NA
+#>  [19,]   NA        NA        NA        NA        NA        NA        NA
+#>  [20,]   NA        NA        NA        NA        NA        NA        NA
+#>  [21,]   NA        NA        NA        NA        NA        NA        NA
+#>  [22,]   NA        NA        NA        NA        NA        NA        NA
+#>  [23,]   NA        NA        NA        NA        NA        NA        NA
+#>  [24,]   NA        NA        NA        NA        NA        NA        NA
+#>  [25,]   NA        NA        NA        NA        NA        NA        NA
+#>  [26,]   NA        NA        NA        NA        NA        NA        NA
+#>  [27,]   NA        NA        NA        NA        NA        NA 0.5533330
+#>  [28,]   NA        NA        NA        NA        NA        NA 0.6143309
+#>  [29,]   NA        NA        NA        NA        NA 0.6264405 0.6915958
+#>  [30,]   NA        NA        NA        NA        NA 0.7028644 0.7840137
+#>  [31,]   NA        NA        NA        NA        NA 0.7924173 0.8894231
+#>  [32,]   NA        NA        NA        NA 0.7894005 0.8924947 1.0046423
+#>  [33,]   NA        NA        NA        NA 0.8779379 0.9996300 1.1256001
+#>  [34,]   NA        NA        NA 0.8530331 0.9708288 1.1096596 1.2475602
+#>  [35,]   NA        NA        NA 0.9274661 1.0641090 1.2179685 1.3654183
+#>  [36,]   NA        NA        NA 1.0003831 1.1535801 1.3197955 1.4740481
+#>  [37,]   NA        NA 0.9341475 1.0682438 1.2351063 1.4105724 1.5686657
+#>  [38,]   NA        NA 0.9801213 1.1277438 1.3049293 1.4862684 1.6451845
+#>  [39,]   NA        NA 1.0183022 1.1760881 1.3599725 1.5437086 1.7005299
+#>  [40,]   NA        NA 1.0468977 1.2112410 1.3981065 1.5808405 1.7328897
+#>  [41,]   NA 0.9391990 1.0648799 1.2321265 1.4183519 1.5969231 1.7418782
+#>  [42,]   NA 0.9438010 1.0721191 1.2387607 1.4209980 1.5926235 1.7286011
+#>  [43,]   NA 0.9415512 1.0694497 1.2323021 1.4076284 1.5700103 1.6956155
+#>  [44,]   NA 0.9338739 1.0586615 1.2150136 1.3810490 1.5324457 1.6467889
+#>  [45,]   NA 0.9229335 1.0424155 1.1901403 1.3451249 1.4843849 1.5870681
+#>  [46,]   NA 0.9115245 1.0240922 1.1617131 1.3045412 1.4310998 1.5221779
+#>  [47,]   NA 0.9029106 1.0075863 1.1342971 1.2645085 1.3783524 1.4582754
+#>  [48,]   NA 0.9006295 0.9970655 1.1127057 1.2304389 1.3320429 1.4015846
+#>  [49,]   NA 0.9082785 0.9967151 1.1017059 1.2076192 1.2978617 1.3580422
+#>  [50,]   NA 0.9292985 1.0104880 1.1057379 1.2009070 1.2809727 1.3329785
+#>  [51,]   NA 0.9667727 1.0418801 1.1286709 1.2144719 1.2857480 1.3308548
+#>  [52,]   NA 1.0232509 1.0937442 1.1736085 1.2515984 1.3155720 1.3550741
+#>  [53,]   NA 1.1006114 1.1681523 1.2427561 1.3145597 1.3727244 1.4078722
+#>  [54,]   NA 1.1999615 1.2663103 1.3373518 1.4045655 1.4583430 1.4902942
+#>  [55,]   NA 1.3215810 1.3885244 1.4576585 1.5217798 1.5724634 1.6022487
+#>  [56,]   NA 1.4649024 1.5342121 1.6030088 1.6653986 1.7141238 1.7426316
+#>  [57,]   NA 1.6285267 1.7019507 1.7718912 1.8337721 1.8815193 1.9095027
+#>  [58,]   NA 1.8102658 1.8895529 1.9620627 2.0245568 2.0721867 2.1002945
+#>  [59,]   NA 2.0072078 2.0941585 2.1706747 2.2348755 2.2831975 2.3120321
+#>  [60,]   NA 2.2157997 2.3123349 2.3943974 2.4614712 2.5113409 2.5415396
+#>  [61,]   NA        NA 2.5401779 2.6295338 2.7008390 2.7532766 2.7856140
+#>  [62,]   NA        NA 2.7734106 2.8721150 2.9493266 3.0056453 3.0411488
+#>  [63,]   NA        NA 3.0074766 3.1179761 3.2031974 3.2651287 3.3051965
+#>  [64,]   NA        NA 3.2376297 3.3628107 3.4586590 3.5284581 3.5749689
+#>  [65,]   NA        NA        NA 3.6022110 3.7118592 3.7923780 3.8477773
+#>  [66,]   NA        NA        NA 3.8316957 3.9588604 4.0535728 4.1209257
+#>  [67,]   NA        NA        NA 4.0467348 4.1956017 4.3085725 4.3915712
+#>  [68,]   NA        NA        NA        NA 4.4178606 4.5536513 4.6565704
+#>  [69,]   NA        NA        NA        NA 4.6212246 4.7847342 4.9123281
+#>  [70,]   NA        NA        NA        NA        NA 4.9973285 5.1546678
+#>  [71,]   NA        NA        NA        NA        NA 5.1864942 5.3787401
+#>  [72,]   NA        NA        NA        NA        NA 5.3468742 5.5789898
+#>  [73,]   NA        NA        NA        NA        NA        NA 5.7492045
+#>  [74,]   NA        NA        NA        NA        NA        NA 5.8826734
+#>  [75,]   NA        NA        NA        NA        NA        NA        NA
+#>  [76,]   NA        NA        NA        NA        NA        NA        NA
+#>  [77,]   NA        NA        NA        NA        NA        NA        NA
+#>  [78,]   NA        NA        NA        NA        NA        NA        NA
+#>  [79,]   NA        NA        NA        NA        NA        NA        NA
+#>  [80,]   NA        NA        NA        NA        NA        NA        NA
+#>  [81,]   NA        NA        NA        NA        NA        NA        NA
+#>  [82,]   NA        NA        NA        NA        NA        NA        NA
+#>  [83,]   NA        NA        NA        NA        NA        NA        NA
+#>  [84,]   NA        NA        NA        NA        NA        NA        NA
+#>  [85,]   NA        NA        NA        NA        NA        NA        NA
+#>  [86,]   NA        NA        NA        NA        NA        NA        NA
+#>  [87,]   NA        NA        NA        NA        NA        NA        NA
+#>  [88,]   NA        NA        NA        NA        NA        NA        NA
+#>  [89,]   NA        NA        NA        NA        NA        NA        NA
+#>  [90,]   NA        NA        NA        NA        NA        NA        NA
+#>  [91,]   NA        NA        NA        NA        NA        NA        NA
+#>  [92,]   NA        NA        NA        NA        NA        NA        NA
+#>  [93,]   NA        NA        NA        NA        NA        NA        NA
+#>  [94,]   NA        NA        NA        NA        NA        NA        NA
+#>  [95,]   NA        NA        NA        NA        NA        NA        NA
+#>  [96,]   NA        NA        NA        NA        NA        NA        NA
+#>  [97,]   NA        NA        NA        NA        NA        NA        NA
+#>  [98,]   NA        NA        NA        NA        NA        NA        NA
+#>  [99,]   NA        NA        NA        NA        NA        NA        NA
+#> [100,]   NA        NA        NA        NA        NA        NA        NA
+#>             [,8]      [,9]     [,10]     [,11]     [,12]     [,13]     [,14]
 #>   [1,]        NA        NA        NA        NA        NA        NA        NA
 #>   [2,]        NA        NA        NA        NA        NA        NA        NA
 #>   [3,]        NA        NA        NA        NA        NA        NA        NA
@@ -1984,74 +2180,74 @@ density(x = test, n = 100, kamb = FALSE)
 #>  [14,]        NA        NA        NA        NA        NA        NA        NA
 #>  [15,]        NA        NA        NA        NA        NA        NA        NA
 #>  [16,]        NA        NA        NA        NA        NA        NA        NA
-#>  [17,]        NA        NA        NA        NA        NA        NA 0.5159537
-#>  [18,]        NA        NA        NA        NA        NA 0.5421529 0.5252690
-#>  [19,]        NA        NA        NA        NA 0.5685761 0.5527840 0.5343544
-#>  [20,]        NA        NA        NA 0.5951843 0.5807597 0.5635610 0.5434336
-#>  [21,]        NA        NA 0.6218581 0.6090868 0.5934539 0.5746977 0.5527255
-#>  [22,]        NA        NA 0.6375558 0.6238347 0.6068495 0.5863857 0.5624302
-#>  [23,]        NA 0.6658608 0.6543877 0.6395854 0.6210998 0.5987829 0.5727154
-#>  [24,] 0.6936159 0.6846915 0.6724696 0.6564448 0.6363107 0.6120025 0.5837067
-#>  [25,] 0.7142465 0.7049558 0.6918551 0.6744614 0.6525345 0.6261074 0.5954814
-#>  [26,] 0.7364258 0.7266538 0.7125331 0.6936235 0.6697676 0.6411076 0.6080673
-#>  [27,] 0.7601041 0.7497174 0.7344296 0.7138615 0.6879526 0.6569638 0.6214458
-#>  [28,] 0.7851631 0.7740165 0.7574141 0.7350545 0.7069857 0.6735943 0.6355601
-#>  [29,] 0.8114266 0.7993687 0.7813103 0.7570415 0.7267282 0.6908869 0.6503272
-#>  [30,] 0.8386741 0.8255547 0.8059108 0.7796362 0.7470211 0.7087140 0.6656522
-#>  [31,] 0.8666589 0.8523358 0.8309957 0.8026450 0.7677028 0.7269494 0.6814456
-#>  [32,] 0.8951283 0.8794743 0.8563519 0.8258870 0.7886289 0.7454870 0.6976402
-#>  [33,] 0.9238456 0.9067554 0.8817950 0.8492137 0.8096904 0.7642591 0.7142085
-#>  [34,] 0.9526126 0.9340090 0.9071898 0.8725296 0.8308337 0.7832535 0.7311785
-#>  [35,] 0.9812914 0.9611301 0.9324701 0.8958099 0.8520762 0.8025290 0.7486473
-#>  [36,] 1.0098234 0.9880975 0.9576553 0.9191164 0.8735211 0.8222274 0.7667918
-#>  [37,] 1.0382464 1.0149887 0.9828648 0.9426095 0.8953674 0.8425828 0.7858762
-#>  [38,] 1.0667067 1.0419913 1.0083267 0.9665559 0.9179167 0.8639266 0.8062556
-#>  [39,] 1.0954672 1.0694090 1.0343836 0.9913328 0.9415756 0.8866884 0.8283762
-#>  [40,] 1.1249102 1.0976635 1.0614923 1.0174267 0.9668536 0.9113934 0.8527714
-#>  [41,] 1.1555349 1.1272908 1.0902196 1.0454279 0.9943566 0.9386554 0.8800549
-#>  [42,] 1.1879502 1.1589327 1.1212325 1.0760207 1.0247773 0.9691665 0.9109098
-#>  [43,] 1.2228623 1.1933239 1.1552857 1.1099696 1.0588810 1.0036837 0.9460762
-#>  [44,] 1.2610577 1.2312751 1.1932033 1.1481026 1.0974894 1.0430129 0.9863354
-#>  [45,] 1.3033833 1.2736522 1.2358597 1.1912914 1.1414611 1.0879905 1.0324934
-#>  [46,] 1.3507227 1.3213534 1.2841561 1.2404293 1.1916713 1.1394642 1.0853623
-#>  [47,] 1.4039713 1.3752845 1.3389970 1.2964083 1.2489898 1.1982726 1.1457423
-#>  [48,] 1.4640091 1.4363327 1.4012649 1.3600956 1.3142587 1.2652247 1.2144023
-#>  [49,] 1.5316743 1.5053408 1.4717956 1.4323098 1.3882704 1.3410795 1.2920618
-#>  [50,] 1.6077366 1.5830814 1.5513540 1.5137981 1.4717465 1.4265263 1.3793734
-#>  [51,] 1.6928721 1.6702331 1.6406110 1.6052150 1.5653179 1.5221668 1.4769057
-#>  [52,] 1.7876398 1.7673581 1.7401222 1.7071021 1.6695059 1.6284979 1.5851284
-#>  [53,] 1.8924609 1.8748821 1.8503098 1.8198708 1.7847064 1.7458966 1.7043982
-#>  [54,] 2.0076004 1.9930771 1.9714454 1.9437869 1.9111751 1.8746068 1.8349465
-#>  [55,] 2.1331520 2.1220470 2.1036369 2.0789576 2.0490160 2.0147276 1.9768690
-#>  [56,] 2.2690263 2.2617165 2.2468178 2.2253218 2.1981713 2.1662050 2.1301165
-#>  [57,] 2.4149419 2.4118222 2.4007391 2.3826420 2.3584143 2.3288238 2.2944879
-#>  [58,] 2.5704195 2.5719078 2.5649641 2.5504998 2.5293447 2.5022029 2.4696248
-#>  [59,] 2.7347795 2.7413210 2.7388662 2.7282931 2.7103854 2.6857926 2.6550077
-#>  [60,] 2.9071415 2.9192137 2.9216283 2.9152359 2.9007822 2.8788727 2.8499546
-#>  [61,] 3.0864272 3.1045439 3.1122451 3.1103600 3.0996054 3.0805542 3.0536207
-#>  [62,] 3.2713649 3.2960806 3.3095273 3.3125187 3.3057527 3.2897815 3.2650006
-#>  [63,] 3.4604967 3.4924098 3.5121071 3.5203925 3.5179545 3.5053374 3.4829320
-#>  [64,] 3.6521872 3.6919428 3.7184461 3.7324960 3.7347806 3.7258486 3.7061012
-#>  [65,] 3.8446353 3.8929263 3.9268446 3.9471866 3.9546480 3.9497941 3.9330506
-#>  [66,] 4.0358868 4.0934540 4.1354516 4.1626741 4.1758307 4.1755136 4.1621872
-#>  [67,] 4.2238506 4.2914805 4.3422778 4.3770321 4.3964696 4.4012181 4.3917929
-#>  [68,] 4.4063173 4.4848372 4.5452089 4.5882104 4.6145845 4.6250005 4.6200349
-#>  [69,] 4.5809809 4.6712514 4.7420225 4.7940490 4.8280867 4.8448478 4.8449774
-#>  [70,] 4.7454651 4.8483677 4.9304058 4.9922944 5.0347926 5.0586534 5.0645936
-#>  [71,] 4.8973537 5.0137747 5.1079780 5.1806171 5.2324393 5.2642306 5.2767777
-#>  [72,] 5.0342271 5.1650353 5.2723163 5.3566337 5.4187024 5.4593272 5.4793577
-#>  [73,] 5.1537043 5.2997235 5.4209861 5.5179320 5.5912163 5.6416421 5.6701083
-#>  [74,] 5.2534916 5.4154674 5.5515780 5.6621012 5.7475988 5.8088449 5.8467668
-#>  [75,] 5.3314387 5.5099990 5.6617513 5.7867689 5.8854812 5.9585990 6.0070502
-#>  [76,] 5.3855999 5.5812111 5.7492849 5.8896449 6.0025445 6.0885912 6.1486787
-#>  [77,] 5.4143010 5.6272208 5.8121351 5.9685726 6.0965637 6.1965681 6.2694030
-#>  [78,]        NA 5.6464382 5.8485014 6.0215888 6.1654609 6.2803806 6.3670420
-#>  [79,]        NA        NA 5.8568964 6.0469909 6.2073660 6.3380382 6.4395279
-#>  [80,]        NA        NA 5.8362187 6.0434090 6.2206863 6.3677727 6.4849632
-#>  [81,]        NA        NA        NA 6.0098805 6.2041807 6.3681097 6.5016866
-#>  [82,]        NA        NA        NA        NA 6.1570360 6.3379455 6.4883478
-#>  [83,]        NA        NA        NA        NA        NA 6.2766251 6.4439877
-#>  [84,]        NA        NA        NA        NA        NA        NA 6.3681175
+#>  [17,]        NA        NA        NA        NA        NA        NA        NA
+#>  [18,]        NA        NA        NA        NA        NA        NA 0.6484473
+#>  [19,]        NA        NA        NA        NA        NA 0.6159370 0.6432139
+#>  [20,]        NA        NA        NA        NA 0.5804197 0.6107809 0.6308500
+#>  [21,]        NA        NA        NA 0.5462091 0.5783212 0.6029612 0.6147750
+#>  [22,]        NA        NA        NA 0.5496162 0.5781297 0.5960176 0.5991258
+#>  [23,]        NA        NA 0.5273524 0.5592643 0.5832653 0.5938579 0.5881176
+#>  [24,]        NA 0.5129615 0.5478162 0.5782458 0.5971985 0.6001700 0.5854658
+#>  [25,]        NA 0.5437740 0.5808990 0.6094282 0.6229268 0.6179202 0.5939464
+#>  [26,] 0.5460695 0.5895532 0.6287496 0.6550032 0.6625529 0.6489965 0.6151325
+#>  [27,] 0.6015647 0.6516667 0.6926888 0.7161418 0.7170062 0.6940219 0.6493084
+#>  [28,] 0.6738845 0.7305547 0.7729377 0.7927875 0.7859233 0.7523287 0.6955334
+#>  [29,] 0.7626369 0.8255257 0.8684762 0.8835961 0.8676746 0.8220671 0.7518172
+#>  [30,] 0.8663160 0.9346759 0.9770368 0.9860090 0.9595110 0.9004101 0.8153642
+#>  [31,] 0.9822770 1.0549323 1.0952196 1.0964341 1.0577960 0.9838176 0.8828479
+#>  [32,] 1.1068257 1.1822082 1.2187078 1.2105062 1.1582915 1.0683266 0.9506880
+#>  [33,] 1.2354111 1.3116515 1.3425562 1.3233957 1.2564664 1.1498421 1.0153083
+#>  [34,] 1.3629026 1.4379592 1.4615240 1.4301398 1.3478069 1.2244105 1.0733659
+#>  [35,] 1.4839256 1.5557322 1.5704276 1.5259723 1.4281074 1.2884635 1.1219434
+#>  [36,] 1.5932283 1.6598429 1.6644871 1.6066328 1.4937316 1.3390257 1.1587045
+#>  [37,] 1.6860523 1.7457886 1.7396459 1.6686392 1.5418316 1.3738795 1.1820103
+#>  [38,] 1.7584762 1.8100076 1.7928435 1.7095093 1.5705167 1.3916860 1.1909981
+#>  [39,] 1.8077095 1.8501354 1.8222262 1.7279230 1.5789684 1.3920583 1.1856230
+#>  [40,] 1.8323118 1.8651848 1.8272828 1.7238141 1.5674954 1.3755875 1.1666636
+#>  [41,] 1.8323233 1.8556373 1.8088979 1.6983915 1.5375284 1.3438216 1.1356928
+#>  [42,] 1.8092948 1.8234392 1.7693204 1.6540866 1.4915576 1.2991993 1.0950162
+#>  [43,] 1.7662157 1.7719053 1.7120493 1.5944334 1.4330148 1.2449442 1.0475820
+#>  [44,] 1.7073472 1.7055348 1.6416471 1.5238883 1.3661104 1.1849236 0.9968663
+#>  [45,] 1.6379723 1.6297572 1.5634927 1.4476031 1.2956338 1.1234816 0.9467379
+#>  [46,] 1.5640843 1.5506244 1.4834922 1.3711649 1.2267293 1.0652533 0.9013099
+#>  [47,] 1.4920366 1.4744735 1.4077674 1.3003198 1.1646602 1.0149690 0.8647815
+#>  [48,] 1.4281812 1.4075826 1.3423417 1.2406964 1.1145725 0.9772583 0.8412770
+#>  [49,] 1.3785216 1.3558444 1.2928432 1.1975446 1.0812716 0.9564609 0.8346862
+#>  [50,] 1.3484034 1.3244766 1.2642425 1.1755040 1.0690201 0.9564519 0.8485128
+#>  [51,] 1.3422627 1.3177874 1.2606394 1.1784123 1.0813682 0.9804905 0.8857366
+#>  [52,] 1.3634467 1.3390086 1.2851092 1.2091653 1.1210238 1.0310983 0.9486972
+#>  [53,] 1.4141138 1.3902038 1.3396163 1.2696331 1.1897698 1.1099746 1.0390072
+#>  [54,] 1.4952177 1.4722543 1.4249987 1.3606388 1.2884342 1.2179576 1.1575035
+#>  [55,] 1.6065693 1.5849220 1.5410233 1.4820013 1.4169172 1.3550353 1.3042440
+#>  [56,] 1.7469695 1.7269793 1.6865051 1.6326379 1.5742750 1.5204091 1.4785543
+#>  [57,] 1.9143957 1.8963954 1.8594831 1.8107222 1.7588552 1.7126091 1.6791251
+#>  [58,] 2.1062245 2.0905599 2.0574344 2.0138826 1.9684765 1.9296529 1.9041528
+#>  [59,] 2.3194667 2.3065229 2.2775094 2.2394235 2.2006320 2.1692316 2.1515101
+#>  [60,] 2.5509911 2.5412265 2.5167619 2.4845475 2.4526991 2.4289043 2.4189267
+#>  [61,] 2.7977151 2.7917046 2.7723508 2.7465528 2.7221270 2.7062750 2.7041538
+#>  [62,] 3.0567403 3.0552291 3.0416915 3.0229834 3.0065815 2.9991279 3.0050892
+#>  [63,] 3.3254229 3.3293873 3.3225386 3.3117131 3.3040258 3.3055008 3.3198413
+#>  [64,] 3.6013720 3.6120842 3.6129927 3.6109550 3.6127288 3.6236890 3.6467233
+#>  [65,] 3.8823795 3.9014710 3.9114327 3.9191985 3.9312032 3.9521788 3.9841803
+#>  [66,] 4.1662934 4.1958110 4.2163842 4.2350835 4.2580858 4.2895303 4.3306668
+#>  [67,] 4.4508498 4.4933004 4.5263427 4.5572345 4.5919834 4.6342318 4.6845054
+#>  [68,] 4.7334826 4.7918626 4.8395696 4.8840728 4.9313076 4.9845558 5.0437578
+#>  [69,] 5.0111317 5.0889343 5.1538817 5.2136268 5.2741178 5.3384391 5.4061370
+#>  [70,] 5.2800639 5.3812612 5.4664453 5.5433501 5.6179833 5.6933963 5.7689726
+#>  [71,] 5.5357278 5.6647158 5.7735841 5.8699505 5.9598574 6.0464588 6.1292207
+#>  [72,] 5.7726579 5.9341522 6.0706092 6.1892249 6.2959522 6.3941157 6.4834866
+#>  [73,] 5.9844538 6.1833176 6.3516802 6.4959011 6.6215971 6.7322243 6.8280153
+#>  [74,] 6.1638627 6.4048502 6.6097235 6.7834976 6.9310758 7.0558667 7.1586054
+#>  [75,] 6.3030023 6.5904020 6.8364436 7.0442329 7.2174598 7.3591485 7.4704200
+#>  [76,]        NA 6.7309336 7.0224846 7.2690396 7.4724875 7.6349755 7.7577079
+#>  [77,]        NA 6.8172245 7.1578000 7.4477580 7.6865673 7.8748812 8.0134943
+#>  [78,]        NA        NA 7.2322844 7.5695843 7.8490016 8.0690136 8.2293502
+#>  [79,]        NA        NA        NA 7.6238330 7.9485235 8.2064005 8.3953743
+#>  [80,]        NA        NA        NA 7.6010210 7.9742029 8.2755936 8.5005254
+#>  [81,]        NA        NA        NA        NA 7.9167108 8.2657359 8.5334023
+#>  [82,]        NA        NA        NA        NA        NA 8.1680118 8.4834901
+#>  [83,]        NA        NA        NA        NA        NA        NA 8.3427921
+#>  [84,]        NA        NA        NA        NA        NA        NA        NA
 #>  [85,]        NA        NA        NA        NA        NA        NA        NA
 #>  [86,]        NA        NA        NA        NA        NA        NA        NA
 #>  [87,]        NA        NA        NA        NA        NA        NA        NA
@@ -2068,7 +2264,7 @@ density(x = test, n = 100, kamb = FALSE)
 #>  [98,]        NA        NA        NA        NA        NA        NA        NA
 #>  [99,]        NA        NA        NA        NA        NA        NA        NA
 #> [100,]        NA        NA        NA        NA        NA        NA        NA
-#>            [,16]     [,17]     [,18]     [,19]     [,20]     [,21]     [,22]
+#>            [,15]     [,16]     [,17]     [,18]     [,19]     [,20]     [,21]
 #>   [1,]        NA        NA        NA        NA        NA        NA        NA
 #>   [2,]        NA        NA        NA        NA        NA        NA        NA
 #>   [3,]        NA        NA        NA        NA        NA        NA        NA
@@ -2079,86 +2275,86 @@ density(x = test, n = 100, kamb = FALSE)
 #>   [8,]        NA        NA        NA        NA        NA        NA        NA
 #>   [9,]        NA        NA        NA        NA        NA        NA        NA
 #>  [10,]        NA        NA        NA        NA        NA        NA        NA
-#>  [11,]        NA        NA        NA        NA        NA 0.3602409 0.3416369
-#>  [12,]        NA        NA        NA        NA 0.3863501 0.3674876 0.3473941
-#>  [13,]        NA        NA        NA 0.4123444 0.3933696 0.3729571 0.3513025
-#>  [14,]        NA        NA 0.4382343 0.4193026 0.3987230 0.3766754 0.3534143
-#>  [15,]        NA 0.4640753 0.4453548 0.4247751 0.4024913 0.3787478 0.3538617
-#>  [16,] 0.4899516 0.4716280 0.4512349 0.4288929 0.4048271 0.3793515 0.3528459
-#>  [17,] 0.4982341 0.4782404 0.4560466 0.4318471 0.4059436 0.3787216 0.3506217
-#>  [18,] 0.5059186 0.4841150 0.4600083 0.4338756 0.4060987 0.3771339 0.3474790
-#>  [19,] 0.5132249 0.4894844 0.4633696 0.4352460 0.4055764 0.3748858 0.3437241
-#>  [20,] 0.5203860 0.4945957 0.4663939 0.4362372 0.4046688 0.3722782 0.3396617
-#>  [21,] 0.5276323 0.4996937 0.4693407 0.4371218 0.4036581 0.3695988 0.3355801
-#>  [22,] 0.5351761 0.5050049 0.4724501 0.4381511 0.4028031 0.3671095 0.3317398
-#>  [23,] 0.5431986 0.5107246 0.4759301 0.4395432 0.4023285 0.3650374 0.3283662
-#>  [24,] 0.5518399 0.5170075 0.4799488 0.4414766 0.4024196 0.3635710 0.3256476
-#>  [25,] 0.5611936 0.5239635 0.4846303 0.4440873 0.4032211 0.3628602 0.3237357
-#>  [26,] 0.5713064 0.5316576 0.4900565 0.4474713 0.4048402 0.3630204 0.3227510
-#>  [27,] 0.5821817 0.5401149 0.4962724 0.4516909 0.4073536 0.3641396 0.3227899
-#>  [28,] 0.5937885 0.5493294 0.5032951 0.4567841 0.4108169 0.3662882 0.3239346
-#>  [29,] 0.6060732 0.5592760 0.5111260 0.4627759 0.4152761 0.3695297 0.3262635
-#>  [30,] 0.6189741 0.5699246 0.5197645 0.4696919 0.4207798 0.3739325 0.3298612
-#>  [31,] 0.6324374 0.5812554 0.5292218 0.4775716 0.4273918 0.3795810 0.3348292
-#>  [32,] 0.6464336 0.5932741 0.5395357 0.4864807 0.4352020 0.3865856 0.3412946
-#>  [33,] 0.6609735 0.6060266 0.5507832 0.4965234 0.4443372 0.3950914 0.3494169
-#>  [34,] 0.6761221 0.6196113 0.5630916 0.5078511 0.4549687 0.4052848 0.3593935
-#>  [35,] 0.6920112 0.6341898 0.5766476 0.5206705 0.4673180 0.4173979 0.3714624
-#>  [36,] 0.7088478 0.6499944 0.5917031 0.5352478 0.4816604 0.4317100 0.3859033
-#>  [37,] 0.7269209 0.6673326 0.6085784 0.5519105 0.4983255 0.4485482 0.4030361
-#>  [38,] 0.7466030 0.6865883 0.6276626 0.5710469 0.5176955 0.4682839 0.4232176
-#>  [39,] 0.7683501 0.7082201 0.6494107 0.5931027 0.5402015 0.4913294 0.4468374
-#>  [40,] 0.7926964 0.7327564 0.6743385 0.6185754 0.5663179 0.5181313 0.4743113
-#>  [41,] 0.8202476 0.7607877 0.7030152 0.6480071 0.5965549 0.5491644 0.5060755
-#>  [42,] 0.8516703 0.7929569 0.7360536 0.6819754 0.6314503 0.5849234 0.5425794
-#>  [43,] 0.8876796 0.8299473 0.7740994 0.7210833 0.6715609 0.6259156 0.5842786
-#>  [44,] 0.9290249 0.8724698 0.8178192 0.7659489 0.7174525 0.6726527 0.6316292
-#>  [45,] 0.9764741 0.9212482 0.8678879 0.8171942 0.7696916 0.7256434 0.6850816
-#>  [46,] 1.0307973 0.9770047 0.9249757 0.8754341 0.8288357 0.7853867 0.7450761
-#>  [47,] 1.0927499 1.0404453 0.9897353 0.9412657 0.8954249 0.8523656 0.8120385
-#>  [48,] 1.1630555 1.1122444 1.0627894 1.0152583 0.9699745 0.9270412 0.8863773
-#>  [49,] 1.2423899 1.1930312 1.1447185 1.0979431 1.0529666 1.0098479 0.9684804
-#>  [50,] 1.3313653 1.2833753 1.2360493 1.1898042 1.1448437 1.1011881 1.0587126
-#>  [51,] 1.4305152 1.3837744 1.3372438 1.2912692 1.2460011 1.2014275 1.1574130
-#>  [52,] 1.5402810 1.4946418 1.4486888 1.4027006 1.3567803 1.3108900 1.2648910
-#>  [53,] 1.6609991 1.6162953 1.5706859 1.5243875 1.4774614 1.4298508 1.3814218
-#>  [54,] 1.7928900 1.7489467 1.7034421 1.6565363 1.6082554 1.5585306 1.5072402
-#>  [55,] 1.9360477 1.8926924 1.8470605 1.7992624 1.7492958 1.6970866 1.6425327
-#>  [56,] 2.0904315 2.0475044 2.0015319 1.9525814 1.9006293 1.8456036 1.7874281
-#>  [57,] 2.2558583 2.2132230 2.1667261 2.1164000 2.0622068 2.0040836 1.9419862
-#>  [58,] 2.4319968 2.3895501 2.3423850 2.2905074 2.2338730 2.1724342 2.1061848
-#>  [59,] 2.6183630 2.5760435 2.5281155 2.4745675 2.4153569 2.3504578 2.2799070
-#>  [60,] 2.8143179 2.7721131 2.7233841 2.6681115 2.6062624 2.5378394 2.4629267
-#>  [61,] 3.0190660 2.9770189 2.9275129 2.8705316 2.8060604 2.7341366 2.6548959
-#>  [62,] 3.2316562 3.1898699 3.1396778 3.0810777 3.0140824 2.9387706 2.8553334
-#>  [63,] 3.4509851 3.4096264 3.3589082 3.2988550 3.2295166 3.1510200 3.0636153
-#>  [64,] 3.6758016 3.6351032 3.5840898 3.5228253 3.4514070 3.3700173 3.2789696
-#>  [65,] 3.9047135 3.8649762 3.8139694 3.7518105 3.6786552 3.5947494 3.5004737
-#>  [66,] 4.1361960 4.0977900 4.0471630 3.9844996 3.9100264 3.8240613 3.7270573
-#>  [67,] 4.3686020 4.3319682 4.2821644 4.2194578 4.1441581 4.0566646 3.9575084
-#>  [68,] 4.6001725 4.5658242 4.5173579 4.4551382 4.3795712 4.2911480 4.1904845
-#>  [69,] 4.8290483 4.7975731 4.7510296 4.6898947 4.6146839 4.5259915 4.4245259
-#>  [70,] 5.0532819 5.0253442 4.9813809 4.9219954 4.8478262 4.7595817 4.6580718
-#>  [71,] 5.2708493 5.2471921 5.2065405 5.1496364 5.0772540 4.9902274 4.8894776
-#>  [72,] 5.4796609 5.4611083 5.4245757 5.3709535 5.3011626 5.2161745 5.1170307
-#>  [73,] 5.6775730 5.6650307 5.6335019 5.5840320 5.5176980 5.4356182 5.3389648
-#>  [74,] 5.8623996 5.8568535 5.8312909 5.7869152 5.7249646 5.6467127 5.5534712
-#>  [75,] 6.0319260 6.0344366 6.0158786 5.9776097 5.9210314 5.8475772 5.7587057
-#>  [76,] 6.1839244 6.1956172 6.1851716 6.1540904 6.1039344 6.0362983 5.9527917
-#>  [77,] 6.3161764 6.3382248 6.3370574 6.3143057 6.2716797 6.2109308 6.1338208
-#>  [78,] 6.4265000 6.4601014 6.4694182 6.4561859 6.4222467 6.3694985 6.2998506
-#>  [79,] 6.5127882 6.5591307 6.5801511 6.5776565 6.5535961 6.5099967 6.4489052
-#>  [80,] 6.5730562 6.6332772 6.6671993 6.6766607 6.6636846 6.6304015 6.5789787
-#>  [81,] 6.6055007 6.6806374 6.7285943 6.7511934 6.7504908 6.7286879 6.6880478
-#>  [82,] 6.6085708 6.6995033 6.7625116 6.7993482 6.8120541 6.8028609 6.7740956
-#>  [83,] 6.5810459 6.6884373 6.7673399 6.8193794 6.8465286 6.8510019 6.8351503
-#>  [84,] 6.5221186 6.6463552 6.7417612 6.8097780 6.8522531 6.8713310 6.8693405
-#>  [85,] 6.4314758 6.5726118 6.6848387 6.7693576 6.8278336 6.8622851 6.8749679
-#>  [86,]        NA 6.4670822 6.5961043 6.6973463 6.7722355 6.8226082 6.8505934
-#>  [87,]        NA        NA 6.4756384 6.5934744 6.6848771 6.7514473 6.7951332
-#>  [88,]        NA        NA        NA 6.4580511 6.5657167 6.6484465 6.7079570
-#>  [89,]        NA        NA        NA        NA 6.4153203 6.5138273 6.5889773
-#>  [90,]        NA        NA        NA        NA        NA 6.3484448 6.4387194
+#>  [11,]        NA        NA        NA        NA        NA        NA 0.5265792
+#>  [12,]        NA        NA        NA        NA        NA 0.5861333 0.5690744
+#>  [13,]        NA        NA        NA        NA 0.6343066 0.6226816 0.5964734
+#>  [14,]        NA        NA        NA 0.6680234 0.6630785 0.6422053 0.6063244
+#>  [15,]        NA        NA 0.6855606 0.6880106 0.6738017 0.6431733 0.5981988
+#>  [16,]        NA 0.6868336 0.6967623 0.6900063 0.6659892 0.6261851 0.5736032
+#>  [17,] 0.6734410 0.6903067 0.6911834 0.6745922 0.6412677 0.5937134 0.5355935
+#>  [18,] 0.6711991 0.6793250 0.6704024 0.6443284 0.6029668 0.5495847 0.4882056
+#>  [19,] 0.6577972 0.6563074 0.6377391 0.6032176 0.5554968 0.4983287 0.4358281
+#>  [20,] 0.6362787 0.6251048 0.5976349 0.5560210 0.5036579 0.4445324 0.3826353
+#>  [21,] 0.6107677 0.5903366 0.5549460 0.5075657 0.4520095 0.3923012 0.3321582
+#>  [22,] 0.5858016 0.5567005 0.5142850 0.4621602 0.4043872 0.3448908 0.2870291
+#>  [23,] 0.5656863 0.5283734 0.4795053 0.4231865 0.3636110 0.3045266 0.2488979
+#>  [24,] 0.5539741 0.5085783 0.4533775 0.3928908 0.3313822 0.2723906 0.2184869
+#>  [25,] 0.5531163 0.4993463 0.4374616 0.3723554 0.3083375 0.2487343 0.1957401
+#>  [26,] 0.5643060 0.5014636 0.4321461 0.3616110 0.2942108 0.2330680 0.1800200
+#>  [27,] 0.5874889 0.5145660 0.4368068 0.3598364 0.2880524 0.2243799 0.1703119
+#>  [28,] 0.6215031 0.5373344 0.4500352 0.3655984 0.2884615 0.2213484 0.1654088
+#>  [29,] 0.6643016 0.5677418 0.4698895 0.3770902 0.2938012 0.2225268 0.1640614
+#>  [30,] 0.7132133 0.6033129 0.4941367 0.3923459 0.3023780 0.2264863 0.1650889
+#>  [31,] 0.7652103 0.6413686 0.5204649 0.4094143 0.3125792 0.2319196 0.1674525
+#>  [32,] 0.8171567 0.6792373 0.5466542 0.4264920 0.3229695 0.2377077 0.1702990
+#>  [33,] 0.8660260 0.7144295 0.5707088 0.4420165 0.3323536 0.2429589 0.1729834
+#>  [34,] 0.9090820 0.7447723 0.5909511 0.4547280 0.3398130 0.2470278 0.1750769
+#>  [35,] 0.9440225 0.7685093 0.6060862 0.4637066 0.3447249 0.2495231 0.1763690
+#>  [36,] 0.9690871 0.7843706 0.6152424 0.4683929 0.3467696 0.2503082 0.1768659
+#>  [37,] 0.9831336 0.7916173 0.6179940 0.4685970 0.3459320 0.2495007 0.1767899
+#>  [38,] 0.9856840 0.7900647 0.6143700 0.4644990 0.3425004 0.2474703 0.1765794
+#>  [39,] 0.9769439 0.7800880 0.6048523 0.4566457 0.3370630 0.2448378 0.1768890
+#>  [40,] 0.9577956 0.7626100 0.5903639 0.4459413 0.3305024 0.2424726 0.1785889
+#>  [41,] 0.9297685 0.7390753 0.5722494 0.4336344 0.3239885 0.2414888 0.1827604
+#>  [42,] 0.8949866 0.7114097 0.5522455 0.4212988 0.3189660 0.2432358 0.1906863
+#>  [43,] 0.8560964 0.6819662 0.5324434 0.4108083 0.3171369 0.2492837 0.2038336
+#>  [44,] 0.8161780 0.6534586 0.5152408 0.4043013 0.3204335 0.2613988 0.2238269
+#>  [45,] 0.7786406 0.6288829 0.5032832 0.4041364 0.3309806 0.2815081 0.2524115
+#>  [46,] 0.7471056 0.6114268 0.4993926 0.4128341 0.3510453 0.3116525 0.2914055
+#>  [47,] 0.7252811 0.6043689 0.5064848 0.4330047 0.3829717 0.3539246 0.3426412
+#>  [48,] 0.7168290 0.6109670 0.5274725 0.4672623 0.4291013 0.4103952 0.4078971
+#>  [49,] 0.7252290 0.6343400 0.5651585 0.5181255 0.4916798 0.4830273 0.4888234
+#>  [50,] 0.7536440 0.6773443 0.6221209 0.5879085 0.5727556 0.5735841 0.5868638
+#>  [51,] 0.8047923 0.7424529 0.7005965 0.6786098 0.6740758 0.6835368 0.7031814
+#>  [52,] 0.8808346 0.8316445 0.8023720 0.7918079 0.7969888 0.8139803 0.8385938
+#>  [53,] 0.9832837 0.9463115 0.9286928 0.9285736 0.9423662 0.9655687 0.9935285
+#>  [54,] 1.1129491 1.0871996 1.0802019 1.0894126 1.1105533 1.1384795 1.1680047
+#>  [55,] 1.2699220 1.2543866 1.2569172 1.2742469 1.3013591 1.3324150 1.3616486
+#>  [56,] 1.4536101 1.4473100 1.4582570 1.4824426 1.5140900 1.5466443 1.5737434
+#>  [57,] 1.6628207 1.6648418 1.6831122 1.7128836 1.7476261 1.7800821 1.8033100
+#>  [58,] 1.8958890 1.9054083 1.9299613 1.9640837 2.0005326 2.0313967 2.0492058
+#>  [59,] 2.1508354 2.1671389 2.1970126 2.2343235 2.2711881 2.2991277 2.3102266
+#>  [60,] 2.4255348 2.4480246 2.4823540 2.5217900 2.5579119 2.5817934 2.5851887
+#>  [61,] 2.7178695 2.7460614 2.7840853 2.8246952 2.8590633 2.8779665 2.8729725
+#>  [62,] 3.0258440 3.0593529 3.1004076 3.1413493 3.1730941 3.1862980 3.1725111
+#>  [63,] 3.3476375 3.3861513 3.4296511 3.4701726 3.4985390 3.5054804 3.4827191
+#>  [64,] 3.6815870 3.7248285 3.7702332 3.8096383 3.8339411 3.8341502 3.8023668
+#>  [65,] 4.0261041 4.0737805 4.1205515 4.1581549 4.1777225 4.1707457 4.1299206
+#>  [66,] 4.3795443 4.4312879 4.4788353 4.5139114 4.5280264 4.5133471 4.4633809
+#>  [67,] 4.7400633 4.7953661 4.8429911 4.8747224 4.8825669 4.8595362 4.8001544
+#>  [68,] 5.1054961 5.1636474 5.2104863 5.2379160 5.2385291 5.2063171 5.1370022
+#>  [69,] 5.4732931 5.5333319 5.5783102 5.6003067 5.5925593 5.5501336 5.4700939
+#>  [70,] 5.8405290 5.9012303 5.9430408 5.9582811 5.9408728 5.8870064 5.7951856
+#>  [71,] 6.2039792 6.2638937 6.3010151 6.3079990 6.2794816 6.2127920 6.1079180
+#>  [72,] 6.5602271 6.6177978 6.6485746 6.6456840 6.6045186 6.5235364 6.4042048
+#>  [73,] 6.9057483 6.9595198 6.9823221 6.9679416 6.9126002 6.8158701 6.6806569
+#>  [74,] 7.2369095 7.2858337 7.2993096 7.2720246 7.2011472 7.0873677 6.9349695
+#>  [75,] 7.5498321 7.5936548 7.5970741 7.5559534 7.4685741 7.3367834 7.1661875
+#>  [76,] 7.8401096 7.8797968 7.8734633 7.8184206 7.7142643 7.5640818 7.3747719
+#>  [77,] 8.1024160 8.1405544 8.1262384 8.0584441 7.9382858 7.7702091 7.5624127
+#>  [78,] 8.3301014 8.3711852 8.3525051 8.2747976 8.1408518 7.9565970 7.7315716
+#>  [79,] 8.5149153 8.5654263 8.5480877 8.4653072 8.3215939 8.1244458 7.8847903
+#>  [80,] 8.6470182 8.7152120 8.7070099 8.6261655 8.4787765 8.2738942 8.0238497
+#>  [81,] 8.7154196 8.8107628 8.8212662 8.7514440 8.6086222 8.4032255 8.1489110
+#>  [82,] 8.7089245 8.8411747 8.8810451 8.8329833 8.7049289 8.5082819 8.2577950
+#>  [83,] 8.6175687 8.7955549 8.8755056 8.8607994 8.7591362 8.5822501 8.3455528
+#>  [84,] 8.4344135 8.6646420 8.7941106 8.8240659 8.7609434 8.6159409 8.4044625
+#>  [85,]        NA 8.4427273 8.6284072 8.7126333 8.6994959 8.5986246 8.4245344
+#>  [86,]        NA        NA 8.3740284 8.5189319 8.5650617 8.5194035 8.3945545
+#>  [87,]        NA        NA        NA 8.2399990 8.3510146 8.3690131 8.3036195
+#>  [88,]        NA        NA        NA        NA 8.0558370 8.1418465 8.1430361
+#>  [89,]        NA        NA        NA        NA        NA 7.8378930 7.9083570
+#>  [90,]        NA        NA        NA        NA        NA        NA 7.6012140
 #>  [91,]        NA        NA        NA        NA        NA        NA        NA
 #>  [92,]        NA        NA        NA        NA        NA        NA        NA
 #>  [93,]        NA        NA        NA        NA        NA        NA        NA
@@ -2169,812 +2365,913 @@ density(x = test, n = 100, kamb = FALSE)
 #>  [98,]        NA        NA        NA        NA        NA        NA        NA
 #>  [99,]        NA        NA        NA        NA        NA        NA        NA
 #> [100,]        NA        NA        NA        NA        NA        NA        NA
-#>            [,23]     [,24]     [,25]     [,26]     [,27]     [,28]     [,29]
-#>   [1,]        NA        NA        NA        NA        NA        NA        NA
-#>   [2,]        NA        NA        NA        NA        NA        NA        NA
-#>   [3,]        NA        NA        NA        NA        NA        NA        NA
-#>   [4,]        NA        NA        NA        NA        NA        NA        NA
-#>   [5,]        NA        NA        NA        NA        NA        NA        NA
-#>   [6,]        NA        NA        NA        NA        NA        NA 0.1849041
-#>   [7,]        NA        NA        NA        NA 0.2235561 0.2068436 0.1901743
-#>   [8,]        NA        NA        NA 0.2474335 0.2296471 0.2117755 0.1940249
-#>   [9,]        NA 0.2902380 0.2719112 0.2531336 0.2341242 0.2151127 0.1963277
-#>  [10,] 0.3158551 0.2968136 0.2771422 0.2570752 0.2368643 0.2167652 0.1970243
-#>  [11,] 0.3220035 0.3015477 0.2805162 0.2591805 0.2378224 0.2167187 0.1961286
-#>  [12,] 0.3262740 0.3043818 0.2820064 0.2594545 0.2370330 0.2150342 0.1937232
-#>  [13,] 0.3286634 0.3053428 0.2816702 0.2579825 0.2346059 0.2118409 0.1899513
-#>  [14,] 0.3292526 0.3045403 0.2796432 0.2549221 0.2307152 0.2073242 0.1850045
-#>  [15,] 0.3282002 0.3021567 0.2761272 0.2504894 0.2255861 0.2017124 0.1791089
-#>  [16,] 0.3257290 0.2984322 0.2713746 0.2449434 0.2194781 0.1952607 0.1725108
-#>  [17,] 0.3221094 0.2936475 0.2656710 0.2385686 0.2126696 0.1882366 0.1654630
-#>  [18,] 0.3176406 0.2881055 0.2593171 0.2316585 0.2054424 0.1809063 0.1582135
-#>  [19,] 0.3126322 0.2821138 0.2526133 0.2245017 0.1980693 0.1735241 0.1509959
-#>  [20,] 0.3073877 0.2759695 0.2458459 0.2173698 0.1908042 0.1663243 0.1440238
-#>  [21,] 0.3021910 0.2699477 0.2392773 0.2105095 0.1838762 0.1595166 0.1374870
-#>  [22,] 0.2972969 0.2642937 0.2331402 0.2041385 0.1774861 0.1532844 0.1315512
-#>  [23,] 0.2929255 0.2592192 0.2276350 0.1984441 0.1718070 0.1477861 0.1263602
-#>  [24,] 0.2892614 0.2549019 0.2229310 0.1935854 0.1669871 0.1431584 0.1220389
-#>  [25,] 0.2864552 0.2514894 0.2191702 0.1896980 0.1631545 0.1395213 0.1186993
-#>  [26,] 0.2846298 0.2491045 0.2164741 0.1869000 0.1604231 0.1369841 0.1164458
-#>  [27,] 0.2838877 0.2478534 0.2149504 0.1852997 0.1589003 0.1356524 0.1153813
-#>  [28,] 0.2843201 0.2478342 0.2147019 0.1850028 0.1586935 0.1356340 0.1156128
-#>  [29,] 0.2860171 0.2491459 0.2158349 0.1861205 0.1599170 0.1370446 0.1172566
-#>  [30,] 0.2890769 0.2518976 0.2184661 0.1887754 0.1626973 0.1400132 0.1204420
-#>  [31,] 0.2936147 0.2562152 0.2227299 0.1931074 0.1671779 0.1446844 0.1253135
-#>  [32,] 0.2997706 0.2622486 0.2287828 0.1992775 0.1735214 0.1512210 0.1320320
-#>  [33,] 0.3077149 0.2701755 0.2368069 0.2074694 0.1819112 0.1598037 0.1407737
-#>  [34,] 0.3176521 0.2802041 0.2470113 0.2178903 0.1925503 0.1706297 0.1517285
-#>  [35,] 0.3298225 0.2925737 0.2596313 0.2307692 0.2056594 0.1839095 0.1650957
-#>  [36,] 0.3445021 0.3075534 0.2749264 0.2463540 0.2214730 0.1998632 0.1810800
-#>  [37,] 0.3620004 0.3254391 0.2931768 0.2649072 0.2402350 0.2187151 0.1998860
-#>  [38,] 0.3826562 0.3465493 0.3146785 0.2867011 0.2621931 0.2406884 0.2217125
-#>  [39,] 0.4068334 0.3712200 0.3397381 0.3120122 0.2875936 0.2659998 0.2467477
-#>  [40,] 0.4349145 0.3997986 0.3686672 0.3411161 0.3166767 0.2948548 0.2751643
-#>  [41,] 0.4672952 0.4326390 0.4017775 0.3742827 0.3496715 0.3274441 0.3071167
-#>  [42,] 0.5043776 0.4700956 0.4393760 0.4117726 0.3867940 0.3639414 0.3427399
-#>  [43,] 0.5465651 0.5125195 0.4817619 0.4538350 0.4282459 0.4045038 0.3821496
-#>  [44,] 0.5942576 0.5602546 0.5292249 0.5007071 0.4742150 0.4492734 0.4254465
-#>  [45,] 0.6478473 0.6136360 0.5820446 0.5526159 0.5248786 0.4983817 0.4727210
-#>  [46,] 0.7077163 0.6729891 0.6404919 0.6097805 0.5804079 0.5519562 0.5240615
-#>  [47,] 0.7742346 0.7386301 0.7048315 0.6724175 0.6409750 0.6101287 0.5795639
-#>  [48,] 0.8477595 0.8108671 0.7753255 0.7407462 0.7067599 0.6730442 0.6393429
-#>  [49,] 0.9286347 0.8900023 0.8522376 0.8149948 0.7779593 0.7408713 0.7035428
-#>  [50,] 1.0171901 0.9763338 0.9358366 0.8954066 0.8547937 0.8138114 0.7723491
-#>  [51,] 1.1137412 1.0701562 1.0264000 0.9822443 0.9375145 0.8921068 0.8459979
-#>  [52,] 1.2185866 1.1717610 1.1242150 1.0757939 1.0264083 0.9760470 0.9247825
-#>  [53,] 1.3320052 1.2814343 1.2295778 1.1763642 1.1217983 1.0659706 1.0090579
-#>  [54,] 1.4542504 1.3994521 1.3427901 1.2842844 1.2240427 1.1622649 1.0992394
-#>  [55,] 1.5855431 1.5260734 1.4641520 1.3998977 1.3335280 1.2653592 1.1957979
-#>  [56,] 1.7260613 1.6615298 1.5939515 1.5235501 1.4506586 1.3757148 1.2992487
-#>  [57,] 1.8759283 1.8060124 1.7324510 1.6555766 1.5758416 1.4938092 1.4101361
-#>  [58,] 2.0351983 1.9596568 1.8798703 1.7962826 1.7094677 1.6201161 1.5290127
-#>  [59,] 2.2038413 2.1225253 2.0363673 1.9459233 1.8518890 1.7550817 1.6564145
-#>  [60,] 2.3817271 2.2945884 2.2020175 2.1046810 2.0033939 1.8990982 1.7928327
-#>  [61,] 2.5686091 2.4757071 2.3767931 2.2726410 2.1641812 2.0524756 1.9386842
-#>  [62,] 2.7641105 2.6656147 2.5605421 2.4497688 2.3343343 2.2154137 2.0942812
-#>  [63,] 2.9677121 2.8639025 2.7529710 2.6358892 2.5137975 2.3879753 2.2598018
-#>  [64,] 3.1787434 3.0700079 2.9536298 2.8306683 2.7023550 2.5700624 2.4352642
-#>  [65,] 3.3963787 3.2832069 3.1619017 3.0336004 2.8996144 2.7613976 2.6205042
-#>  [66,] 3.6196365 3.5026126 3.3769985 3.2440002 3.1049969 2.9615097 2.8151593
-#>  [67,] 3.8473854 3.7271775 3.5979611 3.4610011 3.3177321 3.1697273 3.0186584
-#>  [68,] 4.0783529 3.9557022 3.8236665 3.6835602 3.5368605 3.3851783 3.2302189
-#>  [69,] 4.3111394 4.1868479 4.0528388 3.9104677 3.7612422 3.6067958 3.4488510
-#>  [70,] 4.5442344 4.4191533 4.2840662 4.1403628 3.9895704 3.8333310 3.6733677
-#>  [71,] 4.7760345 4.6510525 4.5158190 4.3717522 4.2203900 4.0633700 3.9024006
-#>  [72,] 5.0048608 4.8808948 4.7464701 4.6030306 4.4521178 4.2953544 4.1344196
-#>  [73,] 5.2289754 5.1069617 4.9743140 4.8325014 4.6830646 4.5276027 4.3677546
-#>  [74,] 5.4465943 5.3274824 5.1975843 5.0583956 4.9114546 4.7583319 4.6006168
-#>  [75,] 5.6558958 5.5406449 5.4144662 5.2788867 5.1354433 4.9856761 4.8311191
-#>  [76,] 5.8550256 5.7446015 5.6231053 5.4921016 5.3531300 5.2077015 5.0572929
-#>  [77,] 6.0420965 5.9374712 5.8216111 5.6961264 5.5625665 5.4224174 5.2771008
-#>  [78,] 6.2151871 6.1173376 6.0080563 5.8890079 5.7617602 5.6277822 5.4884456
-#>  [79,] 6.3723390 6.2822461 6.1804745 6.0687521 5.9486753 5.8217062 5.6891756
-#>  [80,] 6.5115578 6.4302023 6.3368576 6.2333223 6.1212319 6.0020533 5.8770885
-#>  [81,] 6.6308203 6.5591766 6.4751587 6.3806411 6.2773081 6.1666444 6.0499369
-#>  [82,] 6.7280926 6.6671170 6.5933014 6.5085980 6.4147478 6.3132653 6.2054376
-#>  [83,] 6.8013624 6.7519760 6.6892026 6.6150693 6.5313782 6.4396842 6.3412898
-#>  [84,] 6.8486871 6.8117527 6.7608097 6.6979512 6.6250406 6.5436811 6.4552044
-#>  [85,] 6.8682602 6.8445533 6.8061553 6.7552102 6.6936379 6.6230933 6.5449481
-#>  [86,] 6.8584933 6.8486679 6.8234292 6.7849510 6.7351979 6.6758754 6.6084024
-#>  [87,] 6.8181101 6.8226613 6.8110657 6.7854991 6.7479534 6.7001771 6.6436384
-#>  [88,] 6.7462459 6.7654723 6.7678408 6.7554959 6.7304336 6.6944316 6.6490036
-#>  [89,] 6.6425429 6.6765121 6.6929716 6.6939980 6.6815620 6.6574515 6.6232160
-#>  [90,] 6.5072307 6.5557515 6.5862084 6.6005707 6.6007514 6.5885239 6.5654574
-#>  [91,] 6.3411786 6.4037857 6.4479072 6.4753667 6.4879853 6.4874928 6.4754575
-#>  [92,]        NA 6.2218636 6.2790713 6.3191768 6.3438744 6.3548202 6.3535565
-#>  [93,]        NA        NA        NA 6.1334415 6.1696783 6.1916138 6.2007373
-#>  [94,]        NA        NA        NA        NA 5.9672821 5.9996128 6.0186181
-#>  [95,]        NA        NA        NA        NA        NA        NA 5.8093986
-#>  [96,]        NA        NA        NA        NA        NA        NA        NA
-#>  [97,]        NA        NA        NA        NA        NA        NA        NA
-#>  [98,]        NA        NA        NA        NA        NA        NA        NA
-#>  [99,]        NA        NA        NA        NA        NA        NA        NA
-#> [100,]        NA        NA        NA        NA        NA        NA        NA
-#>             [,30]      [,31]      [,32]      [,33]      [,34]      [,35]
-#>   [1,]         NA         NA         NA         NA         NA         NA
-#>   [2,]         NA         NA         NA         NA         NA         NA
-#>   [3,]         NA         NA         NA         NA         NA         NA
-#>   [4,]         NA         NA         NA         NA 0.10712205 0.09581504
-#>   [5,]         NA         NA 0.13609873 0.12282936 0.11016729 0.09820175
-#>   [6,] 0.16948345 0.15437321 0.13972127 0.12566015 0.11230271 0.09973929
-#>   [7,] 0.17373020 0.15768549 0.14219948 0.12741091 0.11343403 0.10035646
-#>   [8,] 0.17659652 0.15967795 0.14343577 0.12801047 0.11351326 0.10002490
-#>   [9,] 0.17798593 0.16028353 0.14338934 0.12744056 0.11254066 0.09875945
-#>  [10,] 0.17786896 0.15949814 0.14207730 0.12573508 0.11056267 0.09661514
-#>  [11,] 0.17628331 0.15737871 0.13957105 0.12297540 0.10766649 0.09368139
-#>  [12,] 0.17332850 0.15403656 0.13598897 0.11928266 0.10397235 0.09007461
-#>  [13,] 0.16915657 0.14962766 0.13148654 0.11480819 0.09962452 0.08592982
-#>  [14,] 0.16395995 0.14434080 0.12624526 0.10972326 0.09478198 0.08139238
-#>  [15,] 0.15795820 0.13838529 0.12046131 0.10420899 0.08960959 0.07661040
-#>  [16,] 0.15138485 0.13197913 0.11433524 0.09844739 0.08427043 0.07172833
-#>  [17,] 0.14447543 0.12533859 0.10806308 0.09261393 0.07891984 0.06688216
-#>  [18,] 0.13745753 0.11866997 0.10182955 0.08687220 0.07370113 0.06219624
-#>  [19,] 0.13054337 0.11216367 0.09580358 0.08137054 0.06874332 0.05778177
-#>  [20,] 0.12392512 0.10599081 0.09013608 0.07624079 0.06416062 0.05373689
-#>  [21,] 0.11777286 0.10030231 0.08495977 0.07159875 0.06005335 0.05014801
-#>  [22,] 0.11223502 0.09522998 0.08039087 0.06754627 0.05651028 0.04709212
-#>  [23,] 0.10744082 0.09088937 0.07653215 0.06417436 0.05361175 0.04463992
-#>  [24,] 0.10350425 0.08738381 0.07347696 0.06156713 0.05143333 0.04285919
-#>  [25,] 0.10052909 0.08480927 0.07131380 0.05980596 0.05004971 0.04181828
-#>  [26,] 0.09861442 0.08325943 0.07013094 0.05897374 0.04953842 0.04158942
-#>  [27,] 0.09786004 0.08283057 0.07002074 0.05915859 0.04998305 0.04225142
-#>  [28,] 0.09837151 0.08362589 0.07108334 0.06045698 0.05147584 0.04389178
-#>  [29,] 0.10026427 0.08575894 0.07342944 0.06297586 0.05411925 0.04660783
-#>  [30,] 0.10366662 0.08935581 0.07718181 0.06683370 0.05802654 0.05050690
-#>  [31,] 0.10872132 0.09455609 0.08247564 0.07216024 0.06332115 0.05570542
-#>  [32,] 0.11558572 0.10151231 0.08945746 0.07909505 0.07013491 0.06232683
-#>  [33,] 0.12443039 0.11038799 0.09828278 0.08778481 0.07860506 0.07049863
-#>  [34,] 0.13543630 0.12135443 0.10911247 0.09837949 0.08887043 0.08034836
-#>  [35,] 0.14879082 0.13458631 0.12210821 0.11102771 0.10106668 0.09199908
-#>  [36,] 0.16468285 0.15025665 0.13742732 0.12587149 0.11532122 0.10556436
-#>  [37,] 0.18329727 0.16853119 0.15521719 0.14304092 0.13174800 0.12114340
-#>  [38,] 0.20480954 0.18956304 0.17561005 0.16264903 0.15044271 0.13881649
-#>  [39,] 0.22938054 0.21348782 0.19871838 0.18478756 0.17147890 0.15864152
-#>  [40,] 0.25715257 0.24041991 0.22463160 0.20952403 0.19490536 0.18065177
-#>  [41,] 0.28824676 0.27045045 0.25341446 0.23690060 0.22074550 0.20485568
-#>  [42,] 0.32276245 0.30364736 0.28510768 0.26693522 0.24899891 0.23123877
-#>  [43,] 0.36077893 0.34005776 0.31973107 0.29962530 0.27964548 0.25976815
-#>  [44,] 0.40235966 0.37971312 0.35728934 0.33495407 0.31265224 0.29039970
-#>  [45,] 0.44755897 0.42263691 0.39778056 0.37289972 0.34798289 0.32308776
-#>  [46,] 0.49643118 0.46885472 0.44120706 0.41344685 0.38560964 0.35779730
-#>  [47,] 0.54904157 0.51840630 0.48758836 0.45659998 0.42552715 0.39451794
-#>  [48,] 0.60547866 0.57135894 0.53697534 0.50239835 0.46776762 0.43327916
-#>  [49,] 0.66586697 0.62782131 0.58946493 0.55093117 0.51241637 0.47416602
-#>  [50,] 0.73037927 0.68795677 0.64521421 0.60235226 0.55962684 0.51733420
-#>  [51,] 0.79924738 0.75199508 0.70445290 0.65689310 0.60963391 0.56302346
-#>  [52,] 0.87277022 0.82024148 0.76749309 0.71487307 0.66276449 0.61156837
-#>  [53,] 0.95131847 0.89308195 0.83473524 0.77670592 0.71944432 0.66340528
-#>  [54,] 1.03533462 0.97098401 0.90666939 0.84290147 0.78020004 0.71907468
-#>  [55,] 1.12532799 1.05449212 0.98387110 0.91406191 0.84565588 0.77921819
-#>  [56,] 1.22186433 1.14421752 1.06699153 0.99087229 0.91652447 0.84456974
-#>  [57,] 1.32554988 1.24082230 1.15674167 1.07408494 0.99359164 0.91594084
-#>  [58,] 1.43701023 1.34499804 1.25387094 1.16449825 1.07769552 0.99420004
-#>  [59,] 1.55686476 1.45743969 1.35914080 1.26293027 1.16970030 1.08024709
-#>  [60,] 1.68569744 1.57881559 1.47329429 1.37018804 1.27046569 1.17498279
-#>  [61,] 1.82402551 1.70973501 1.59702281 1.48703397 1.38081318 1.27927535
-#>  [62,] 1.97226738 1.85071463 1.73093155 1.61415061 1.50149050 1.39392496
-#>  [63,] 2.13071142 2.00214561 1.87550521 1.75210541 1.63313589 1.51962783
-#>  [64,] 2.29948735 2.16426293 2.03107575 1.90131728 1.77624376 1.65694143
-#>  [65,] 2.47854168 2.33711865 2.19779369 2.06202633 1.93113337 1.80625243
-#>  [66,] 2.66761862 2.52056028 2.37560441 2.23426840 2.09792191 1.96774886
-#>  [67,] 2.86624744 2.71421566 2.56423060 2.41785551 2.27650333 2.14139762
-#>  [68,] 3.07373684 2.91748469 2.76316166 2.61236300 2.46653360 2.32692819
-#>  [69,] 3.28917647 3.12953832 2.97165020 2.81712382 2.66742293 2.52382320
-#>  [70,] 3.51144516 3.34932450 3.18871559 3.03122975 2.87833487 2.73131566
-#>  [71,] 3.73922483 3.57558009 3.41315379 3.25353903 3.09819187 2.94839258
-#>  [72,] 3.97101889 3.80684764 3.64355224 3.48268935 3.32568624 3.17380407
-#>  [73,] 4.20517315 4.04149530 3.87830844 3.71711472 3.55929532 3.40607667
-#>  [74,] 4.43989762 4.27773814 4.11565039 3.95506474 3.79729923 3.64352963
-#>  [75,] 4.67328722 4.51365913 4.35365726 4.19462458 4.03779984 3.88429251
-#>  [76,] 4.90334007 4.74722820 4.59027883 4.43373424 4.27873945 4.12632294
-#>  [77,] 5.12797217 4.97631844 4.82335262 4.67020613 4.51791825 4.36742354
-#>  [78,] 5.34502849 5.19871908 5.05061837 4.90174048 4.75301017 4.60525760
-#>  [79,] 5.55229093 5.41214586 5.26973035 5.12593912 4.98157748 4.83736393
-#>  [80,] 5.74748490 5.61425007 5.47826868 5.34031866 5.20108527 5.06117198
-#>  [81,] 5.92828693 5.80262872 5.67375195 5.54232512 5.40891768 5.27401901
-#>  [82,] 6.09233638 5.97483864 5.85365370 5.72935279 5.60239855 5.47317188
-#>  [83,] 6.23725482 6.12841783 6.01542604 5.89876993 5.77881905 5.65585613
-#>  [84,] 6.36067627 6.26091717 6.15653331 6.04795454 5.93547531 5.81929504
-#>  [85,] 6.46029106 6.36994516 6.27449817 6.17434220 6.06971808 5.96076077
-#>  [86,] 6.53390449 6.45322678 6.36696152 6.27548735 6.17901552 6.07763865
-#>  [87,] 6.57951016 6.50867649 6.43175572 6.34913752 6.26102879 6.16750413
-#>  [88,] 6.59537528 6.53448261 6.46698906 6.39331831 6.31369802 6.22821004
-#>  [89,] 6.58013311 6.52919888 6.47113675 6.40642463 6.33533438 6.25797983
-#>  [90,] 6.53287547 6.49183591 6.44313206 6.38731192 6.32471189 6.25550058
-#>  [91,] 6.45323614 6.42194437 6.38244910 6.33537903 6.28115096 6.22000772
-#>  [92,] 6.34145519 6.31967971 6.28916796 6.25063381 6.20458487 6.15135297
-#>  [93,] 6.19841387 6.18583888 6.16401257 6.13373204 6.09559987 6.05004625
-#>  [94,] 6.02563139 6.02186025 6.00835286 5.98598136 5.95544114 5.91726381
-#>  [95,] 5.82521758 5.82978065 5.82416514 5.80930445 5.78597836 5.75481678
-#>  [96,]         NA         NA 5.61394867 5.60615888 5.58962878 5.56507745
-#>  [97,]         NA         NA         NA         NA 5.36923983 5.35086527
-#>  [98,]         NA         NA         NA         NA         NA         NA
-#>  [99,]         NA         NA         NA         NA         NA         NA
-#> [100,]         NA         NA         NA         NA         NA         NA
-#>             [,36]      [,37]      [,38]      [,39]      [,40]      [,41]
-#>   [1,]         NA         NA         NA         NA         NA         NA
-#>   [2,]         NA         NA         NA         NA         NA 0.04188294
-#>   [3,]         NA 0.07331190 0.06463088 0.05665142 0.04937762 0.04280048
-#>   [4,] 0.08518568 0.07528412 0.06614234 0.05777490 0.05018033 0.04334310
-#>   [5,] 0.08700167 0.07661501 0.06706914 0.05837226 0.05051536 0.04347473
-#>   [6,] 0.08803641 0.07723676 0.06736038 0.05840678 0.05035753 0.04317940
-#>   [7,] 0.08823870 0.07711500 0.06699541 0.05786862 0.04970528 0.04246153
-#>   [8,] 0.08759622 0.07625002 0.06598398 0.05677428 0.04857946 0.04134449
-#>   [9,] 0.08613470 0.07467510 0.06436407 0.05516401 0.04702076 0.03986790
-#>  [10,] 0.08391426 0.07245252 0.06219773 0.05309784 0.04508581 0.03808411
-#>  [11,] 0.08102361 0.06966794 0.05956583 0.05065064 0.04284279 0.03605431
-#>  [12,] 0.07757303 0.06642392 0.05656218 0.04790698 0.04036692 0.03384458
-#>  [13,] 0.07368684 0.06283322 0.05328774 0.04495611 0.03773619 0.03152237
-#>  [14,] 0.06949615 0.05901262 0.04984526 0.04188749 0.03502772 0.02915350
-#>  [15,] 0.06513241 0.05507747 0.04633492 0.03878724 0.03231484 0.02679986
-#>  [16,] 0.06072215 0.05113748 0.04285092 0.03573550 0.02966514 0.02451800
-#>  [17,] 0.05638325 0.04729384 0.03947933 0.03280488 0.02713938 0.02235836
-#>  [18,] 0.05222258 0.04363760 0.03629710 0.03005989 0.02479125 0.02036531
-#>  [19,] 0.04833520 0.04024939 0.03337213 0.02755732 0.02266791 0.01857781
-#>  [20,] 0.04480485 0.03720021 0.03076422 0.02534725 0.02081113 0.01703046
-#>  [21,] 0.04170550 0.03455304 0.02852678 0.02347478 0.01925880 0.01575502
-#>  [22,] 0.03910369 0.03236519 0.02670900 0.02198202 0.01804686 0.01478205
-#>  [23,] 0.03706147 0.03069099 0.02535833 0.02091030 0.01721123 0.01414267
-#>  [24,] 0.03563949 0.02958460 0.02452300 0.02030242 0.01678975 0.01387017
-#>  [25,] 0.03490014 0.02910275 0.02425440 0.02020472 0.01682394 0.01400159
-#>  [26,] 0.03491038 0.02930718 0.02460913 0.02066874 0.01736047 0.01457883
-#>  [27,] 0.03574402 0.03026656 0.02565059 0.02175260 0.01845216 0.01564951
-#>  [28,] 0.03748343 0.03205779 0.02744998 0.02352163 0.02015846 0.01726730
-#>  [29,] 0.04022025 0.03476642 0.03008646 0.02604848 0.02254544 0.01949174
-#>  [30,] 0.04405533 0.03848634 0.03364671 0.02941242 0.02568501 0.02238749
-#>  [31,] 0.04909748 0.04331843 0.03822342 0.03369796 0.02965354 0.02602306
-#>  [32,] 0.05546142 0.04936839 0.04391323 0.03899273 0.03452990 0.03046887
-#>  [33,] 0.06326462 0.05674368 0.05081372 0.04538470 0.04039285 0.03579499
-#>  [34,] 0.07262351 0.06554983 0.05901992 0.05295892 0.04731808 0.04206841
-#>  [35,] 0.08364897 0.07588621 0.06862039 0.06179392 0.05537491 0.04935012
-#>  [36,] 0.09644171 0.08784164 0.07969312 0.07195800 0.06462301 0.05769223
-#>  [37,] 0.11108758 0.10149009 0.09230171 0.08350575 0.07510937 0.06713535
-#>  [38,] 0.12765345 0.11688700 0.10649200 0.09647519 0.08686577 0.07770648
-#>  [39,] 0.14618410 0.13406646 0.12228968 0.11088574 0.09990722 0.08941785
-#>  [40,] 0.16670040 0.15303983 0.13969935 0.12673760 0.11423162 0.10226683
-#>  [41,] 0.18919941 0.17379623 0.15870518 0.14401271 0.12982100 0.11623739
-#>  [42,] 0.21365670 0.19630499 0.17927369 0.16267771 0.14664455 0.13130326
-#>  [43,] 0.24003106 0.22052068 0.20135882 0.18268900 0.16466369 0.14743289
-#>  [44,] 0.26827188 0.24639048 0.22490931 0.20400008 0.18383926 0.16459642
-#>  [45,] 0.29832899 0.27386404 0.24987840 0.22657096 0.20414059 0.18277443
-#>  [46,] 0.33016483 0.30290551 0.27623563 0.25037964 0.22555656 0.20196843
-#>  [47,] 0.36376842 0.33350728 0.30398023 0.27543499 0.24810789 0.22221255
-#>  [48,] 0.39917052 0.36570494 0.33315559 0.30179070 0.27186044 0.24358613
-#>  [49,] 0.43645919 0.39959244 0.36386404 0.32955944 0.29693869 0.26622642
-#>  [50,] 0.47579475 0.43533682 0.39628106 0.35892646 0.32353865 0.29034072
-#>  [51,] 0.51742314 0.47319126 0.43066791 0.39016177 0.35193935 0.31621717
-#>  [52,] 0.56168658 0.51350557 0.46738188 0.42362982 0.38251207 0.34423336
-#>  [53,] 0.60903065 0.55673324 0.50688300 0.45979597 0.41572635 0.37486188
-#>  [54,] 0.66000679 0.60343386 0.54973654 0.49922889 0.45215218 0.40867220
-#>  [55,] 0.71526952 0.65427069 0.59661062 0.54259813 0.49245753 0.44632813
-#>  [56,] 0.77556804 0.71000248 0.64826837 0.59066656 0.53740102 0.48858062
-#>  [57,] 0.84173190 0.77146967 0.70555458 0.64427748 0.58781936 0.53625546
-#>  [58,] 0.91465100 0.83957496 0.76937682 0.70433629 0.64460964 0.59023623
-#>  [59,] 0.99525032 0.91525865 0.84068158 0.77178740 0.70870692 0.65144245
-#>  [60,] 1.08446021 0.99946962 0.92042595 0.84758671 0.78105763 0.72080391
-#>  [61,] 1.18318329 1.09313286 1.00954595 0.93267086 0.86258969 0.79923173
-#>  [62,] 1.29225925 1.19711487 1.10892268 1.02792424 0.95418053 0.88758740
-#>  [63,] 1.41242910 1.31218824 1.21934761 1.13414511 1.05662421 0.98665094
-#>  [64,] 1.54430026 1.43899714 1.34148850 1.25201237 1.17059909 1.09708969
-#>  [65,] 1.68831431 1.57802495 1.47585751 1.38205419 1.29663737 1.21942890
-#>  [66,] 1.84471841 1.72956564 1.62278269 1.52462011 1.43509797 1.35402557
-#>  [67,] 2.01354206 1.89369996 1.78238414 1.67985750 1.58614363 1.50104661
-#>  [68,] 2.19457969 2.07027743 1.95455576 1.84769345 1.74972342 1.66045214
-#>  [69,] 2.38737984 2.25890460 2.13895304 2.02782254 1.92556084 1.83198447
-#>  [70,] 2.59124094 2.45893969 2.33498702 2.21970063 2.11314787 2.01516278
-#>  [71,] 2.80521327 2.66949329 2.54182413 2.42254428 2.31174451 2.20928324
-#>  [72,] 3.02810634 2.88943437 2.75839124 2.63533520 2.52038310 2.41342367
-#>  [73,] 3.25850064 3.11740056 2.98338475 2.85682866 2.73787638 2.62645175
-#>  [74,] 3.49476225 3.35181132 3.21528255 3.08556443 2.96282796 2.84703537
-#>  [75,] 3.73505910 3.59088274 3.45235750 3.31987924 3.19364386 3.07365367
-#>  [76,] 3.97737749 3.83264276 3.69269126 3.55791925 3.42854393 3.30460763
-#>  [77,] 4.21953804 4.07494589 3.93418761 3.79765191 3.66557222 3.53802910
-#>  [78,] 4.45921080 4.31548716 4.17458497 4.03687679 3.90260604 3.77188800
-#>  [79,] 4.69392967 4.55181570 4.41146850 4.27323584 4.13736403 4.00399799
-#>  [80,] 4.92110744 4.78134892 4.64228294 4.50422420 4.36741437 4.23202185
-#>  [81,] 5.13805320 5.00138939 4.86434795 4.72720338 4.59018522 4.45347835
-#>  [82,] 5.34199452 5.20914655 5.07487864 4.93941950 4.80297980 4.66575347
-#>  [83,] 5.53010720 5.40176622 5.27101372 5.13802932 5.00299914 4.86611899
-#>  [84,] 5.69955511 5.57637043 5.44985440 5.32013689 5.18737555 5.05176152
-#>  [85,] 5.84754230 5.73010966 5.60851582 5.48284316 5.35321912 5.21982486
-#>  [86,] 5.97137840 5.86022871 5.74419241 5.62330984 5.49767899 5.36746734
-#>  [87,] 6.06855666 5.96414541 5.85423667 5.73883731 5.61801920 5.49193451
-#>  [88,] 6.13684256 6.03954029 5.93624933 5.82695447 5.71170747 5.59064582
-#>  [89,] 6.17436846 6.08445258 5.98817649 5.88551661 5.77651309 5.66129158
-#>  [90,] 6.17972810 6.09737655 6.00840778 5.91280525 5.81060793 5.70193479
-#>  [91,] 6.15206320 6.07735034 5.99586779 5.90762224 5.81266341 5.71111054
-#>  [92,] 6.09113343 6.02402862 5.95009212 5.86936970 5.78193451 5.68791449
-#>  [93,] 5.99736079 5.93773044 5.87127929 5.79810693 5.71832243 5.63207171
-#>  [94,] 5.87184082 5.81945418 5.76031071 5.69457635 5.62240757 5.54397768
-#>  [95,] 5.71631452 5.67085399 5.61873270 5.56019236 5.49544653 5.42470483
-#>  [96,] 5.53309860 5.49417480 5.44869750 5.39698984 5.33932966 5.27597051
-#>  [97,] 5.32497538 5.29214717 5.25286422 5.20753266 5.15649871 5.10006563
-#>  [98,]         NA 5.06784787 5.03426499 4.99478689 4.94982880 4.89974714
-#>  [99,]         NA         NA         NA         NA         NA 4.67810178
-#> [100,]         NA         NA         NA         NA         NA         NA
-#>             [,42]       [,43]       [,44]       [,45]       [,46]       [,47]
+#>            [,22]      [,23]      [,24]      [,25]      [,26]      [,27]
+#>   [1,]        NA         NA         NA         NA         NA         NA
+#>   [2,]        NA         NA         NA         NA         NA         NA
+#>   [3,]        NA         NA         NA         NA         NA         NA
+#>   [4,]        NA         NA         NA         NA         NA         NA
+#>   [5,]        NA         NA         NA         NA         NA         NA
+#>   [6,]        NA         NA         NA         NA         NA         NA
+#>   [7,]        NA         NA         NA         NA         NA 0.21179182
+#>   [8,]        NA         NA         NA         NA 0.27087157 0.24064501
+#>   [9,]        NA         NA 0.36607919 0.33619204 0.30153142 0.26411982
+#>  [10,]        NA 0.43661157 0.40509161 0.36688260 0.32435326 0.28001025
+#>  [11,] 0.5056848 0.47409931 0.43369483 0.38710257 0.33724690 0.28694090
+#>  [12,] 0.5392403 0.49837573 0.44924421 0.39510376 0.33922615 0.28452186
+#>  [13,] 0.5571107 0.50732010 0.45056328 0.39048873 0.33047791 0.27333049
+#>  [14,] 0.5579332 0.50053018 0.43801540 0.37416458 0.31223724 0.25474331
+#>  [15,] 0.5422261 0.47924884 0.41332213 0.34809718 0.28651604 0.23066886
+#>  [16,] 0.5121574 0.44604019 0.37919466 0.31493821 0.25575536 0.20324396
+#>  [17,] 0.4710869 0.40430904 0.33887174 0.27761028 0.22247402 0.17455137
+#>  [18,] 0.4229968 0.35777268 0.29565931 0.23892755 0.18897230 0.14640038
+#>  [19,] 0.3719272 0.30998209 0.25254706 0.20130614 0.15712647 0.12019124
+#>  [20,] 0.3215082 0.26395983 0.21194674 0.16658978 0.12828479 0.09686384
+#>  [21,] 0.2746423 0.22198514 0.17556407 0.13598935 0.10325545 0.07691661
+#>  [22,] 0.2333510 0.18552310 0.14438998 0.11011581 0.08236344 0.06047359
+#>  [23,] 0.1987663 0.15527128 0.11878068 0.08907616 0.06554907 0.04737647
+#>  [24,] 0.1712323 0.13128491 0.09859028 0.07260090 0.05248223 0.03728154
+#>  [25,] 0.1504694 0.11314107 0.08332258 0.06017649 0.04267257 0.02974756
+#>  [26,] 0.1357629 0.10010840 0.07227634 0.05116427 0.03556303 0.02430675
+#>  [27,] 0.1261437 0.09129927 0.06466809 0.04489581 0.03060128 0.02051658
+#>  [28,] 0.1205419 0.08579180 0.05972548 0.04074180 0.02728895 0.01799399
+#>  [29,] 0.1179039 0.08271823 0.05675132 0.03815697 0.02521228 0.01643612
+#>  [30,] 0.1172738 0.08132239 0.05516276 0.03670603 0.02405932 0.01563215
+#>  [31,] 0.1178440 0.08099258 0.05451209 0.03607704 0.02362927 0.01547105
+#>  [32,] 0.1189819 0.08127737 0.05449616 0.03608787 0.02383851 0.01594891
+#>  [33,] 0.1202415 0.08189137 0.05496008 0.03669051 0.02472706 0.01717819
+#>  [34,] 0.1213661 0.08271666 0.05589968 0.03797606 0.02646694 0.01939965
+#>  [35,] 0.1222888 0.08380356 0.05746490 0.04018153 0.02937247 0.02299595
+#>  [36,] 0.1231312 0.08537254 0.05996460 0.04369764 0.03391072 0.02850408
+#>  [37,] 0.1242052 0.08781728 0.06387164 0.04907522 0.04070850 0.03662223
+#>  [38,] 0.1260138 0.09170729 0.06982548 0.05702661 0.05055140 0.04820570
+#>  [39,] 0.1292527 0.09778772 0.07862901 0.06841784 0.06436995 0.06424604
+#>  [40,] 0.1348075 0.10697353 0.09123636 0.08424785 0.08320867 0.08582920
+#>  [41,] 0.1437469 0.12033528 0.10872889 0.10561214 0.10817574 0.11407044
+#>  [42,] 0.1573074 0.13907505 0.13227856 0.13365096 0.14037430 0.15002845
+#>  [43,] 0.1768695 0.16449206 0.16309962 0.16948476 0.18082039 0.19460548
+#>  [44,] 0.2039246 0.19793925 0.20239235 0.21414316 0.23035632 0.24844544
+#>  [45,] 0.2400328 0.24077346 0.25128407 0.26849607 0.28957185 0.31184571
+#>  [46,] 0.2867729 0.29430301 0.31077411 0.33319672 0.35874616 0.38469921
+#>  [47,] 0.3456871 0.35973654 0.38168918 0.40864574 0.43782275 0.46648142
+#>  [48,] 0.4182217 0.43813678 0.46465405 0.49498270 0.52642480 0.55629121
+#>  [49,] 0.5056683 0.53038229 0.56008040 0.59210740 0.62391271 0.65294633
+#>  [50,] 0.6091064 0.63713910 0.66817394 0.69972859 0.72947850 0.75512492
+#>  [51,] 0.7293542 0.75884393 0.78895803 0.81743384 0.84226582 0.86153654
+#>  [52,] 0.8669309 0.89570071 0.92231048 0.94477181 0.96150046 0.97110110
+#>  [53,] 1.0220373 1.04769194 1.06801052 1.08133789 1.08661591 1.08311349
+#>  [54,] 1.1945593 1.21460676 1.22579306 1.22685517 1.21736039 1.19737460
+#>  [55,] 1.3840981 1.39608610 1.39540744 1.38124473 1.35387593 1.31427628
+#>  [56,] 1.5900272 1.59168282 1.57667712 1.54468035 1.49674381 1.43483395
+#>  [57,] 1.8115690 1.80093052 1.76955398 1.71762244 1.64699320 1.56066659
+#>  [58,] 2.0478815 2.02340961 1.97415760 1.90082449 1.80607008 1.69392578
+#>  [59,] 2.2981360 2.25879496 2.19078628 2.09530235 1.97576207 1.83717573
+#>  [60,] 2.5615671 2.50686761 2.41988514 2.30225597 2.15807341 1.99322401
+#>  [61,] 2.8374778 2.76747493 2.66195880 2.52293438 2.35504503 2.16490225
+#>  [62,] 3.1251860 3.04043086 2.91742341 2.75844131 2.56851923 2.35479832
+#>  [63,] 3.4239121 3.32535885 3.18640381 3.00948959 2.79985812 2.56494879
+#>  [64,] 3.7326201 3.62149408 3.46849611 3.27612639 3.04963773 2.79651159
+#>  [65,] 4.0498351 3.92747520 3.76252962 3.55746531 3.31735377 3.04945254
+#>  [66,] 4.3734759 4.24116514 4.06637192 3.85147156 3.60118561 3.32229015
+#>  [67,] 4.7007396 4.55954463 4.37682324 4.15484923 3.89786907 3.61194906
+#>  [68,] 5.0280793 4.87871674 4.68964041 4.46307290 4.20272242 3.91376803
+#>  [69,] 5.3513016 5.19404775 4.99971446 4.77058884 4.50985353 4.22169395
+#>  [70,] 5.6657944 5.50044971 5.30140398 5.07118698 4.81255127 4.52866900
+#>  [71,] 5.9668754 5.79278622 5.58899960 5.35851614 5.10383414 4.82718832
+#>  [72,] 6.2502241 6.06635873 5.85727039 5.62668842 5.37710089 5.10997561
+#>  [73,] 6.5123411 6.31741071 6.10202283 5.87089791 5.62680494 5.37069923
+#>  [74,] 6.7509609 6.54357407 6.32059239 6.08796819 5.84906296 5.60463745
+#>  [75,] 6.9653393 6.74417967 6.51218806 6.27674544 6.04210909 5.80919985
+#>  [76,] 7.1563414 6.92036337 6.67802267 6.43826750 6.20652075 5.98422489
+#>  [77,] 7.3262802 7.07492062 6.82118475 6.57566485 6.34516747 6.13199767
+#>  [78,] 7.4784874 7.21189500 6.94624038 6.69378194 6.46286817 6.25696540
+#>  [79,] 7.6166456 7.33592570 7.05859009 6.79854452 6.56577959 6.36516658
+#>  [80,] 7.7439524 7.45141933 7.16364340 6.89613416 6.66057535 6.46342831
+#>  [81,] 7.8622321 7.56164657 7.26590422 6.99206056 6.75350535 6.55841967
+#>  [82,] 7.9711299 7.66788632 7.36808029 7.09024047 6.84944409 6.65567182
+#>  [83,] 8.0675334 7.76874610 7.47033414 7.19219512 6.95104052 6.75868263
+#>  [84,] 8.1453483 7.85977649 7.56978359 7.29646811 7.05807069 6.86821316
+#>  [85,] 8.1957231 7.93347495 7.66034090 7.39834588 7.16707282 6.98185906
+#>  [86,] 8.2077791 7.97974506 7.73295710 7.48994281 7.27132093 7.09395039
+#>  [87,] 8.1698460 7.98684307 7.77631692 7.56069656 7.36117580 7.19580939
+#>  [88,] 8.0711444 7.94280039 7.77800303 7.59830535 7.42484352 7.27638456
+#>  [89,] 7.9037642 7.83724351 7.72610419 7.59011411 7.44956068 7.32327565
+#>  [90,] 7.6646818 7.66343215 7.61115971 7.52489795 7.42319084 7.32414866
+#>  [91,]        NA 7.42020226 7.42820686 7.39488401 7.33613413 7.26848579
+#>  [92,]        NA         NA 7.17854424 7.19769965 7.18331462 7.14950295
+#>  [93,]        NA         NA         NA         NA 6.96584415 6.96591020
+#>  [94,]        NA         NA         NA         NA         NA 6.72304041
+#>  [95,]        NA         NA         NA         NA         NA         NA
+#>  [96,]        NA         NA         NA         NA         NA         NA
+#>  [97,]        NA         NA         NA         NA         NA         NA
+#>  [98,]        NA         NA         NA         NA         NA         NA
+#>  [99,]        NA         NA         NA         NA         NA         NA
+#> [100,]        NA         NA         NA         NA         NA         NA
+#>             [,28]       [,29]       [,30]       [,31]       [,32]       [,33]
 #>   [1,]         NA          NA          NA          NA          NA          NA
-#>   [2,] 0.03623280 0.031181146 0.026697408 0.022745693 0.019286460 0.016278069
-#>   [3,] 0.03689972 0.031645727 0.027001699 0.022925619 0.019372170 0.016294414
-#>   [4,] 0.03723584 0.031821716 0.027056883 0.022892692 0.019277763 0.016159761
-#>   [5,] 0.03721469 0.031690334 0.026850214 0.022638780 0.018998542 0.015871893
-#>   [6,] 0.03682743 0.031248043 0.026381970 0.022166766 0.018539038 0.015436253
-#>   [7,] 0.03608258 0.030505983 0.025664691 0.021489673 0.017912093 0.014865044
-#>   [8,] 0.03500450 0.029488322 0.024721547 0.020629122 0.017137436 0.014175934
-#>   [9,] 0.03363073 0.028229833 0.023584135 0.019613348 0.016239937 0.013390549
-#>  [10,] 0.03200881 0.026773053 0.022289980 0.018475051 0.015247769 0.012532913
-#>  [11,] 0.03019292 0.025165335 0.020880031 0.017249279 0.014190648 0.011627994
-#>  [12,] 0.02824046 0.023456060 0.019396343 0.015971524 0.013098273 0.010700449
-#>  [13,] 0.02620920 0.021694218 0.017880115 0.014676147 0.011999081 0.009773638
-#>  [14,] 0.02415479 0.019926496 0.016370182 0.013395210 0.010919345 0.008868940
-#>  [15,] 0.02212906 0.018195928 0.014902010 0.012157725 0.009882635 0.008005378
-#>  [16,] 0.02017893 0.016541146 0.013507185 0.010989338 0.008909635 0.007199526
-#>  [17,] 0.01834597 0.014996176 0.012213365 0.009912383 0.008018265 0.006465676
-#>  [18,] 0.01666660 0.013590730 0.011044628 0.008946257 0.007224060 0.005816200
-#>  [19,] 0.01517279 0.012350894 0.010022150 0.008108058 0.006540756 0.005262078
-#>  [20,] 0.01389311 0.011300130 0.009165113 0.007413398 0.005981004 0.004813525
-#>  [21,] 0.01285406 0.010460467 0.008491761 0.006877328 0.005557175 0.004480670
-#>  [22,] 0.01208155 0.009853801 0.008020524 0.006515302 0.005282175 0.004274253
-#>  [23,] 0.01160241 0.009503189 0.007771125 0.006344111 0.005170232 0.004206277
-#>  [24,] 0.01144583 0.009434063 0.007765599 0.006382736 0.005237604 0.004290595
-#>  [25,] 0.01164460 0.009675271 0.008029156 0.006653059 0.005503163 0.004543388
-#>  [26,] 0.01223609 0.010259873 0.008590826 0.007180384 0.005988812 0.004983500
-#>  [27,] 0.01326287 0.011225636 0.009483838 0.007993724 0.006719705 0.005632613
-#>  [28,] 0.01477296 0.012615163 0.010745686 0.009125828 0.007724254 0.006515230
-#>  [29,] 0.01681958 0.014475623 0.012417852 0.010612911 0.009033874 0.007658467
-#>  [30,] 0.01946041 0.016858060 0.014545169 0.012494089 0.010682495 0.009091628
-#>  [31,] 0.02275638 0.019816279 0.017174832 0.014810509 0.012705821 0.010845597
-#>  [32,] 0.02676997 0.023405337 0.020355070 0.017604214 0.015140376 0.012952051
-#>  [33,] 0.03156313 0.027679698 0.024133557 0.020916798 0.018022384 0.015442553
-#>  [34,] 0.03719485 0.032691153 0.028555632 0.024787908 0.021386549 0.018347584
-#>  [35,] 0.04371868 0.038486638 0.033662460 0.029253737 0.025264845 0.021695601
-#>  [36,] 0.05118019 0.045106118 0.039489293 0.034345626 0.029685430 0.025512243
-#>  [37,] 0.05961474 0.052580769 0.046064011 0.040088949 0.034671851 0.029819806
-#>  [38,] 0.06904584 0.060931667 0.053406168 0.046502478 0.040242688 0.034637142
-#>  [39,] 0.07948426 0.070169260 0.061526761 0.053598419 0.046411829 0.039980134
-#>  [40,] 0.09092830 0.080293864 0.070428950 0.061383325 0.053189546 0.045862910
-#>  [41,] 0.10336537 0.091297416 0.080109927 0.069860066 0.060584530 0.052299922
-#>  [42,] 0.11677518 0.103166684 0.090564127 0.079031000 0.068607028 0.059309014
-#>  [43,] 0.13113470 0.115888047 0.101787855 0.088902452 0.077273136 0.066915547
-#>  [44,] 0.14642475 0.129453892 0.113785392 0.099490508 0.086610301 0.075157591
-#>  [45,] 0.16263844 0.143870563 0.126576500 0.110828083 0.096663938 0.084092117
-#>  [46,] 0.17979106 0.159167678 0.140205159 0.122973074 0.107505037 0.093802070
-#>  [47,] 0.19793113 0.175408505 0.154749243 0.136017361 0.119238497 0.104404068
-#>  [48,] 0.21715218 0.192700962 0.170330743 0.150096262 0.132011841 0.116056421
-#>  [49,] 0.23760466 0.211208696 0.187126017 0.165397974 0.146023887 0.128967062
-#>  [50,] 0.25950731 0.231161595 0.205375478 0.182172447 0.161532835 0.143400893
-#>  [51,] 0.28315715 0.252865037 0.225392047 0.200739067 0.178863207 0.159686017
-#>  [52,] 0.30893742 0.276707121 0.247567688 0.221492496 0.198411014 0.178218271
-#>  [53,] 0.33732266 0.303163169 0.272377338 0.244906027 0.220646547 0.199463477
-#>  [54,] 0.36888016 0.332796837 0.300379598 0.271531848 0.246114222 0.223956877
-#>  [55,] 0.40426738 0.366257271 0.332213658 0.301997709 0.275428976 0.252299272
-#>  [56,] 0.44422468 0.404271918 0.368592068 0.336999624 0.309268882 0.285149534
-#>  [57,] 0.48956343 0.447634783 0.410289162 0.377290409 0.348363765 0.323213293
-#>  [58,] 0.54114930 0.497190180 0.458125154 0.423664086 0.393479873 0.367227838
-#>  [59,] 0.59988119 0.553812230 0.512946185 0.476936404 0.445400829 0.417943464
-#>  [60,] 0.66666627 0.618380693 0.575600851 0.537922016 0.504905397 0.476101790
-#>  [61,] 0.74239205 0.691753902 0.646913994 0.607409072 0.572742820 0.542411794
-#>  [62,] 0.82789639 0.774739846 0.727658773 0.686132220 0.649606718 0.617524555
-#>  [63,] 0.92393688 0.868066602 0.818528199 0.774745225 0.736108731 0.702007888
-#>  [64,] 1.03116064 0.972353427 0.920107445 0.873794485 0.832753218 0.796322178
-#>  [65,] 1.15007623 1.088083855 1.032848271 0.983694784 0.939914339 0.900798766
-#>  [66,] 1.28102863 1.215582071 1.157046816 1.104708569 1.057816811 1.015622168
-#>  [67,] 1.42417859 1.354993646 1.292825857 1.236929807 1.186521412 1.140817226
-#>  [68,] 1.57948717 1.506271460 1.440122342 1.380273249 1.325916055 1.276242012
-#>  [69,] 1.74670580 1.669167259 1.598680619 1.534469513 1.475712814 1.421586852
-#>  [70,] 1.92537212 1.843228867 1.768051359 1.699065927 1.635450850 1.576379397
-#>  [71,] 2.11481098 2.027802614 1.947595684 1.873432615 1.804504627 1.739995093
-#>  [72,] 2.31414002 2.222040095 2.136493530 2.056772766 1.982096319 1.911671853
-#>  [73,] 2.52227841 2.424908007 2.333754912 2.248135657 2.167310839 2.090527282
-#>  [74,] 2.73795756 2.635199523 2.538232431 2.446430641 2.359111601 2.275576406
-#>  [75,] 2.95973203 2.851545607 2.748633296 2.650440225 2.556354944 2.465747689
-#>  [76,] 3.18598959 3.072424772 2.963529207 2.858830420 2.757801253 2.659895156
-#>  [77,] 3.41495911 3.296170136 3.181362825 3.070156906 2.962121101 2.856804780
-#>  [78,] 3.64471597 3.520973201 3.400450090 3.282866132 3.167895369 3.055193841
-#>  [79,] 3.87318529 3.744884546 3.618978496 3.495291287 3.373609090 3.253702856
-#>  [80,] 4.09814402 3.965812529 3.835002298 3.705644036 3.577639798 3.450880682
-#>  [81,] 4.31722391 4.181521961 4.046436634 3.912003952 3.778242250 3.645164588
-#>  [82,] 4.52791814 4.389635576 4.251053417 4.112308539 3.973532413 3.834858175
-#>  [83,] 4.72759481 4.587641675 4.446482520 4.304347494 4.161474495 4.018111030
-#>  [84,] 4.91352063 4.772911511 4.630222059 4.485765254 4.339875305 4.192904598
-#>  [85,] 5.08289783 4.942729745 4.799661447 4.654075853 4.506390294 4.357049010
-#>  [86,] 5.23291645 5.094340488 4.952120126 4.806693446 4.658545135 4.508195169
-#>  [87,] 5.36082269 5.225010079 5.084903676 4.940980737 4.793775638 4.643865503
-#>  [88,] 5.46400225 5.332106017 5.195377221 5.054315843 4.909487173 4.761505229
-#>  [89,] 5.54007553 5.413189373 5.281054014 5.144176086 5.003132792 4.858554040
-#>  [90,] 5.58699951 5.466115900 5.339694958 5.208235053 5.072307017 4.932535899
-#>  [91,] 5.60316928 5.489139194 5.369412798 5.244467189 5.114850146 4.981162409
-#>  [92,] 5.58751090 5.481007844 5.368773256 5.251252501 5.128956088 5.002443265
-#>  [93,] 5.53955698 5.441047888 5.336884497 5.227472993 5.113275544 4.994795890
-#>  [94,] 5.45949642 5.369222111 5.273466392 5.172592166 5.067005875 4.957145588
-#>  [95,] 5.34819169 5.266158950 5.178891984 5.086709706 4.989959418 4.889007723
-#>  [96,] 5.20715874 5.133145857 5.054195434 4.970584994 4.882603317 4.790544326
-#>  [97,] 5.03850837 4.972084883 4.901043370 4.825625485 4.746065945 4.662589304
-#>  [98,] 4.84485100 4.785411716 4.721669771 4.653838933 4.582107711 4.506638791
-#>  [99,] 4.62917149 4.575983239 4.518778167 4.457751847 4.393057172 4.324806034
+#>   [2,]         NA          NA          NA          NA          NA          NA
+#>   [3,]         NA          NA          NA          NA          NA          NA
+#>   [4,]         NA          NA          NA          NA          NA          NA
+#>   [5,]         NA          NA          NA          NA 0.071528142 0.058000963
+#>   [6,]         NA 0.140095630 0.119515104 0.099756689 0.081495273 0.065194107
+#>   [7,] 0.18640698 0.160402228 0.134970668 0.111103956 0.089519774 0.070644714
+#>   [8,] 0.20889977 0.177239557 0.147044457 0.119360063 0.094859073 0.073860174
+#>   [9,] 0.22600963 0.189030449 0.154627768 0.123792286 0.097064964 0.074595163
+#>  [10,] 0.23617191 0.194744356 0.157106281 0.124089644 0.096031756 0.072870709
+#>  [11,] 0.23858986 0.194019199 0.154418608 0.120378152 0.091984863 0.068948833
+#>  [12,] 0.23330021 0.187164551 0.147020654 0.113165165 0.085418762 0.063272914
+#>  [13,] 0.22109925 0.175058559 0.135773611 0.103232158 0.077002523 0.056389502
+#>  [14,] 0.20336024 0.158971501 0.121786586 0.091502754 0.067474683 0.048868244
+#>  [15,] 0.18179054 0.140358442 0.106248665 0.078912934 0.057547178 0.041233663
+#>  [16,] 0.15818054 0.120661712 0.090280537 0.066304480 0.047832216 0.033917301
+#>  [17,] 0.13418777 0.101153686 0.074825682 0.054353695 0.038798492 0.027232996
+#>  [18,] 0.11118339 0.082836019 0.060589177 0.043538141 0.030756342 0.021373215
+#>  [19,] 0.09017073 0.066397364 0.048021713 0.034136737 0.023866460 0.016421357
+#>  [20,] 0.07177030 0.052220915 0.037339240 0.026254171 0.018164396 0.012373724
+#>  [21,] 0.05625566 0.040427054 0.028565459 0.019859192 0.013592765 0.009165226
+#>  [22,] 0.04362090 0.030935007 0.021584524 0.014827377 0.010034483 0.006694269
+#>  [23,] 0.03366096 0.023529396 0.016193782 0.010981349 0.007342415 0.004843945
+#>  [24,] 0.02605028 0.017921474 0.012149815 0.008124304 0.005363080 0.003498352
+#>  [25,] 0.02041027 0.013799262 0.009204540 0.006065287 0.003953924 0.002554164
+#>  [26,] 0.01636144 0.010864683 0.007130991 0.004636726 0.002995074 0.001928466
+#>  [27,] 0.01355990 0.008858688 0.005740369 0.003705967 0.002397253 0.001564381
+#>  [28,] 0.01172072 0.007577152 0.004893040 0.003183232 0.002107942 0.001436175
+#>  [29,] 0.01063206 0.006881042 0.004506507 0.003028517 0.002117812 0.001555503
+#>  [30,] 0.01016431 0.006704385 0.004563241 0.003259735 0.002469270 0.001980203
+#>  [31,] 0.01027782 0.007062987 0.005120641 0.003963849 0.003268433 0.002826670
+#>  [32,] 0.01103228 0.008065958 0.006324578 0.005311956 0.004701155 0.004286164
+#>  [33,] 0.01259894 0.009930819 0.008426759 0.007578210 0.007052719 0.006644501
+#>  [34,] 0.01527594 0.013001482 0.011804728 0.011161032 0.010729440 0.010303294
+#>  [35,] 0.01950454 0.017766641 0.016981582 0.016603398 0.016278817 0.015799335
+#>  [36,] 0.02588305 0.024874343 0.024640683 0.024607179 0.024403087 0.023817046
+#>  [37,] 0.03517284 0.035136850 0.035629020 0.036034930 0.035959509 0.035187450
+#>  [38,] 0.04829055 0.049518992 0.050941991 0.051891641 0.051939885 0.050866384
+#>  [39,] 0.06628014 0.069103324 0.071682615 0.073279407 0.073422360 0.071885259
+#>  [40,] 0.09025995 0.095027259 0.098990356 0.101320231 0.101490921 0.099270071
+#>  [41,] 0.12134349 0.128391027 0.133938776 0.137046602 0.137122544 0.133928910
+#>  [42,] 0.16053700 0.170140805 0.177407310 0.181265810 0.181048441 0.176514576
+#>  [43,] 0.20862297 0.220937903 0.229939526 0.234411446 0.233603383 0.227276359
+#>  [44,] 0.26604424 0.281031243 0.291607071 0.296402608 0.294584269 0.285922048
+#>  [45,] 0.33280779 0.350154842 0.361903277 0.366536252 0.363143964 0.351515898
+#>  [46,] 0.40842783 0.427473064 0.439691292 0.443438876 0.437747058 0.422438841
+#>  [47,] 0.49192562 0.511592757 0.523227414 0.525099141 0.516209390 0.496432306
+#>  [48,] 0.58189568 0.600653029 0.610270862 0.608992833 0.595832590 0.570736491
+#>  [49,] 0.67663833 0.692491378 0.698277774 0.692297171 0.673630069 0.642319153
+#>  [50,] 0.77434666 0.784871462 0.784662210 0.772175398 0.746624331 0.708174543
+#>  [51,] 0.87332637 0.875746042 0.867093815 0.846098546 0.812181003 0.765657694
+#>  [52,] 0.97222023 0.963521306 0.943793621 0.912162511 0.868335959 0.812810350
+#>  [53,] 1.07020855 1.047287888 1.013788551 0.969357657 0.914071036 0.848633908
+#>  [54,] 1.16716114 1.126989534 1.077091792 1.017755481 0.949501523 0.873272586
+#>  [55,] 1.26372513 1.203511076 1.134788722 1.058590764 0.975953321 0.888084884
+#>  [56,] 1.36134251 1.278680073 1.189023257 1.094234642 0.995925812 0.895599970
+#>  [57,] 1.46220003 1.355187806 1.242893326 1.128069889 1.012953655 0.899373345
+#>  [58,] 1.56911890 1.436442544 1.300273474 1.164290671 1.031392853 0.903768884
+#>  [59,] 1.68539230 1.526369908 1.365585581 1.207652933 1.056161089 0.913699486
+#>  [60,] 1.81457703 1.629172693 1.443535880 1.263198604 1.092459303 0.934355659
+#>  [61,] 1.96024274 1.749058062 1.538830337 1.335969276 1.145492997 0.970942347
+#>  [62,] 2.12568199 1.889936909 1.655874493 1.430716617 1.220201392 1.028432719
+#>  [63,] 2.31358875 2.055101113 1.798461482 1.551611205 1.320994480 1.111337665
+#>  [64,] 2.52572183 2.246890592 1.969454936 1.701951495 1.451495133 1.223484623
+#>  [65,] 2.76258191 2.466372478 2.170481871 1.883880502 1.614287048 1.367800757
+#>  [66,] 3.02314268 2.713066487 2.401661780 2.098128043 1.810678096 1.546102866
+#>  [67,] 3.30468351 2.984759368 2.661408361 2.343807299 2.040499834 1.758907097
+#>  [68,] 3.60277015 3.277453193 2.946345211 2.618301971 2.301973295 2.005282112
+#>  [69,] 3.91141795 3.585484416 3.251373216 2.917280816 2.591675211 2.282775884
+#>  [70,] 4.22345047 3.901832750 3.569914108 3.234867927 2.904634997 2.587446456
+#>  [71,] 4.53103823 4.218613215 3.894332953 3.563980200 3.234580850 2.914019523
+#>  [72,] 4.82637131 4.527715565 4.216515727 3.896820476 3.574334709 3.256181670
+#>  [73,] 5.10239407 4.821528068 4.528551307 4.225489747 3.916333631 3.606999462
+#>  [74,] 5.35351202 5.093662456 4.823445025 4.542658858 4.253232722 3.959434057
+#>  [75,] 5.57617669 5.339587417 5.095777162 4.842222882 4.578525405 4.306901050
+#>  [76,] 5.76926229 5.557081096 5.342216753 5.119852469 4.887103028 4.643808082
+#>  [77,] 5.93416929 5.746428682 5.561809847 5.373357773 5.175669954 4.965990953
+#>  [78,] 6.07462113 5.910318065 5.755981984 5.602793518 5.442935080 5.270965965
+#>  [79,] 6.19615847 6.053422574 5.928226578 5.810259719 5.689519313 5.557926865
+#>  [80,] 6.30537596 6.181701856 6.083492581 5.999391831 5.917553407 5.827443764
+#>  [81,] 6.40898474 6.301495098 6.227332228 6.174584238 6.129991373 6.080870693
+#>  [82,] 6.51281302 6.418517900 6.364915450 6.340044888 6.329725119 6.319533296
+#>  [83,] 6.62087025 6.536896560 6.500050977 6.498824175 6.518642733 6.543834957
+#>  [84,] 6.73459386 6.658373627 6.634364060 6.651982900 6.696807503 6.752467178
+#>  [85,] 6.85237172 6.781793964 6.766760055 6.798050443 6.861930305 6.941916265
+#>  [86,] 6.96939679 6.902937034 6.893254731 6.932873349 7.009257296 7.106410416
+#>  [87,] 7.07787564 7.014713114 7.007190004 7.049879108 7.131907853 7.238355179
+#>  [88,] 7.16759184 7.107705617 7.099799663 7.140704885 7.221601391 7.329188469
+#>  [89,] 7.22682089 7.171029002 7.161061984 7.196093379 7.269640636 7.370490056
+#>  [90,] 7.24359117 7.193475508 7.180778566 7.206952029 7.267998764 7.355141372
+#>  [91,] 7.20725776 7.164919920 7.149832635 7.165497602 7.210389085 7.278362172
+#>  [92,] 7.11027684 7.077907360 7.061571151 7.066432272 7.093249169 7.138527954
+#>  [93,] 6.94993225 6.929246306 6.913192571 6.908079347 6.916599471 6.937745477
+#>  [94,] 6.72961133 6.721285890 6.706905042 6.693327143 6.684702521 6.682180934
+#>  [95,]         NA 6.462436949 6.450493748 6.430112862 6.406355377 6.382076551
+#>  [96,]         NA          NA          NA          NA 6.094549576 6.051290736
+#>  [97,]         NA          NA          NA          NA          NA          NA
+#>  [98,]         NA          NA          NA          NA          NA          NA
+#>  [99,]         NA          NA          NA          NA          NA          NA
 #> [100,]         NA          NA          NA          NA          NA          NA
-#>              [,48]       [,49]       [,50]       [,51]       [,52]       [,53]
-#>   [1,]          NA          NA          NA          NA          NA          NA
-#>   [2,] 0.013678145 0.011444723 0.009537174 0.007916910 0.006547885 0.005396924
-#>   [3,] 0.013645235 0.011378519 0.009450087 0.007818366 0.006444856 0.005294396
-#>   [4,] 0.013486878 0.011209015 0.009278674 0.007651581 0.006287082 0.005148342
-#>   [5,] 0.013202581 0.010936850 0.009024263 0.007418245 0.006076388 0.004960563
-#>   [6,] 0.012798155 0.010567818 0.008692370 0.007123433 0.005817317 0.004735038
-#>   [7,] 0.012284867 0.010112084 0.008291993 0.006774976 0.005516587 0.004477455
-#>   [8,] 0.011678290 0.009583184 0.007834744 0.006382726 0.005182467 0.004194684
-#>   [9,] 0.010997008 0.008996914 0.007333924 0.005957779 0.004824135 0.003894258
-#>  [10,] 0.010261312 0.008370264 0.006803638 0.005511753 0.004451093 0.003583893
-#>  [11,] 0.009492010 0.007720438 0.006258005 0.005056159 0.004072661 0.003271093
-#>  [12,] 0.008709416 0.007064055 0.005710532 0.004601902 0.003697596 0.002962848
-#>  [13,] 0.007932586 0.006416556 0.005173654 0.004158938 0.003333825 0.002665441
-#>  [14,] 0.007178803 0.005791826 0.004658456 0.003736073 0.002988306 0.002384352
-#>  [15,] 0.006463320 0.005202021 0.004174576 0.003340905 0.002667010 0.002124252
-#>  [16,] 0.005799340 0.004657597 0.003730251 0.002979895 0.002374985 0.001889086
-#>  [17,] 0.005198192 0.004167491 0.003332496 0.002658534 0.002116522 0.001682208
-#>  [18,] 0.004669682 0.003739435 0.002987389 0.002381588 0.001895361 0.001506569
-#>  [19,] 0.004222548 0.003380361 0.002700415 0.002153397 0.001714952 0.001364936
-#>  [20,] 0.003865006 0.003096862 0.002476862 0.001978212 0.001578732 0.001260128
-#>  [21,] 0.003605330 0.002895680 0.002322227 0.001860533 0.001490417 0.001195258
-#>  [22,] 0.003452427 0.002784195 0.002242624 0.001805444 0.001454275 0.001173968
-#>  [23,] 0.003416388 0.002770869 0.002245154 0.001818927 0.001475392 0.001200654
-#>  [24,] 0.003508967 0.002865651 0.002338236 0.001908136 0.001559901 0.001280662
-#>  [25,] 0.003743973 0.003080291 0.002531871 0.002081616 0.001715177 0.001420460
-#>  [26,] 0.004137543 0.003428570 0.002837831 0.002349469 0.001949977 0.001627772
-#>  [27,] 0.004708277 0.003926412 0.003269759 0.002723447 0.002274535 0.001911677
-#>  [28,] 0.005477229 0.004591874 0.003843170 0.003216965 0.002700597 0.002282660
-#>  [29,] 0.006467723 0.005445005 0.004575350 0.003845045 0.003241399 0.002752632
-#>  [30,] 0.007705012 0.006507583 0.005485161 0.004624180 0.003911594 0.003334908
-#>  [31,] 0.009215786 0.007802722 0.006592754 0.005572139 0.004727130 0.004044161
-#>  [32,] 0.011027544 0.009354400 0.007919211 0.006707724 0.005705118 0.004896365
-#>  [33,] 0.013167882 0.011186907 0.009486166 0.008050523 0.006863681 0.005908752
-#>  [34,] 0.015663742 0.013324311 0.011315427 0.009620678 0.008221866 0.007099815
-#>  [35,] 0.018540727 0.015789968 0.013428681 0.011438747 0.009799617 0.008489391
-#>  [36,] 0.021822548 0.018606198 0.015847350 0.013525711 0.011617917 0.010098895
-#>  [37,] 0.025530743 0.021794210 0.018592687 0.015903213 0.013699125 0.011951732
-#>  [38,] 0.029684795 0.025374396 0.021686218 0.018594108 0.016067609 0.014073983
-#>  [39,] 0.034302776 0.029367114 0.025150630 0.021623420 0.018750747 0.016495416
-#>  [40,] 0.039402659 0.033794077 0.029011200 0.025019800 0.021780372 0.019250893
-#>  [41,] 0.045004426 0.038680454 0.033297882 0.028817554 0.025194731 0.022382241
-#>  [42,] 0.051133058 0.044057773 0.038048093 0.033059315 0.029041022 0.025940629
-#>  [43,] 0.057822471 0.049967664 0.043310267 0.037799389 0.033378525 0.029989477
-#>  [44,] 0.065120408 0.056466460 0.049148160 0.043107780 0.038282340 0.034607906
-#>  [45,] 0.073094230 0.063630590 0.055645872 0.049074837 0.043847677 0.039894672
-#>  [46,] 0.081837468 0.071562646 0.062913449 0.055816422 0.050194606 0.045972511
-#>  [47,] 0.091476927 0.080397931 0.071092902 0.063479434 0.057473109 0.052992740
-#>  [48,] 0.102180050 0.090311201 0.080364378 0.072247445 0.065868217 0.061139932
-#>  [49,] 0.114162153 0.101523257 0.090952155 0.082346141 0.075604946 0.070636371
-#>  [50,] 0.127693080 0.114306957 0.103130065 0.094048211 0.086952688 0.081745999
-#>  [51,] 0.143102771 0.128992180 0.117225896 0.107677242 0.100228655 0.094777460
-#>  [52,] 0.160785203 0.145969209 0.133624287 0.123610169 0.115799951 0.110085831
-#>  [53,] 0.181200137 0.165690030 0.152767614 0.142277816 0.134083805 0.128072627
-#>  [54,] 0.204872171 0.188667037 0.175154398 0.164163054 0.155545548 0.149183644
-#>  [55,] 0.232386640 0.215468718 0.201334822 0.189796196 0.180693943 0.173904289
-#>  [56,] 0.264382033 0.246712003 0.231903038 0.219747312 0.210073564 0.202752098
-#>  [57,] 0.301538744 0.283051095 0.267486106 0.254615322 0.244254094 0.236266297
-#>  [58,] 0.344564195 0.325162812 0.308729583 0.295013864 0.283816534 0.274994422
-#>  [59,] 0.394174559 0.373728684 0.356280007 0.341554197 0.329336570 0.319476214
-#>  [60,] 0.451073595 0.429414304 0.410764762 0.394825613 0.381365571 0.370225262
-#>  [61,] 0.515929353 0.492846671 0.472770068 0.455374088 0.440409939 0.427709105
-#>  [62,] 0.589349720 0.564590519 0.542818086 0.523680159 0.506909781 0.492328733
-#>  [63,] 0.671858002 0.645124823 0.621344307 0.600137205 0.581218087 0.564398681
-#>  [64,] 0.763869861 0.734820781 0.708676574 0.685031463 0.663581725 0.644129005
-#>  [65,] 0.865672954 0.833922677 0.805017090 0.778525163 0.754125660 0.731610548
-#>  [66,] 0.977410583 0.942532900 0.910428770 0.880644118 0.852841727 0.826804836
-#>  [67,] 1.099070466 1.060602275 1.024827042 0.991270928 0.959583127 0.929539757
-#>  [68,] 1.230479434 1.187926508 1.147977957 1.110144630 1.074065494 1.039511917
-#>  [69,] 1.371304461 1.324149149 1.279502983 1.236867197 1.195874945 1.156296054
-#>  [70,] 1.521059885 1.468770924 1.418890344 1.370916738 1.324482952 1.279361370
-#>  [71,] 1.679120159 1.621164723 1.565512157 1.511666620 1.459267246 1.408093985
-#>  [72,] 1.844736858 1.780594931 1.718645976 1.658409081 1.599537292 1.541824007
-#>  [73,] 2.017058185 1.946239217 1.877498809 1.810381321 1.744562242 1.679855087
-#>  [74,] 2.195148794 2.117210495 2.041231168 1.966791524 1.893598733 1.821493741
-#>  [75,] 2.378007552 2.292576503 2.208978457 2.126841962 2.045915561 1.966075366
-#>  [76,] 2.564580859 2.471374433 2.379866944 2.289746283 2.200812154 2.112983723
-#>  [77,] 2.753769471 2.652618330 2.553021833 2.454738258 2.357627960 2.261660860
-#>  [78,] 2.944427318 2.835297566 2.727565504 2.621069880 2.515740429 2.411604943
-#>  [79,] 3.135351726 3.018365531 2.902604879 2.787997541 2.674550111 2.562354359
-#>  [80,] 3.325265462 3.200718841 3.077207989 2.954756184 2.833452599 2.713457638
-#>  [81,] 3.512792293 3.381168585 3.250371160 3.120522696 2.991798424 2.864430140
-#>  [82,] 3.696428921 3.558406443 3.420979571 3.284371236 3.148843512 3.014700069
-#>  [83,] 3.874517242 3.730969685 3.587765244 3.445224551 3.303694285 3.163547850
-#>  [84,] 4.045221643 3.897209950 3.749267513 3.601806503 3.455252707 3.310044287
-#>  [85,] 4.206516383 4.055271155 3.903801632 3.752601714 3.602167458 3.452993886
-#>  [86,] 4.356187857 4.203081827 4.049441262 3.895828478 3.742797746 3.590890189
-#>  [87,] 4.491855749 4.338366424 4.184019952 4.029430625 3.875195946 3.721889770
-#>  [88,] 4.611015604 4.458678896 4.305155586 4.151092951 3.997114317 3.843810729
-#>  [89,] 4.711103490 4.561459912 4.410299954 4.258283112 4.106039401 3.954159944
-#>  [90,] 4.789581176 4.644116948 4.496813438 4.348320760 4.199255622 4.050191297
-#>  [91,] 4.844037977 4.704124100 4.562062395 4.418472223 4.273937100 4.128994603
-#>  [92,] 4.872303315 4.739136256 4.603534489 4.466066594 4.327264183 4.187612325
-#>  [93,] 4.872562411 4.747110413 4.618965150 4.488626859 4.356558760 4.223178607
-#>  [94,] 4.843466526 4.726425652 4.606466844 4.484007908 4.359430407 4.233072893
-#>  [95,] 4.784228978 4.675992784 4.564651946 4.450532098 4.333923935 4.215078650
-#>  [96,] 4.694698747 4.595344916 4.492739977 4.387112614 4.278658152 4.167536607
-#>  [97,] 4.575404916 4.484701238 4.390640563 4.293355159 4.192945560 4.089481498
-#>  [98,] 4.427567186 4.344998032 4.259004920 4.169629566 4.076883435 3.980751687
-#>  [99,] 4.253070373 4.177883250 4.099240654 4.017104623 3.931408157 3.842062162
-#> [100,]          NA          NA          NA          NA          NA          NA
+#>              [,34]        [,35]        [,36]        [,37]        [,38]
+#>   [1,]          NA           NA           NA           NA           NA
+#>   [2,]          NA           NA           NA           NA           NA
+#>   [3,]          NA           NA           NA 0.0161434742 0.0121822580
+#>   [4,] 0.040037067 0.0315879684 0.0244394496 0.0185526291 0.0138266895
+#>   [5,] 0.046076554 0.0358790580 0.0274015648 0.0205378597 0.0151168006
+#>   [6,] 0.051100245 0.0392691574 0.0296060566 0.0219129319 0.0159331487
+#>   [7,] 0.054638855 0.0414460182 0.0308548320 0.0225590309 0.0162094330
+#>   [8,] 0.056384704 0.0422318059 0.0310562962 0.0224383032 0.0159386924
+#>   [9,] 0.056228053 0.0416006277 0.0302311668 0.0215930702 0.0151693439
+#>  [10,] 0.054258246 0.0396699535 0.0284997639 0.0201324465 0.0139930165
+#>  [11,] 0.050733238 0.0366705964 0.0260554653 0.0182105129 0.0125275632
+#>  [12,] 0.046027272 0.0329037155 0.0231311540 0.0160012480 0.0108990292
+#>  [13,] 0.040569365 0.0286944933 0.0199656705 0.0136750889 0.0092258233
+#>  [14,] 0.034784766 0.0243509341 0.0167758707 0.0113806663 0.0076072184
+#>  [15,] 0.029048437 0.0201334470 0.0137375972 0.0092334773 0.0061170028
+#>  [16,] 0.023655365 0.0162375622 0.0109764397 0.0073115676 0.0048019699
+#>  [17,] 0.018808255 0.0127891832 0.0085671981 0.0056570426 0.0036841794
+#>  [18,] 0.014619959 0.0098497589 0.0065397661 0.0042815683 0.0027655910
+#>  [19,] 0.011126251 0.0074278407 0.0048887503 0.0031739167 0.0020337169
+#>  [20,] 0.008304127 0.0054935206 0.0035843704 0.0023078981 0.0014672138
+#>  [21,] 0.006091465 0.0039929177 0.0025827984 0.0016495298 0.0010407230
+#>  [22,] 0.004405048 0.0028608540 0.0018348333 0.0011628266 0.0007286483
+#>  [23,] 0.003155296 0.0020308350 0.0012925066 0.0008140802 0.0005078762
+#>  [24,] 0.002257237 0.0014422746 0.0009137575 0.0005748464 0.0003596689
+#>  [25,] 0.001638137 0.0010454784 0.0006656888 0.0004240890 0.0002711010
+#>  [26,] 0.001242764 0.0008052597 0.0005271278 0.0003500624 0.0002364897
+#>  [27,] 0.001037578 0.0007042280 0.0004913202 0.0003525755 0.0002593110
+#>  [28,] 0.001015218 0.0007468363 0.0005696059 0.0004462925 0.0003551059
+#>  [29,] 0.001200576 0.0009652184 0.0007968847 0.0006657050 0.0005558653
+#>  [30,] 0.001659599 0.0014276928 0.0012395600 0.0010723094 0.0009163130
+#>  [31,] 0.002511568 0.0022505163 0.0020064046 0.0017643293 0.0015223384
+#>  [32,] 0.003945071 0.0036129763 0.0032623607 0.0028889479 0.0025015230
+#>  [33,] 0.006237005 0.0057751349 0.0052446040 0.0046564279 0.0040352015
+#>  [34,] 0.009772777 0.0090964681 0.0082792440 0.0073546572 0.0063707882
+#>  [35,] 0.015064410 0.0140522985 0.0127958361 0.0113616246 0.0098322192
+#>  [36,] 0.022761671 0.0212434872 0.0193356050 0.0171522186 0.0148254302
+#>  [37,] 0.033650001 0.0313936270 0.0285482031 0.0252948235 0.0218350158
+#>  [38,] 0.048628369 0.0453274135 0.0411713507 0.0364327971 0.0314079089
+#>  [39,] 0.068660769 0.0639244829 0.0579882941 0.0512464549 0.0441204058
+#>  [40,] 0.094697459 0.0880452315 0.0797600570 0.0703930068 0.0605264291
+#>  [41,] 0.127566379 0.1184291990 0.1071331463 0.0944251326 0.0810877025
+#>  [42,] 0.167841294 0.1555722754 0.1405284960 0.1236933729 0.1060903306
+#>  [43,] 0.215700312 0.1995955376 0.1800233111 0.1582426427 0.1355566377
+#>  [44,] 0.270795034 0.2501246311 0.2252429320 0.1977179241 0.1691651349
+#>  [45,] 0.332155018 0.3062026287 0.2752834171 0.2412972814 0.2061940818
+#>  [46,] 0.398152649 0.3662596157 0.3286857589 0.2876704935 0.2455042111
+#>  [47,] 0.466548710 0.4281577330 0.3834785395 0.3350779696 0.2855730738
+#>  [48,] 0.534628819 0.4893209535 0.4372972742 0.3814171036 0.3245870702
+#>  [49,] 0.599426669 0.5469456081 0.4875767241 0.4244127449 0.3605883230
+#>  [50,] 0.658014211 0.5982730063 0.5317992236 0.4618368780 0.3916637067
+#>  [51,] 0.707825081 0.6408925707 0.5677704045 0.4917523940 0.4161546732
+#>  [52,] 0.746968951 0.6730359056 0.5938864731 0.5127495007 0.4328611243
+#>  [53,] 0.774493656 0.6938214442 0.6093564878 0.5241426933 0.4412120380
+#>  [54,] 0.790559535 0.7034164159 0.6143495148 0.5261018321 0.4413803170
+#>  [55,] 0.796504948 0.7030965413 0.6100489450 0.5197017660 0.4343285773
+#>  [56,] 0.794800100 0.6952010357 0.5986119121 0.5068887153 0.4217842842
+#>  [57,] 0.788903872 0.6829971845 0.5830470217 0.4903750995 0.4061540868
+#>  [58,] 0.783051110 0.6704810492 0.5670349494 0.4734845338 0.3903957008
+#>  [59,] 0.782003215 0.6621461411 0.5547214085 0.4599731121 0.3778693543
+#>  [60,] 0.790792127 0.6627494536 0.5505098214 0.4538511656 0.3721890686
+#>  [61,] 0.814478746 0.6770955193 0.5588729514 0.4592224712 0.3770877800
+#>  [62,] 0.857934752 0.7098472123 0.5841915283 0.4801477959 0.3963016457
+#>  [63,] 0.925645650 0.7653606398 0.6306169663 0.5205297855 0.4334704904
+#>  [64,] 1.021526253 0.8475340058 0.7019477814 0.5840093676 0.4920457370
+#>  [65,] 1.148739433 0.9596587987 0.8015072339 0.6738618436 0.5751958469
+#>  [66,] 1.309514809 1.1042661839 0.9320133121 0.7928839644 0.6857024399
+#>  [67,] 1.504973993 1.2829704090 1.0954400524 0.9432702605 0.8258466271
+#>  [68,] 1.734979816 1.4963214709 1.2928788002 1.1264854200 0.9972924668
+#>  [69,] 1.998035150 1.7436880730 1.5244164748 1.3431469610 1.2009804420
+#>  [70,] 2.291259871 2.0231964235 1.7890528602 1.5929367645 1.4370466741
+#>  [71,] 2.610470805 2.3317493846 2.0846791959 1.8745602703 1.7047826330
+#>  [72,] 2.950379642 2.6651438649 2.4081358790 2.1857685227 2.0026460185
+#>  [73,] 3.304908963 3.0182931366 2.7553587244 2.5234516986 2.3283275704
+#>  [74,] 3.667608795 3.3855461799 3.1216118141 2.8838040493 2.6788718228
+#>  [75,] 4.032137002 3.7610792021 3.5017909185 3.2625493757 3.0508421547
+#>  [76,] 4.392748162 4.1393160406 3.8907648758 3.6552025914 3.4405107021
+#>  [77,] 4.744719471 4.5153159357 4.2837040446 4.0573265217 3.8440406485
+#>  [78,] 5.084632721 4.8850529470 4.6763282500 4.4647261281 4.2576132249
+#>  [79,] 5.410434375 5.2455077417 5.0649982462 4.8735111311 4.6774397410
+#>  [80,] 5.721218050 5.5945079712 5.4465840655 5.2799623970 5.0995999261
+#>  [81,] 6.016719608 5.9302946096 5.8180793363 5.6801676407 5.5196729369
+#>  [82,] 6.296581889 6.2508580772 6.1759947491 6.0694522868 5.9321829931
+#>  [83,] 6.559520689 6.5531677663 6.5156461795 6.4417137468 6.3299620872
+#>  [84,] 6.802582882 6.8324876545 6.8305294004 6.7888485722 6.7036157641
+#>  [85,] 7.020704955 7.0819987834 7.1120109536 7.1005074808 7.0413295684
+#>  [86,] 7.206737022 7.2929122876 7.3495344804 7.3643899604 7.3292372156
+#>  [87,] 7.351994790 7.4551502712 7.5314340881 7.5671832679 7.5524673295
+#>  [88,] 7.447266665 7.5585207179 7.6462825627 7.6960776304 7.6968068133
+#>  [89,] 7.484081365 7.5941663452 7.6845337237 7.7406017854 7.7507157905
+#>  [90,] 7.455980315 7.5559824398 7.6401091743 7.6943906708 7.7072753970
+#>  [91,] 7.359563650 7.4417125032 7.5115791173 7.5564795720 7.5656138480
+#>  [92,] 7.195174589 7.2535390093 7.3027019048 7.3318347925 7.3314674683
+#>  [93,] 6.967202795 6.9981403889 7.0222727922 7.0310417283 7.0167615727
+#>  [94,] 6.684058408 6.6863101228 6.6834082287 6.6692932038 6.6383572417
+#>  [95,] 6.357853102 6.3322680869 6.3024790149 6.2649608756 6.2163002899
+#>  [96,] 6.003734630 5.9527264406 5.8978690848 5.8380339879 5.7719522783
+#>  [97,] 5.638725052 5.5656542995 5.4886093185 5.4085848082 5.3262711974
+#>  [98,]          NA           NA           NA 4.9952475924 4.8983069260
+#>  [99,]          NA           NA           NA           NA           NA
+#> [100,]          NA           NA           NA           NA           NA
+#>               [,39]        [,40]        [,41]        [,42]        [,43]
+#>   [1,]           NA           NA           NA           NA           NA
+#>   [2,]           NA           NA 4.141959e-03 2.951857e-03 2.070391e-03
+#>   [3,] 0.0090286904 0.0065756056 4.708880e-03 3.317655e-03 2.301114e-03
+#>   [4,] 0.0101226730 0.0072846223 5.156147e-03 3.591866e-03 2.464099e-03
+#>   [5,] 0.0109337942 0.0077762168 5.441631e-03 3.749086e-03 2.544628e-03
+#>   [6,] 0.0113886205 0.0080073997 5.541657e-03 3.777342e-03 2.537441e-03
+#>   [7,] 0.0114538843 0.0079644592 5.453214e-03 3.678823e-03 2.446732e-03
+#>   [8,] 0.0111383911 0.0076626108 5.192611e-03 3.468269e-03 2.284621e-03
+#>   [9,] 0.0104880006 0.0071410990 4.791257e-03 3.169600e-03 2.068626e-03
+#>  [10,] 0.0095754977 0.0064552731 4.289749e-03 2.811688e-03 1.818728e-03
+#>  [11,] 0.0084879472 0.0056675242 3.731596e-03 2.424130e-03 1.554605e-03
+#>  [12,] 0.0073141613 0.0048388485 3.157704e-03 2.033750e-03 1.293479e-03
+#>  [13,] 0.0061343563 0.0040223039 2.602372e-03 1.662236e-03 1.048770e-03
+#>  [14,] 0.0050131966 0.0032589864 2.091083e-03 1.325004e-03 8.295669e-04
+#>  [15,] 0.0039965105 0.0025765328 1.639987e-03 1.031163e-03 6.408007e-04
+#>  [16,] 0.0031112378 0.0019897138 1.256680e-03 7.842662e-04 4.838715e-04
+#>  [17,] 0.0023677317 0.0015024449 9.418193e-04 5.835302e-04 3.575239e-04
+#>  [18,] 0.0017634043 0.0011105135 6.910795e-04 4.251912e-04 2.587665e-04
+#>  [19,] 0.0012868042 0.0008044264 4.970874e-04 3.037866e-04 1.836991e-04
+#>  [20,] 0.0009214475 0.0005719684 3.510902e-04 2.132202e-04 1.281787e-04
+#>  [21,] 0.0006490085 0.0004002582 2.442525e-04 1.475638e-04 8.830666e-05
+#>  [22,] 0.0004517314 0.0002772580 1.685845e-04 1.016181e-04 6.076191e-05
+#>  [23,] 0.0003141318 0.0001928235 1.175828e-04 7.130139e-05 4.303532e-05
+#>  [24,] 0.0002241936 0.0001394627 8.671540e-05 5.396262e-05 3.363501e-05
+#>  [25,] 0.0001743527 0.0001130262 7.391576e-05 4.873943e-05 3.234605e-05
+#>  [26,] 0.0001626098 0.0001135817 8.026899e-05 5.709124e-05 4.063809e-05
+#>  [27,] 0.0001941423 0.0001467483 1.110935e-04 8.365489e-05 6.232485e-05
+#>  [28,] 0.0002837980 0.0002257791 1.776317e-04 1.375789e-04 1.045885e-04
+#>  [29,] 0.0004598475 0.0003746771 2.995629e-04 2.344941e-04 1.794827e-04
+#>  [30,] 0.0007693165 0.0006325895 5.085233e-04 3.992554e-04 3.060120e-04
+#>  [31,] 0.0012850872 0.0010596192 8.527309e-04 6.695253e-04 5.128350e-04
+#>  [32,] 0.0021147011 0.0017439840 1.402653e-03 1.100143e-03 8.415459e-04
+#>  [33,] 0.0034103796 0.0028101199 2.257388e-03 1.768016e-03 1.350333e-03
+#>  [34,] 0.0053791909 0.0044268467 3.551051e-03 2.776996e-03 2.117597e-03
+#>  [35,] 0.0082915645 0.0068141321 5.458013e-03 4.261824e-03 3.244858e-03
+#>  [36,] 0.0124855899 0.0102463767 8.195344e-03 6.389905e-03 4.858005e-03
+#>  [37,] 0.0183639067 0.0150496454 1.202044e-02 9.359344e-03 7.105724e-03
+#>  [38,] 0.0263797581 0.0215900942 1.722170e-02 1.339163e-02 1.015391e-02
+#>  [39,] 0.0370091979 0.0302511921 2.410034e-02 1.871752e-02 1.417500e-02
+#>  [40,] 0.0507077632 0.0413984207 3.294241e-02 2.555544e-02 1.933170e-02
+#>  [41,] 0.0678522350 0.0553320060 4.398147e-02 3.408273e-02 2.575548e-02
+#>  [42,] 0.0886712814 0.0722307950 5.735432e-02 4.440172e-02 3.352117e-02
+#>  [43,] 0.1131723749 0.0920932875 7.305474e-02 5.650431e-02 4.262060e-02
+#>  [44,] 0.1410756890 0.1146844882 9.089182e-02 7.024026e-02 5.293907e-02
+#>  [45,] 0.1717678016 0.1394989442 1.104613e-01 8.529554e-02 6.423953e-02
+#>  [46,] 0.2042881039 0.1657503788 1.311380e-01 1.011869e-01 7.615906e-02
+#>  [47,] 0.2373582275 0.1923962523 1.520958e-01 1.172782e-01 8.822156e-02
+#>  [48,] 0.2694595185 0.2182013400 1.723585e-01 1.328202e-01 9.986880e-02
+#>  [49,] 0.2989562337 0.2418385234 1.908807e-01 1.470137e-01 1.105093e-01
+#>  [50,] 0.3242540171 0.2620184921 2.066515e-01 1.590917e-01 1.195815e-01
+#>  [51,] 0.3439760571 0.2776343229 2.188109e-01 1.684114e-01 1.266267e-01
+#>  [52,] 0.3571348790 0.2879033422 2.267652e-01 1.745466e-01 1.313626e-01
+#>  [53,] 0.3632772617 0.2924882869 2.302870e-01 1.773707e-01 1.337521e-01
+#>  [54,] 0.3625836689 0.2915828667 2.295891e-01 1.771206e-01 1.340602e-01
+#>  [55,] 0.3559111655 0.2859528088 2.253644e-01 1.744371e-01 1.328947e-01
+#>  [56,] 0.3447783536 0.2769309876 2.187917e-01 1.703793e-01 1.312294e-01
+#>  [57,] 0.3313001875 0.2663724786 2.115091e-01 1.664162e-01 1.304112e-01
+#>  [58,] 0.3180873729 0.2565805658 2.055648e-01 1.643988e-01 1.321501e-01
+#>  [59,] 0.3081278799 0.2502166517 2.033529e-01 1.665180e-01 1.384959e-01
+#>  [60,] 0.3046664555 0.2502053924 2.075403e-01 1.752499e-01 1.517979e-01
+#>  [61,] 0.3110927201 0.2596419846 2.209893e-01 1.932891e-01 1.746446e-01
+#>  [62,] 0.3308413212 0.2817029860 2.466737e-01 2.234661e-01 2.097791e-01
+#>  [63,] 0.3673010185 0.3195573737 2.875862e-01 2.686456e-01 2.599847e-01
+#>  [64,] 0.4237255912 0.3762724659 3.466323e-01 3.316036e-01 3.279413e-01
+#>  [65,] 0.5031393266 0.4547107620 4.265114e-01 4.148859e-01 4.160584e-01
+#>  [66,] 0.6082335041 0.5574183433 5.295891e-01 5.206600e-01 5.263016e-01
+#>  [67,] 0.7412563869 0.6865116901 6.577747e-01 6.505770e-01 6.600350e-01
+#>  [68,] 0.9039055761 0.8435752739 8.124195e-01 8.056659e-01 8.179090e-01
+#>  [69,] 1.0972358666 1.0295848134 9.942548e-01 9.862842e-01 9.998189e-01
+#>  [70,] 1.3215964326 1.2448692696 1.203382e+00 1.192136e+00 1.204951e+00
+#>  [71,] 1.5766080674 1.4891187118 1.439318e+00 1.422365e+00 1.431920e+00
+#>  [72,] 1.8611854808 1.7614369067 1.701097e+00 1.675702e+00 1.678969e+00
+#>  [73,] 2.1736032118 2.0604294955 1.987395e+00 1.950649e+00 1.944222e+00
+#>  [74,] 2.5115980196 2.3843130710 2.296667e+00 2.245662e+00 2.225918e+00
+#>  [75,] 2.8724957113 2.7310277399 2.627274e+00 2.559302e+00 2.522602e+00
+#>  [76,] 3.2533446359 3.0983339968 2.977557e+00 2.890320e+00 2.833246e+00
+#>  [77,] 3.6510294183 3.4838709709 3.345865e+00 3.237666e+00 3.157245e+00
+#>  [78,] 4.0623266674 3.8851456748 3.730484e+00 3.600381e+00 3.494309e+00
+#>  [79,] 4.4838534322 4.2994143472 4.129463e+00 3.977370e+00 3.844196e+00
+#>  [80,] 4.9118582275 4.7234154935 4.540281e+00 4.367026e+00 4.206299e+00
+#>  [81,] 5.3418252000 5.1529315345 4.959362e+00 4.766688e+00 4.579064e+00
+#>  [82,] 5.7679125518 5.5822015317 5.381448e+00 5.171972e+00 4.959273e+00
+#>  [83,] 6.1823234397 6.0032802936 5.798931e+00 5.576056e+00 5.341287e+00
+#>  [84,] 6.5747914026 6.4055217477 6.201310e+00 5.969099e+00 5.716393e+00
+#>  [85,] 6.9324182814 6.7754232207 6.575013e+00 6.338014e+00 6.072509e+00
+#>  [86,] 7.2400923705 7.0970628878 6.903821e+00 6.666833e+00 6.394461e+00
+#>  [87,] 7.4816145444 7.3532681787 7.170036e+00 6.937830e+00 6.665010e+00
+#>  [88,] 7.6414789487 7.5274725606 7.356361e+00 7.133379e+00 6.866626e+00
+#>  [89,] 7.7070403032 7.6059963431 7.448250e+00 7.238309e+00 6.983806e+00
+#>  [90,] 7.6706276948 7.5802998712 7.436261e+00 7.242318e+00 7.005492e+00
+#>  [91,] 7.5311101360 7.4486846978 7.317880e+00 7.141893e+00 6.927055e+00
+#>  [92,] 7.2945214201 7.2170079248 7.098338e+00 6.941243e+00 6.751345e+00
+#>  [93,] 6.9735895336 6.8982145321 6.790202e+00 6.651981e+00 6.488498e+00
+#>  [94,] 6.5863078061 6.5108058168 6.411811e+00 6.291608e+00 6.154538e+00
+#>  [95,] 6.1539203001 6.0766351239 5.984966e+00 5.881188e+00 5.769117e+00
+#>  [96,] 5.6987807806 5.6185506118 5.532432e+00 5.442781e+00 5.352973e+00
+#>  [97,] 5.2424535203 5.1583409931 5.075766e+00 4.997218e+00 4.925709e+00
+#>  [98,] 4.8042046446 4.7152159670 4.633796e+00 4.562591e+00 4.504328e+00
+#>  [99,]           NA           NA 4.221734e+00 4.153506e+00 4.102608e+00
+#> [100,]           NA           NA           NA           NA           NA
+#>               [,44]        [,45]        [,46]        [,47]        [,48]
+#>   [1,]           NA           NA           NA           NA           NA
+#>   [2,] 1.429973e-03 9.731354e-04 6.528897e-04 4.320922e-04 2.822469e-04
+#>   [3,] 1.572166e-03 1.058693e-03 7.030830e-04 4.607424e-04 2.981060e-04
+#>   [4,] 1.665722e-03 1.110225e-03 7.300230e-04 4.738358e-04 3.037585e-04
+#>   [5,] 1.702500e-03 1.123493e-03 7.316844e-04 4.705363e-04 2.989637e-04
+#>   [6,] 1.680844e-03 1.098583e-03 7.088580e-04 4.518021e-04 2.846010e-04
+#>   [7,] 1.605238e-03 1.039481e-03 6.647534e-04 4.200581e-04 2.624192e-04
+#>   [8,] 1.485047e-03 9.530932e-04 6.042804e-04 3.786896e-04 2.346925e-04
+#>   [9,] 1.332687e-03 8.479754e-04 5.331899e-04 3.314777e-04 2.038571e-04
+#>  [10,] 1.161650e-03 7.330380e-04 4.572480e-04 2.820836e-04 1.721975e-04
+#>  [11,] 9.847472e-04 6.164563e-04 3.815751e-04 2.336581e-04 1.416197e-04
+#>  [12,] 8.128130e-04 5.049164e-04 3.102201e-04 1.886086e-04 1.135299e-04
+#>  [13,] 6.539747e-04 4.032369e-04 2.459793e-04 1.485225e-04 8.880847e-05
+#>  [14,] 5.134516e-04 3.143281e-04 1.904230e-04 1.142147e-04 6.785798e-05
+#>  [15,] 3.937769e-04 2.394015e-04 1.440678e-04 8.585807e-05 5.069634e-05
+#>  [16,] 2.952861e-04 1.783271e-04 1.066261e-04 6.315238e-05 3.706808e-05
+#>  [17,] 2.167245e-04 1.300420e-04 7.727510e-05 4.549677e-05 2.655267e-05
+#>  [18,] 1.558516e-04 9.293994e-05 5.490172e-05 3.214131e-05 1.865666e-05
+#>  [19,] 1.099657e-04 6.519668e-05 3.830135e-05 2.230599e-05 1.288376e-05
+#>  [20,] 7.631197e-05 4.501587e-05 2.632310e-05 1.526521e-05 8.783176e-06
+#>  [21,] 5.237288e-05 3.079907e-05 1.796778e-05 1.040329e-05 5.980545e-06
+#>  [22,] 3.606383e-05 2.125903e-05 1.245268e-05 7.251049e-06 4.198319e-06
+#>  [23,] 2.587399e-05 1.550447e-05 9.262494e-06 5.516456e-06 3.274145e-06
+#>  [24,] 2.100200e-05 1.313014e-05 8.209246e-06 5.124172e-06 3.186760e-06
+#>  [25,] 2.154391e-05 1.435135e-05 9.527053e-06 6.281113e-06 4.100350e-06
+#>  [26,] 2.879828e-05 2.022726e-05 1.403156e-05 9.587524e-06 6.440051e-06
+#>  [27,] 4.576145e-05 3.302303e-05 2.337804e-05 1.621622e-05 1.101330e-05
+#>  [28,] 7.789278e-05 5.676650e-05 4.045588e-05 2.818506e-05 1.919341e-05
+#>  [29,] 1.342308e-04 9.805558e-05 6.995775e-05 4.874829e-05 3.318201e-05
+#>  [30,] 2.289288e-04 1.671635e-04 1.191553e-04 8.292743e-05 5.636371e-05
+#>  [31,] 3.832427e-04 2.794632e-04 1.988947e-04 1.381903e-04 9.375802e-05
+#>  [32,] 6.279324e-04 4.571422e-04 3.247904e-04 2.252619e-04 1.525571e-04
+#>  [33,] 1.005928e-03 7.310965e-04 5.185388e-04 3.590130e-04 2.427126e-04
+#>  [34,] 1.574954e-03 1.142785e-03 8.091955e-04 5.593200e-04 3.775002e-04
+#>  [35,] 2.409610e-03 1.745685e-03 1.234170e-03 8.517258e-04 5.739496e-04
+#>  [36,] 3.602227e-03 2.605864e-03 1.839593e-03 1.267673e-03 8.529870e-04
+#>  [37,] 5.261655e-03 3.801065e-03 2.679653e-03 1.844031e-03 1.239108e-03
+#>  [38,] 7.509101e-03 5.417692e-03 3.814461e-03 2.621626e-03 1.759395e-03
+#>  [39,] 1.047027e-02 7.545167e-03 5.306108e-03 3.642553e-03 2.441723e-03
+#>  [40,] 1.426345e-02 1.026742e-02 7.212729e-03 4.946145e-03 3.312107e-03
+#>  [41,] 1.898377e-02 1.365167e-02 9.580738e-03 6.563732e-03 4.391243e-03
+#>  [42,] 2.468475e-02 1.773536e-02 1.243579e-02 8.512568e-03 5.690564e-03
+#>  [43,] 3.135913e-02 2.251264e-02 1.577352e-02 1.078967e-02 7.208266e-03
+#>  [44,] 3.892200e-02 2.792251e-02 1.955151e-02 1.336658e-02 8.926058e-03
+#>  [45,] 4.719947e-02 3.384116e-02 2.368432e-02 1.618634e-02 1.080751e-02
+#>  [46,] 5.592671e-02 4.008103e-02 2.804336e-02 1.916397e-02 1.279896e-02
+#>  [47,] 6.475790e-02 4.639876e-02 3.246326e-02 2.219175e-02 1.483399e-02
+#>  [48,] 7.329004e-02 5.251332e-02 3.675589e-02 2.515013e-02 1.684221e-02
+#>  [49,] 8.110029e-02 5.813458e-02 4.073231e-02 2.792499e-02 1.876314e-02
+#>  [50,] 8.779485e-02 6.300104e-02 4.423221e-02 3.043110e-02 2.056554e-02
+#>  [51,] 9.306571e-02 6.692454e-02 4.715983e-02 3.264176e-02 2.227253e-02
+#>  [52,] 9.675025e-02 6.983902e-02 4.952472e-02 3.462381e-02 2.399272e-02
+#>  [53,] 9.888896e-02 7.185011e-02 5.148559e-02 3.657759e-02 2.595731e-02
+#>  [54,] 9.977679e-02 7.328285e-02 5.339567e-02 3.888073e-02 2.856301e-02
+#>  [55,] 1.000053e-01 7.472533e-02 5.584792e-02 4.213485e-02 3.241965e-02
+#>  [56,] 1.004935e-01 7.706635e-02 5.971811e-02 4.721272e-02 3.840033e-02
+#>  [57,] 1.025077e-01 8.152508e-02 6.620265e-02 5.530227e-02 4.768964e-02
+#>  [58,] 1.076668e-01 8.966946e-02 7.684629e-02 6.794102e-02 6.182263e-02
+#>  [59,] 1.179340e-01 1.034181e-01 9.355226e-02 8.703188e-02 8.270434e-02
+#>  [60,] 1.355862e-01 1.250181e-01 1.185649e-01 1.148286e-01 1.125967e-01
+#>  [61,] 1.631585e-01 1.569899e-01 1.544136e-01 1.538783e-01 1.540590e-01
+#>  [62,] 2.033534e-01 2.020297e-01 2.038082e-01 2.069093e-01 2.098305e-01
+#>  [63,] 2.589125e-01 2.628660e-01 2.694803e-01 2.766603e-01 2.826492e-01
+#>  [64,] 3.324496e-01 3.420703e-01 3.539739e-01 3.656529e-01 3.750121e-01
+#>  [65,] 4.262575e-01 4.418369e-01 4.594004e-01 4.759274e-01 4.888948e-01
+#>  [66,] 5.421065e-01 5.637553e-01 5.871869e-01 6.087697e-01 6.254648e-01
+#>  [67,] 6.810660e-01 7.086096e-01 7.378560e-01 7.644746e-01 7.848305e-01
+#>  [68,] 8.433823e-01 8.762449e-01 9.108793e-01 9.421885e-01 9.658756e-01
+#>  [69,] 1.028442e+00 1.065534e+00 1.104646e+00 1.139875e+00 1.166220e+00
+#>  [70,] 1.234845e+00 1.274468e+00 1.316563e+00 1.354426e+00 1.382336e+00
+#>  [71,] 1.460575e+00 1.500364e+00 1.543300e+00 1.581921e+00 1.609810e+00
+#>  [72,] 1.703268e+00 1.740182e+00 1.781132e+00 1.818003e+00 1.843747e+00
+#>  [73,] 1.960511e+00 1.990881e+00 2.026357e+00 2.058331e+00 2.079233e+00
+#>  [74,] 2.230147e+00 2.249783e+00 2.275710e+00 2.299037e+00 2.311836e+00
+#>  [75,] 2.510520e+00 2.514876e+00 2.526718e+00 2.537136e+00 2.538053e+00
+#>  [76,] 2.800626e+00 2.785013e+00 2.777956e+00 2.770832e+00 2.755665e+00
+#>  [77,] 3.100141e+00 3.059978e+00 3.029162e+00 2.999690e+00 2.963977e+00
+#>  [78,] 3.409310e+00 3.340400e+00 3.281192e+00 3.224649e+00 3.163890e+00
+#>  [79,] 3.728676e+00 3.627496e+00 3.535798e+00 3.447853e+00 3.357805e+00
+#>  [80,] 4.058647e+00 3.922637e+00 3.795219e+00 3.672284e+00 3.549308e+00
+#>  [81,] 4.398883e+00 4.226727e+00 4.061570e+00 3.901175e+00 3.742627e+00
+#>  [82,] 4.747543e+00 4.539426e+00 4.336043e+00 4.137216e+00 3.941851e+00
+#>  [83,] 5.100475e+00 4.858281e+00 4.618002e+00 4.381609e+00 4.149962e+00
+#>  [84,] 5.450493e+00 5.177932e+00 4.904106e+00 4.633118e+00 4.367807e+00
+#>  [85,] 5.786982e+00 5.489601e+00 5.187673e+00 4.887300e+00 4.593214e+00
+#>  [86,] 6.096053e+00 5.781097e+00 5.458523e+00 5.136176e+00 4.820475e+00
+#>  [87,] 6.361435e+00 6.037541e+00 5.703499e+00 5.368536e+00 5.040437e+00
+#>  [88,] 6.566124e+00 6.242835e+00 5.907724e+00 5.570957e+00 5.241269e+00
+#>  [89,] 6.694591e+00 6.381723e+00 6.056481e+00 5.729465e+00 5.409881e+00
+#>  [90,] 6.735165e+00 6.442085e+00 6.137360e+00 5.831515e+00 5.533714e+00
+#>  [91,] 6.682045e+00 6.416942e+00 6.142237e+00 5.867894e+00 5.602544e+00
+#>  [92,] 6.536454e+00 6.305700e+00 6.068584e+00 5.834084e+00 5.609873e+00
+#>  [93,] 6.306607e+00 6.114287e+00 5.919779e+00 5.730753e+00 5.553587e+00
+#>  [94,] 6.006474e+00 5.854140e+00 5.704350e+00 5.563264e+00 5.435751e+00
+#>  [95,] 5.653676e+00 5.540314e+00 5.434360e+00 5.340385e+00 5.261668e+00
+#>  [96,] 5.267048e+00 5.189234e+00 5.123414e+00 5.072607e+00 5.038540e+00
+#>  [97,] 4.864494e+00 4.816690e+00 4.784854e+00 4.770586e+00 4.774206e+00
+#>  [98,] 4.461596e+00 4.436554e+00 4.430623e+00 4.444187e+00 4.476381e+00
+#>  [99,] 4.071107e+00 4.060402e+00 4.071003e+00 4.102344e+00 4.152647e+00
+#> [100,]           NA           NA           NA           NA           NA
+#>               [,49]        [,50]        [,51]        [,52]        [,53]
+#>   [1,]           NA           NA           NA           NA           NA
+#>   [2,] 1.820712e-04 1.160520e-04 7.313073e-05 4.558447e-05 2.812126e-05
+#>   [3,] 1.905398e-04 1.203763e-04 7.520915e-05 4.649485e-05 2.845581e-05
+#>   [4,] 1.924318e-04 1.205336e-04 7.468832e-05 4.580759e-05 2.782186e-05
+#>   [5,] 1.877739e-04 1.166474e-04 7.170747e-05 4.364428e-05 2.631382e-05
+#>   [6,] 1.772783e-04 1.092530e-04 6.664904e-05 4.026772e-05 2.410683e-05
+#>   [7,] 1.621615e-04 9.917224e-05 6.005413e-05 3.602661e-05 2.142129e-05
+#>   [8,] 1.439165e-04 8.736525e-05 5.252919e-05 3.129758e-05 1.848758e-05
+#>   [9,] 1.240847e-04 7.479096e-05 4.466144e-05 2.643507e-05 1.551675e-05
+#>  [10,] 1.040679e-04 6.229640e-05 3.695526e-05 2.173530e-05 1.268052e-05
+#>  [11,] 8.500098e-05 5.054674e-05 2.979479e-05 1.741693e-05 1.010160e-05
+#>  [12,] 6.769062e-05 3.999679e-05 2.343185e-05 1.361684e-05 7.853008e-06
+#>  [13,] 5.261316e-05 3.089717e-05 1.799415e-05 1.039761e-05 5.963820e-06
+#>  [14,] 3.995424e-05 2.332447e-05 1.350671e-05 7.762023e-06 4.428793e-06
+#>  [15,] 2.967273e-05 1.722367e-05 9.919277e-06 5.670453e-06 3.219096e-06
+#>  [16,] 2.157229e-05 1.245310e-05 7.134121e-06 4.057702e-06 2.292395e-06
+#>  [17,] 1.536814e-05 8.825038e-06 5.030231e-06 2.847263e-06 1.601129e-06
+#>  [18,] 1.074218e-05 6.138073e-06 3.482117e-06 1.962071e-06 1.098584e-06
+#>  [19,] 7.383595e-06 4.200341e-06 2.372881e-06 1.331749e-06 7.428563e-07
+#>  [20,] 5.016085e-06 2.844563e-06 1.602394e-06 8.969876e-07 4.991486e-07
+#>  [21,] 3.414757e-06 1.937139e-06 1.092087e-06 6.120009e-07 3.410034e-07
+#>  [22,] 2.417384e-06 1.384251e-06 7.882062e-07 4.462326e-07 2.511693e-07
+#>  [23,] 1.935352e-06 1.138337e-06 6.655933e-07 3.865306e-07 2.228357e-07
+#>  [24,] 1.970365e-06 1.208687e-06 7.342764e-07 4.411655e-07 2.620379e-07
+#>  [25,] 2.643808e-06 1.680428e-06 1.051469e-06 6.472435e-07 3.921491e-07
+#>  [26,] 4.246807e-06 2.746919e-06 1.742034e-06 1.083351e-06 6.615462e-07
+#>  [27,] 7.320371e-06 4.761403e-06 3.031008e-06 1.889589e-06 1.155730e-06
+#>  [28,] 1.277607e-05 8.314466e-06 5.292180e-06 3.297398e-06 2.015337e-06
+#>  [29,] 2.206784e-05 1.434386e-05 9.116735e-06 5.671588e-06 3.461478e-06
+#>  [30,] 3.742326e-05 2.428190e-05 1.540507e-05 9.566416e-06 5.829536e-06
+#>  [31,] 6.213729e-05 4.024192e-05 2.548266e-05 1.579620e-05 9.611749e-06
+#>  [32,] 1.009205e-04 6.523870e-05 4.123654e-05 2.551844e-05 1.550746e-05
+#>  [33,] 1.602776e-04 1.034271e-04 6.526279e-05 4.032346e-05 2.447769e-05
+#>  [34,] 2.488696e-04 1.603295e-04 1.010064e-04 6.231971e-05 3.779768e-05
+#>  [35,] 3.777869e-04 2.430052e-04 1.528654e-04 9.419760e-05 5.709800e-05
+#>  [36,] 5.606345e-04 3.601016e-04 2.262213e-04 1.392497e-04 8.438131e-05
+#>  [37,] 8.133134e-04 5.217117e-04 3.273514e-04 2.013216e-04 1.220007e-04
+#>  [38,] 1.153378e-03 7.389679e-04 4.631808e-04 2.846677e-04 1.725864e-04
+#>  [39,] 1.598877e-03 1.023313e-03 6.408396e-04 3.936972e-04 2.389125e-04
+#>  [40,] 2.166644e-03 1.385434e-03 8.670222e-04 5.326078e-04 3.237091e-04
+#>  [41,] 2.870098e-03 1.833903e-03 1.147184e-03 7.049399e-04 4.294425e-04
+#>  [42,] 3.716744e-03 2.373669e-03 1.484673e-03 9.131193e-04 5.581162e-04
+#>  [43,] 4.705732e-03 3.004625e-03 1.879967e-03 1.158115e-03 7.111879e-04
+#>  [44,] 5.825963e-03 3.720626e-03 2.330272e-03 1.439402e-03 8.897469e-04
+#>  [45,] 7.055377e-03 4.509404e-03 2.829833e-03 1.755500e-03 1.095172e-03
+#>  [46,] 8.362158e-03 5.353946e-03 3.371398e-03 2.105460e-03 1.330577e-03
+#>  [47,] 9.708622e-03 6.235971e-03 3.949389e-03 2.491769e-03 1.603481e-03
+#>  [48,] 1.105855e-02 7.142227e-03 4.565445e-03 2.925326e-03 1.930281e-03
+#>  [49,] 1.238869e-02 8.074388e-03 5.237154e-03 3.433264e-03 2.343318e-03
+#>  [50,] 1.370522e-02 9.063429e-03 6.010929e-03 4.070633e-03 2.901508e-03
+#>  [51,] 1.506576e-02 1.018944e-02 6.980124e-03 4.937103e-03 3.705722e-03
+#>  [52,] 1.660766e-02 1.160787e-02 8.309566e-03 6.199925e-03 4.920174e-03
+#>  [53,] 1.858317e-02 1.358298e-02 1.026749e-02 8.124252e-03 6.800942e-03
+#>  [54,] 2.140141e-02 1.652894e-02 1.326540e-02 1.111138e-02 9.732219e-03
+#>  [55,] 2.567656e-02 2.105779e-02 1.790517e-02 1.574437e-02 1.426983e-02
+#>  [56,] 3.227968e-02 2.803188e-02 2.503100e-02 2.283861e-02 2.118971e-02
+#>  [57,] 4.238945e-02 3.861568e-02 3.578113e-02 3.349239e-02 3.153664e-02
+#>  [58,] 5.753395e-02 5.431880e-02 5.163090e-02 4.912925e-02 4.666532e-02
+#>  [59,] 7.961222e-02 7.701856e-02 7.441568e-02 7.152086e-02 6.826310e-02
+#>  [60,] 1.108819e-01 1.089481e-01 1.063195e-01 1.027766e-01 9.834113e-02
+#>  [61,] 1.538984e-01 1.526351e-01 1.498146e-01 1.452855e-01 1.391805e-01
+#>  [62,] 2.113937e-01 2.107793e-01 2.075407e-01 2.015999e-01 1.932220e-01
+#>  [63,] 2.860890e-01 2.860633e-01 2.821178e-01 2.742542e-01 2.628956e-01
+#>  [64,] 3.804470e-01 3.809022e-01 3.758989e-01 3.655256e-01 3.503920e-01
+#>  [65,] 4.963828e-01 4.971521e-01 4.906811e-01 4.771536e-01 4.573956e-01
+#>  [66,] 6.349675e-01 6.358099e-01 6.274090e-01 6.100506e-01 5.848053e-01
+#>  [67,] 7.961695e-01 7.967513e-01 7.859122e-01 7.640431e-01 7.324824e-01
+#>  [68,] 9.786810e-01 9.785526e-01 9.647243e-01 9.376893e-01 8.990659e-01
+#>  [69,] 1.179875e+00 1.178440e+00 1.161025e+00 1.128211e+00 1.081894e+00
+#>  [70,] 1.395915e+00 1.392394e+00 1.370727e+00 1.331564e+00 1.277052e+00
+#>  [71,] 1.622024e+00 1.615403e+00 1.588723e+00 1.542658e+00 1.479569e+00
+#>  [72,] 1.852882e+00 1.841862e+00 1.809252e+00 1.755705e+00 1.683726e+00
+#>  [73,] 2.083110e+00 2.066046e+00 2.026375e+00 1.964668e+00 1.883492e+00
+#>  [74,] 2.307785e+00 2.282639e+00 2.234491e+00 2.163772e+00 2.073013e+00
+#>  [75,] 2.522917e+00 2.487235e+00 2.428861e+00 2.348036e+00 2.247158e+00
+#>  [76,] 2.725863e+00 2.676787e+00 2.606091e+00 2.513788e+00 2.402056e+00
+#>  [77,] 2.915612e+00 2.849961e+00 2.764538e+00 2.659126e+00 2.535605e+00
+#>  [78,] 3.092943e+00 3.007355e+00 2.904610e+00 2.784274e+00 2.647890e+00
+#>  [79,] 3.260393e+00 3.151560e+00 3.028887e+00 2.891784e+00 2.741438e+00
+#>  [80,] 3.422019e+00 3.286982e+00 3.142032e+00 2.986505e+00 2.821244e+00
+#>  [81,] 3.582903e+00 3.419410e+00 3.250404e+00 3.075251e+00 2.894480e+00
+#>  [82,] 3.748393e+00 3.555286e+00 3.361367e+00 3.166129e+00 2.969845e+00
+#>  [83,] 3.923121e+00 3.700716e+00 3.482287e+00 3.267553e+00 3.056579e+00
+#>  [84,] 4.109913e+00 3.860324e+00 3.619359e+00 3.387026e+00 3.163227e+00
+#>  [85,] 4.308784e+00 4.036147e+00 3.776409e+00 3.529888e+00 3.296342e+00
+#>  [86,] 4.516262e+00 4.226806e+00 3.953933e+00 3.698235e+00 3.459325e+00
+#>  [87,] 4.725247e+00 4.427160e+00 4.148569e+00 3.890251e+00 3.651635e+00
+#>  [88,] 4.925543e+00 4.628597e+00 4.353172e+00 4.100083e+00 3.868500e+00
+#>  [89,] 5.105016e+00 4.819950e+00 4.557491e+00 4.318303e+00 4.101197e+00
+#>  [90,] 5.251182e+00 4.988866e+00 4.749329e+00 4.532871e+00 4.337820e+00
+#>  [91,] 5.352893e+00 5.123359e+00 4.915954e+00 4.730395e+00 4.564410e+00
+#>  [92,] 5.401731e+00 5.213199e+00 5.045459e+00 4.897460e+00 4.766229e+00
+#>  [93,] 5.392824e+00 5.250854e+00 5.127824e+00 5.021781e+00 4.928992e+00
+#>  [94,] 5.324920e+00 5.231844e+00 5.155522e+00 5.093038e+00 5.039894e+00
+#>  [95,] 5.199808e+00 5.154519e+00 5.123640e+00 5.103317e+00 5.088354e+00
+#>  [96,] 5.021354e+00 5.019475e+00 5.029668e+00 5.047254e+00 5.066467e+00
+#>  [97,] 4.794550e+00 4.828924e+00 4.873194e+00 4.922037e+00 4.969286e+00
+#>  [98,] 4.524975e+00 4.586385e+00 4.655817e+00 4.727520e+00 4.795135e+00
+#>  [99,] 4.218897e+00 4.296900e+00 4.381460e+00 4.466642e+00 4.546097e+00
+#> [100,]           NA           NA           NA           NA           NA
 #>               [,54]        [,55]        [,56]        [,57]        [,58]
 #>   [1,]           NA           NA           NA           NA           NA
-#>   [2,] 0.0044338907 0.0036317311 0.0029664198 0.0024168293 0.0019645479
-#>   [3,] 0.0043352779 0.0035392286 0.0028812983 0.0023396770 0.0018954650
-#>   [4,] 0.0042023799 0.0034199865 0.0027755466 0.0022468004 0.0018145647
-#>   [5,] 0.0040368760 0.0032755049 0.0026504589 0.0021392818 0.0017227261
-#>   [6,] 0.0038421833 0.0031086679 0.0025084307 0.0020190805 0.0016215272
-#>   [7,] 0.0036230576 0.0029234077 0.0023526776 0.0018887989 0.0015130524
-#>   [8,] 0.0033851579 0.0027243438 0.0021869399 0.0017514409 0.0013996959
-#>   [9,] 0.0031346179 0.0025164362 0.0020152015 0.0016101866 0.0012839817
-#>  [10,] 0.0028776646 0.0023046799 0.0018414471 0.0014681998 0.0011684115
-#>  [11,] 0.0026203046 0.0020938589 0.0016694710 0.0013284793 0.0010553509
-#>  [12,] 0.0023680931 0.0018883699 0.0015027424 0.0011937586 0.0009469546
-#>  [13,] 0.0021259893 0.0016921167 0.0013443305 0.0010664533 0.0008451320
-#>  [14,] 0.0018982941 0.0015084718 0.0011968838 0.0009486538 0.0007515499
-#>  [15,] 0.0016886625 0.0013402984 0.0010626580 0.0008421572 0.0006676666
-#>  [16,] 0.0015001786 0.0011900224 0.0009435841 0.0007485321 0.0005947947
-#>  [17,] 0.0013354804 0.0010597441 0.0008413693 0.0006692099 0.0005341858
-#>  [18,] 0.0011969225 0.0009513795 0.0007576217 0.0006055978 0.0004871338
-#>  [19,] 0.0010867626 0.0008668227 0.0006939921 0.0005592050 0.0004550925
-#>  [20,] 0.0010073635 0.0008081188 0.0006523272 0.0005317824 0.0004398055
-#>  [21,] 0.0009613983 0.0007776426 0.0006348283 0.0005254676 0.0004434454
-#>  [22,] 0.0009520536 0.0007782772 0.0006442123 0.0005429370 0.0004687618
-#>  [23,] 0.0009832219 0.0008135853 0.0006838719 0.0005875601 0.0005192372
-#>  [24,] 0.0010596783 0.0008879728 0.0007580318 0.0006635560 0.0005992497
-#>  [25,] 0.0011872377 0.0010068390 0.0008718994 0.0007761510 0.0007142426
-#>  [26,] 0.0013728863 0.0011767119 0.0010318088 0.0009317356 0.0008709005
-#>  [27,] 0.0016248880 0.0014053667 0.0012453564 0.0011380219 0.0010773313
-#>  [28,] 0.0019528615 0.0017019286 0.0015215295 0.0014041998 0.0013432541
-#>  [29,] 0.0023678325 0.0020769584 0.0018708273 0.0017410938 0.0016801918
-#>  [30,] 0.0028822627 0.0025425284 0.0023053792 0.0021613223 0.0021016713
-#>  [31,] 0.0035100657 0.0031122929 0.0028390646 0.0026794626 0.0026234302
-#>  [32,] 0.0042666232 0.0038015666 0.0034876449 0.0033122282 0.0032636356
-#>  [33,] 0.0051688213 0.0046274268 0.0042689190 0.0040786687 0.0040431183
-#>  [34,] 0.0062351355 0.0056088625 0.0052029219 0.0050004047 0.0049856338
-#>  [35,] 0.0074857969 0.0067670000 0.0063121904 0.0061019164 0.0061181605
-#>  [36,] 0.0089430864 0.0081254408 0.0076221241 0.0074109095 0.0074712523
-#>  [37,] 0.0106318037 0.0097107550 0.0091614784 0.0089587864 0.0090794689
-#>  [38,] 0.0125799705 0.0115531777 0.0109630302 0.0107812567 0.0109819078
-#>  [39,] 0.0148198250 0.0136875600 0.0130644592 0.0129191228 0.0132228712
-#>  [40,] 0.0173891684 0.0161546272 0.0155094900 0.0154192819 0.0158526997
-#>  [41,] 0.0203331174 0.0190025904 0.0183493390 0.0183359804 0.0189288088
-#>  [42,] 0.0237063062 0.0222891515 0.0216445000 0.0217323556 0.0225169598
-#>  [43,] 0.0275755610 0.0260839254 0.0254668928 0.0256822881 0.0266927899
-#>  [44,] 0.0320230485 0.0304712788 0.0299023775 0.0302725726 0.0315436159
-#>  [45,] 0.0371498605 0.0355535569 0.0350536133 0.0356053927 0.0371705061
-#>  [46,] 0.0430799574 0.0414546289 0.0410432022 0.0418010534 0.0436905863
-#>  [47,] 0.0499643411 0.0483236393 0.0480170208 0.0490008902 0.0512395176
-#>  [48,] 0.0579852754 0.0563387984 0.0561475915 0.0573702266 0.0599740383
-#>  [49,] 0.0673603107 0.0657109910 0.0656372959 0.0671012034 0.0700744187
-#>  [50,] 0.0783458133 0.0766869296 0.0767211773 0.0784152555 0.0817466287
-#>  [51,] 0.0912396530 0.0895515249 0.0896690337 0.0915649590 0.0952239697
-#>  [52,] 0.1063826584 0.1046291120 0.1047864609 0.1068349359 0.1107678824
-#>  [53,] 0.1241584363 0.1222831474 0.1224144832 0.1245414757 0.1286676124
-#>  [54,] 0.1449911569 0.1429139965 0.1429274120 0.1450305294 0.1492384098
-#>  [55,] 0.1693409479 0.1669544701 0.1667285982 0.1686737591 0.1728179538
-#>  [56,] 0.1976966231 0.1948628388 0.1942438195 0.1958623845 0.1997607503
-#>  [57,] 0.2305655900 0.2271131741 0.2259121446 0.2269986682 0.2304303391
-#>  [58,] 0.2684609502 0.2641830196 0.2621742725 0.2624850252 0.2651892807
-#>  [59,] 0.3118860067 0.3065385956 0.3034585322 0.3027109229 0.3043870669
-#>  [60,] 0.3613166252 0.3546179651 0.3501649489 0.3480379497 0.3483462993
-#>  [61,] 0.4171821442 0.4088128341 0.4026480210 0.3987836651 0.3973477136
-#>  [62,] 0.4798457716 0.4694498984 0.4611990927 0.4552050784 0.4516148493
-#>  [63,] 0.5495856145 0.5367728636 0.5260294160 0.5174828133 0.5112993821
-#>  [64,] 0.6265776510 0.6109264227 0.5972551606 0.5857071817 0.5764682964
-#>  [65,] 0.7108820190 0.6919435538 0.6748857113 0.6598674755 0.6470941686
-#>  [66,] 0.8024339646 0.7797374694 0.7588165653 0.7398457652 0.7230498210
-#>  [67,] 0.9010406218 0.8740993859 0.8488279936 0.8254163531 0.8041084700
-#>  [68,] 1.0063844907 0.9747029833 0.9445903290 0.9162517401 0.8899502177
-#>  [69,] 1.1180340332 1.0811159788 1.0456763139 1.0119355369 0.9801753175
-#>  [70,] 1.2354612367 1.1928186722 1.1515803681 1.1119821913 1.0743240926
-#>  [71,] 1.3580653392 1.3092286547 1.2617439769 1.2158627410 1.1719027343
-#>  [72,] 1.4852012054 1.4297301655 1.3755856834 1.3230350848 1.2724134892
-#>  [73,] 1.6162101718 1.5537058860 1.4925334648 1.4329765567 1.3753870399
-#>  [74,] 1.7504505923 1.6805683617 1.6120566568 1.5452159607 1.4804142469
-#>  [75,] 1.8873249109 1.8097878106 1.7336941404 1.6593617572 1.5871739477
-#>  [76,] 2.0262999291 1.9409128933 1.8570753009 1.7751228753 1.6954532762
-#>  [77,] 2.1669170887 2.0735811505 1.9819303779 1.8923187117 1.8051570376
-#>  [78,] 2.3087900924 2.2075162980 2.1080872947 2.0108753329 1.9163031170
-#>  [79,] 2.4515880505 2.3425104269 2.2354528964 2.1308057255 2.0290017098
-#>  [80,] 2.5950035369 2.4783903511 2.3639777281 2.2521731340 2.1434173510
-#>  [81,] 2.7387063924 2.6149688221 2.4936049644 2.3750380130 2.2597142028
-#>  [82,] 2.8822857181 2.7519829689 2.6242057745 2.4993908062 2.3779867507
-#>  [83,] 3.0251841018 2.8890239814 2.7555051036 2.6250744966 2.4981798092
-#>  [84,] 3.1666295549 3.0254635607 2.8870034260 2.7517024877 2.6200033844
-#>  [85,] 3.3055717200 3.1603838375 3.0179012733 2.8785786906 2.7428492991
-#>  [86,] 3.4406294819 3.2925181386 3.1470341129 3.0046275343 2.8657173912
-#>  [87,] 3.5700570641 3.4202100335 3.2728253024 3.1283418519 2.9871593966
-#>  [88,] 3.6917349373 3.5413974458 3.3932642876 3.2477561234 3.1052482332
-#>  [89,] 3.8031904323 3.6536272607 3.5059159447 3.3604513618 3.2175792835
-#>  [90,] 3.9016509134 3.7541038766 3.6079650336 3.4635960590 3.3213084547
-#>  [91,] 3.9841298903 3.8397726757 3.6962972771 3.5540251734 3.4132294058
-#>  [92,] 4.0475437404 3.9074366325 3.7676157849 3.6283563334 3.4898895085
-#>  [93,] 4.0888540121 3.9539014599 3.8185886306 3.6831394432 3.5477410833
-#>  [94,] 4.1052278206 3.9761420532 3.8460205934 3.7150329537 3.5833214152
-#>  [95,] 4.0942068292 3.9714807330 3.8470396021 3.7209973993 3.5934522406
-#>  [96,] 4.0538738852 3.9377660730 3.8192864433 3.6984945932 3.5754469809
-#>  [97,] 3.9830056456 3.8735400604 3.7610949654 3.6456792768 3.5273121616
-#>  [98,] 3.8811995629 3.7781810489 3.6716494312 3.5615691641 3.4479283439
-#>  [99,] 3.7489644416 3.6520105314 3.5511059604 3.4461793527 3.3371956846
+#>   [2,] 1.717839e-05 1.039649e-05 6.236978e-06 3.710822e-06 2.190792e-06
+#>   [3,] 1.725017e-05 1.036322e-05 6.172981e-06 3.647654e-06 2.139289e-06
+#>   [4,] 1.674247e-05 9.987475e-06 5.908960e-06 3.468966e-06 2.021791e-06
+#>   [5,] 1.572358e-05 9.316335e-06 5.476174e-06 3.194911e-06 1.850971e-06
+#>   [6,] 1.430728e-05 8.422091e-06 4.919697e-06 2.853121e-06 1.643509e-06
+#>   [7,] 1.263051e-05 7.388531e-06 4.290071e-06 2.473690e-06 1.417113e-06
+#>   [8,] 1.083222e-05 6.298385e-06 3.635967e-06 2.084935e-06 1.188088e-06
+#>   [9,] 9.036493e-06 5.223745e-06 2.998811e-06 1.710418e-06 9.697083e-07
+#>  [10,] 7.341656e-06 4.220257e-06 2.409747e-06 1.367385e-06 7.714262e-07
+#>  [11,] 5.815652e-06 3.325029e-06 1.888772e-06 1.066468e-06 5.988200e-07
+#>  [12,] 4.496609e-06 2.557533e-06 1.445575e-06 8.123417e-07 4.540565e-07
+#>  [13,] 3.397050e-06 1.922479e-06 1.081429e-06 6.049296e-07 3.366474e-07
+#>  [14,] 2.510015e-06 1.413650e-06 7.915444e-07 4.408276e-07 2.442953e-07
+#>  [15,] 1.815609e-06 1.017831e-06 5.673947e-07 3.146617e-07 1.736786e-07
+#>  [16,] 1.286947e-06 7.182645e-07 3.987061e-07 2.202223e-07 1.210922e-07
+#>  [17,] 8.948997e-07 4.973502e-07 2.749701e-07 1.513051e-07 8.291130e-08
+#>  [18,] 6.114869e-07 3.385088e-07 1.864629e-07 1.022622e-07 5.588929e-08
+#>  [19,] 4.120107e-07 2.273212e-07 1.248436e-07 6.831574e-08 3.732328e-08
+#>  [20,] 2.762376e-07 1.521242e-07 8.345090e-08 4.570734e-08 2.513698e-08
+#>  [21,] 1.889991e-07 1.042940e-07 5.743756e-08 3.176941e-08 1.793558e-08
+#>  [22,] 1.406218e-07 7.845983e-08 4.388503e-08 2.500825e-08 1.509648e-08
+#>  [23,] 1.276219e-07 7.290054e-08 4.205234e-08 2.529850e-08 1.697411e-08
+#>  [24,] 1.541294e-07 9.040014e-08 5.392856e-08 3.431004e-08 2.532825e-08
+#>  [25,] 2.345809e-07 1.398825e-07 8.529719e-08 5.632966e-08 4.413986e-08
+#>  [26,] 3.983228e-07 2.392185e-07 1.475812e-07 9.970721e-08 8.107054e-08
+#>  [27,] 6.968903e-07 4.196885e-07 2.608213e-07 1.792578e-07 1.499654e-07
+#>  [28,] 1.214834e-06 7.326712e-07 4.582417e-07 3.200939e-07 2.750157e-07
+#>  [29,] 2.084987e-06 1.259190e-06 7.929699e-07 5.635543e-07 4.975100e-07
+#>  [30,] 3.508921e-06 2.122930e-06 1.347582e-06 9.761410e-07 8.865412e-07
+#>  [31,] 5.782935e-06 3.507202e-06 2.247226e-06 1.662686e-06 1.555620e-06
+#>  [32,] 9.329131e-06 5.676008e-06 3.677109e-06 2.785329e-06 2.687896e-06
+#>  [33,] 1.472996e-05 8.998867e-06 5.905126e-06 4.590311e-06 4.573588e-06
+#>  [34,] 2.276306e-05 1.397835e-05 9.310310e-06 7.445017e-06 7.664218e-06
+#>  [35,] 3.443140e-05 2.127850e-05 1.441770e-05 1.188814e-05 1.264923e-05
+#>  [36,] 5.098238e-05 3.175179e-05 2.194011e-05 1.869616e-05 2.056130e-05
+#>  [37,] 7.390852e-05 4.646178e-05 3.282751e-05 2.896961e-05 3.291687e-05
+#>  [38,] 1.049237e-04 6.669994e-05 4.832492e-05 4.424246e-05 5.189771e-05
+#>  [39,] 1.459127e-04 9.399712e-05 7.004140e-05 6.661802e-05 8.057760e-05
+#>  [40,] 1.988591e-04 1.301355e-04 1.000350e-04 9.893468e-05 1.231949e-04
+#>  [41,] 2.657716e-04 1.771758e-04 1.409238e-04 1.449660e-04 1.854680e-04
+#>  [42,] 3.486481e-04 2.375296e-04 1.960425e-04 2.096634e-04 2.749479e-04
+#>  [43,] 4.495485e-04 3.141292e-04 2.696817e-04 2.994595e-04 4.014027e-04
+#>  [44,] 5.708918e-04 4.107854e-04 3.674736e-04 4.226707e-04 5.772397e-04
+#>  [45,] 7.161547e-04 5.328761e-04 4.970368e-04 5.900746e-04 8.179980e-04
+#>  [46,] 8.912371e-04 6.885915e-04 6.690649e-04 8.158027e-04 1.142999e-03
+#>  [47,] 1.106879e-03 8.910746e-04 8.991502e-04 1.118789e-03 1.576334e-03
+#>  [48,] 1.382669e-03 1.161950e-03 1.210782e-03 1.525152e-03 2.148508e-03
+#>  [49,] 1.753391e-03 1.536929e-03 1.640147e-03 2.072087e-03 2.899247e-03
+#>  [50,] 2.278638e-03 2.074382e-03 2.243572e-03 2.814029e-03 3.882189e-03
+#>  [51,] 3.056871e-03 2.867985e-03 3.108644e-03 3.832095e-03 5.172426e-03
+#>  [52,] 4.245128e-03 4.064634e-03 4.370169e-03 5.247926e-03 6.878021e-03
+#>  [53,] 6.085529e-03 5.888722e-03 6.232062e-03 7.243026e-03 9.156665e-03
+#>  [54,] 8.939203e-03 8.673462e-03 8.995872e-03 1.008441e-02 1.223838e-02
+#>  [55,] 1.332723e-02 1.289895e-02 1.309582e-02 1.415657e-02 1.645460e-02
+#>  [56,] 1.997651e-02 1.923515e-02 1.913880e-02 1.999868e-02 2.227270e-02
+#>  [57,] 2.986622e-02 2.858581e-02 2.794583e-02 2.834381e-02 3.033370e-02
+#>  [58,] 4.426735e-02 4.212657e-02 4.058897e-02 4.015514e-02 4.148825e-02
+#>  [59,] 6.476548e-02 6.132803e-02 5.841524e-02 5.665130e-02 5.682427e-02
+#>  [60,] 9.325420e-02 8.795233e-02 8.304699e-02 7.931141e-02 7.767721e-02
+#>  [61,] 1.318866e-01 1.240112e-01 1.163476e-01 1.098490e-01 1.056129e-01
+#>  [62,] 1.829744e-01 1.716757e-01 1.603428e-01 1.501455e-01 1.423730e-01
+#>  [63,] 2.488289e-01 2.331313e-01 2.170914e-01 2.021365e-01 1.897766e-01
+#>  [64,] 3.315485e-01 3.103828e-01 2.885069e-01 2.676502e-01 2.495741e-01
+#>  [65,] 4.327666e-01 4.050183e-01 3.761391e-01 3.482054e-01 3.232590e-01
+#>  [66,] 5.533853e-01 5.179571e-01 4.809354e-01 4.447839e-01 4.118502e-01
+#>  [67,] 6.933308e-01 6.492123e-01 6.030082e-01 5.576019e-01 5.156649e-01
+#>  [68,] 8.513667e-01 7.977004e-01 7.414413e-01 6.859107e-01 6.341112e-01
+#>  [69,] 1.025002e+00 9.611356e-01 8.941674e-01 8.278574e-01 7.655331e-01
+#>  [70,] 1.210518e+00 1.136031e+00 1.057945e+00 9.804375e-01 9.071400e-01
+#>  [71,] 1.403127e+00 1.317828e+00 1.228455e+00 1.139564e+00 1.055053e+00
+#>  [72,] 1.597260e+00 1.501146e+00 1.400527e+00 1.300269e+00 1.204489e+00
+#>  [73,] 1.786963e+00 1.680163e+00 1.568492e+00 1.457043e+00 1.350092e+00
+#>  [74,] 1.966386e+00 1.849087e+00 1.726653e+00 1.604307e+00 1.486410e+00
+#>  [75,] 2.130325e+00 2.002708e+00 1.869850e+00 1.736987e+00 1.608488e+00
+#>  [76,] 2.274791e+00 2.136994e+00 1.994072e+00 1.851152e+00 1.712525e+00
+#>  [77,] 2.397557e+00 2.249670e+00 2.097069e+00 1.944650e+00 1.796529e+00
+#>  [78,] 2.498622e+00 2.340719e+00 2.178885e+00 2.017654e+00 1.860865e+00
+#>  [79,] 2.580521e+00 2.412729e+00 2.242215e+00 2.073021e+00 1.908602e+00
+#>  [80,] 2.648382e+00 2.470969e+00 2.292486e+00 2.116364e+00 1.945557e+00
+#>  [81,] 2.709664e+00 2.523136e+00 2.337606e+00 2.155776e+00 1.979988e+00
+#>  [82,] 2.773522e+00 2.578725e+00 2.387317e+00 2.201170e+00 2.021912e+00
+#>  [83,] 2.849817e+00 2.648041e+00 2.452209e+00 2.263290e+00 2.082110e+00
+#>  [84,] 2.947878e+00 2.740956e+00 2.542484e+00 2.352484e+00 2.170926e+00
+#>  [85,] 3.075173e+00 2.865573e+00 2.666633e+00 2.477414e+00 2.297007e+00
+#>  [86,] 3.236103e+00 3.027001e+00 2.830204e+00 2.643840e+00 2.466140e+00
+#>  [87,] 3.431120e+00 3.226412e+00 3.034843e+00 2.853668e+00 2.680310e+00
+#>  [88,] 3.656313e+00 3.460538e+00 3.277725e+00 3.104338e+00 2.937091e+00
+#>  [89,] 3.903526e+00 3.721655e+00 3.551434e+00 3.388647e+00 3.229410e+00
+#>  [90,] 4.160964e+00 3.998051e+00 3.844319e+00 3.694996e+00 3.545737e+00
+#>  [91,] 4.414186e+00 4.274897e+00 4.141261e+00 4.008079e+00 3.870691e+00
+#>  [92,] 4.647333e+00 4.535418e+00 4.424788e+00 4.309944e+00 4.186060e+00
+#>  [93,] 4.844409e+00 4.762221e+00 4.676421e+00 4.581347e+00 4.472145e+00
+#>  [94,] 4.990483e+00 4.938622e+00 4.878111e+00 4.803254e+00 4.709295e+00
+#>  [95,] 5.072676e+00 5.049845e+00 5.013594e+00 4.958310e+00 4.879444e+00
+#>  [96,] 5.080896e+00 5.083988e+00 5.069532e+00 5.032109e+00 4.967449e+00
+#>  [97,] 5.008367e+00 5.032752e+00 5.036408e+00 5.014193e+00 4.962162e+00
+#>  [98,] 4.852096e+00 4.892044e+00 4.909223e+00 4.898826e+00 4.857245e+00
+#>  [99,] 4.613435e+00 4.662587e+00 4.688154e+00 4.685686e+00 4.651903e+00
 #> [100,]           NA           NA           NA           NA           NA
 #>               [,59]        [,60]        [,61]        [,62]        [,63]
 #>   [1,]           NA           NA           NA           NA           NA
-#>   [2,] 0.0015936642 0.0012905330           NA           NA           NA
-#>   [3,] 0.0015324155 0.0012366661 0.0009964704 0.0008019388 0.0006447949
-#>   [4,] 0.0014624356 0.0011764854 0.0009449681 0.0007580383 0.0006074916
-#>   [5,] 0.0013844167 0.0011105175 0.0008894130 0.0007114094 0.0005684617
-#>   [6,] 0.0012996100 0.0010397380 0.0008305519 0.0006626116 0.0005281137
-#>   [7,] 0.0012096678 0.0009654429 0.0007693904 0.0006124164 0.0004870325
-#>   [8,] 0.0011164845 0.0008891207 0.0007070906 0.0005617257 0.0004459146
-#>   [9,] 0.0010220531 0.0008123386 0.0006448809 0.0005115015 0.0004055140
-#>  [10,] 0.0009283462 0.0007366499 0.0005839856 0.0004627119 0.0003666024
-#>  [11,] 0.0008372292 0.0006635288 0.0005255763 0.0004162973 0.0003299456
-#>  [12,] 0.0007504065 0.0005943331 0.0004707477 0.0003731563 0.0002962991
-#>  [13,] 0.0006694005 0.0005302942 0.0004205168 0.0003341522 0.0002664211
-#>  [14,] 0.0005955620 0.0004725336 0.0003758445 0.0003001402 0.0002411036
-#>  [15,] 0.0005301073 0.0004221022 0.0003376780 0.0002720125 0.0002212221
-#>  [16,] 0.0004741786 0.0003800410 0.0003070123 0.0002507619 0.0002078025
-#>  [17,] 0.0004289251 0.0003474599 0.0002849692 0.0002375639 0.0002021071
-#>  [18,] 0.0003956007 0.0003256332 0.0002728940 0.0002338763 0.0002057412
-#>  [19,] 0.0003756763 0.0003161111 0.0002724690 0.0002415592 0.0002207800
-#>  [20,] 0.0003709661 0.0003208464 0.0002858454 0.0002630142 0.0002499209
-#>  [21,] 0.0003837654 0.0003423364 0.0003157934 0.0003013477 0.0002966617
-#>  [22,] 0.0004170015 0.0003837810 0.0003658728 0.0003605577 0.0003655091
-#>  [23,] 0.0004743958 0.0004492580 0.0004406251 0.0004457483 0.0004622177
-#>  [24,] 0.0005606394 0.0005439148 0.0005457884 0.0005633713 0.0005940648
-#>  [25,] 0.0006815798 0.0006741794 0.0006885358 0.0007214978 0.0007701582
-#>  [26,] 0.0008444208 0.0008479881 0.0008777367 0.0009301173 0.0010017790
-#>  [27,] 0.0010579337 0.0010750300 0.0011242396 0.0012014641 0.0013027552
-#>  [28,] 0.0013326793 0.0013670079 0.0014411750 0.0015503657 0.0016898615
-#>  [29,] 0.0016812398 0.0017379107 0.0018442723 0.0019946087 0.0021832370
-#>  [30,] 0.0021184587 0.0022042957 0.0023521862 0.0025553126 0.0028068099
-#>  [31,] 0.0026616888 0.0027855765 0.0029868263 0.0032573015 0.0035887146
-#>  [32,] 0.0033310473 0.0035043136 0.0037736808 0.0041294621 0.0045616843
-#>  [33,] 0.0041496802 0.0043865024 0.0047421262 0.0052050732 0.0057633996
-#>  [34,] 0.0051440386 0.0054618594 0.0059257172 0.0065220940 0.0072367725
-#>  [35,] 0.0063441748 0.0067641047 0.0073624472 0.0081233970 0.0090301449
-#>  [36,] 0.0077840670 0.0083312466 0.0090949801 0.0100569352 0.0111973831
-#>  [37,] 0.0095019898 0.0102058738 0.0111708505 0.0123758373 0.0137978544
-#>  [38,] 0.0115409471 0.0124354711 0.0136426416 0.0151384289 0.0168962769
-#>  [39,] 0.0139491958 0.0150727749 0.0165681512 0.0184081889 0.0205624437
-#>  [40,] 0.0167808856 0.0181761945 0.0200105679 0.0222536545 0.0248708347
-#>  [41,] 0.0200968498 0.0218103278 0.0240386837 0.0267483028 0.0299001386
-#>  [42,] 0.0239655761 0.0260466032 0.0287271763 0.0319704418 0.0357327232
-#>  [43,] 0.0284643874 0.0309640802 0.0341569971 0.0380031554 0.0424541048
-#>  [44,] 0.0336808519 0.0366504356 0.0404159038 0.0449343477 0.0501524723
-#>  [45,] 0.0397144263 0.0432031534 0.0475991650 0.0528569329 0.0589183320
-#>  [46,] 0.0466783180 0.0507309169 0.0558104578 0.0618692103 0.0688443318
-#>  [47,] 0.0547015166 0.0593551784 0.0651629547 0.0720754466 0.0800253157
-#>  [48,] 0.0639309152 0.0692118492 0.0757805695 0.0835866622 0.0925586378
-#>  [49,] 0.0745333935 0.0804530102 0.0877992925 0.0965215875 0.1065447329
-#>  [50,] 0.0866976904 0.0932485013 0.1013685050 0.1110077091 0.1220879018
-#>  [51,] 0.1006358469 0.1077871987 0.1166521127 0.1271822805 0.1392972199
-#>  [52,] 0.1165839566 0.1242777457 0.1338292939 0.1451931228 0.1582874252
-#>  [53,] 0.1348019297 0.1429484676 0.1530946169 0.1651989956 0.1791795932
-#>  [54,] 0.1555719640 0.1640461822 0.1746572564 0.1873692865 0.2021013640
-#>  [55,] 0.1791954270 0.1878336198 0.1987390341 0.2118827523 0.2271864628
-#>  [56,] 0.2059878971 0.2145852038 0.2255710320 0.2389250578 0.2545732551
-#>  [57,] 0.2362721962 0.2445810121 0.2553885877 0.2686849081 0.2844021126
-#>  [58,] 0.2703693644 0.2780988514 0.2884245790 0.3013486503 0.3168114353
-#>  [59,] 0.3085876932 0.3154045277 0.3249010433 0.3370933515 0.3519322887
-#>  [60,] 0.3512101263 0.3567405799 0.3650193537 0.3760785192 0.3898817625
-#>  [61,] 0.3984805591 0.4023139568 0.4089493721 0.4184368232 0.4307553426
-#>  [62,] 0.4505897890 0.4522833338 0.4568182139 0.4642643815 0.4746187803
-#>  [63,] 0.5076620790 0.5067469726 0.5086994613 0.5136113756 0.5215001442
-#>  [64,] 0.5697434653 0.5657321949 0.5646038289 0.5664739250 0.5713829072
-#>  [65,] 0.6367930300 0.6291876389 0.6244723933 0.6227882667 0.6242010403
-#>  [66,] 0.7086783621 0.6969794775 0.6881735096 0.6824283045 0.6798371168
-#>  [67,] 0.7851763027 0.7688926584 0.7555044401 0.7452075117 0.7381243648
-#>  [68,] 0.8659798078 0.8446379810 0.8261984853 0.8108859497 0.7988534031
-#>  [69,] 0.9507113557 0.9238654330 0.8999380341 0.8791828169 0.8617840714
-#>  [70,] 1.0389427888 1.0061836873 0.9763734485 0.9497944562 0.9266623026
-#>  [71,] 1.1302208359 1.0911850286 1.0551470822 1.0224171615 0.9932414247
-#>  [72,] 1.2240968527 1.1784742886 1.1359210595 1.0967734650 1.0613066436
-#>  [73,] 1.3201586159 1.2676996682 1.2184067553 1.1726399258 1.1307008191
-#>  [74,] 1.4180613717 1.3585827006 1.3023932996 1.2498738302 1.2013490543
-#>  [75,] 1.5175548605 1.4509441278 1.3877719547 1.3284357539 1.2732791709
-#>  [76,] 1.6185027997 1.5447222189 1.4745529691 1.4084046890 1.3466348959
-#>  [77,] 1.7208913679 1.6399801116 1.5628715540 1.4899824757 1.4216786244
-#>  [78,] 1.8248236566 1.7368991655 1.6529800267 1.5734846676 1.4987809865
-#>  [79,] 1.9304978587 1.8357561031 1.7452239307 1.6593156944 1.5783951672
-#>  [80,] 2.0381681295 1.9368828634 1.8400010657 1.7479272892 1.6610149884
-#>  [81,] 2.1480885339 2.0406095469 1.9377037936 1.8397605389 1.7471171124
-#>  [82,] 2.2604421745 2.1471925047 2.0386466271 1.9351735243 1.8370892926
-#>  [83,] 2.3752593538 2.2567313655 2.1429828329 2.0343582048 1.9311482328
-#>  [84,] 2.4923302834 2.3690804591 2.2506154268 2.1372518224 2.0292522012
-#>  [85,] 2.6111192415 2.4837614943 2.3611093403 2.2434494841 2.1310149016
-#>  [86,] 2.7306880260 2.5998853253 2.4736125235 2.3521255720 2.2356280851
-#>  [87,] 2.8496369104 2.7160910398 2.5867941831 2.4619720821 2.3418008510
-#>  [88,] 2.9660709779 2.8305103295 2.6988081291 2.5711618108 2.4477234405
-#>  [89,] 3.0775986562 2.9407641148 2.8072882728 2.6773434360 2.5510625123
-#>  [90,] 3.1813675243 3.0439967033 2.9093816969 2.7776739855 2.6489934070
-#>  [91,] 3.2741401078 3.1369504654 3.0018224785 2.8688920161 2.7382728173
-#>  [92,] 3.3524095784 3.2160812318 3.0810467138 2.9474321509 2.8153526728
-#>  [93,] 3.4125522121 3.2777115552 3.1433461432 3.0095786035 2.8765330759
-#>  [94,] 3.4510103543 3.3182158162 3.1850545834 3.0516521196 2.9181489406
-#>  [95,] 3.4644966921 3.3342281081 3.2027582547 3.0702215931 2.9367817737
-#>  [96,] 3.4502080448 3.3228610931 3.1935182215 3.0623286428 2.9294849882
-#>  [97,] 3.4060348309 3.2819217800 3.1550907581 3.0257108794 2.8940084516
-#>  [98,] 3.3307510235 3.2101086145 3.0861296945 2.9590076674 2.8290058851
-#>  [99,] 3.2241689643 3.1071736175           NA           NA           NA
+#>   [2,] 1.284090e-06 7.476274e-07           NA           NA           NA
+#>   [3,] 1.245895e-06 7.208924e-07 4.146287e-07 2.371789e-07 1.350064e-07
+#>   [4,] 1.170396e-06 6.732916e-07 3.850896e-07 2.190915e-07 1.240552e-07
+#>   [5,] 1.065390e-06 6.095284e-07 3.467888e-07 1.963052e-07 1.106131e-07
+#>   [6,] 9.408049e-07 5.354364e-07 3.031113e-07 1.707607e-07 9.577940e-08
+#>   [7,] 8.069469e-07 4.569506e-07 2.574421e-07 1.443705e-07 8.062486e-08
+#>   [8,] 6.731151e-07 3.793276e-07 2.127277e-07 1.187731e-07 6.605373e-08
+#>   [9,] 5.467190e-07 3.066690e-07 1.712206e-07 9.519652e-08 5.273071e-08
+#>  [10,] 4.328918e-07 2.417364e-07 1.343937e-07 7.441955e-08 4.106424e-08
+#>  [11,] 3.345185e-07 1.860006e-07 1.029851e-07 5.680631e-08 3.123053e-08
+#>  [12,] 2.525504e-07 1.398451e-07 7.712643e-08 4.238518e-08 2.322122e-08
+#>  [13,] 1.864673e-07 1.028447e-07 5.650829e-08 3.094585e-08 1.689994e-08
+#>  [14,] 1.347749e-07 7.405451e-08 4.054689e-08 2.213489e-08 1.205705e-08
+#>  [15,] 9.545435e-08 5.226560e-08 2.852869e-08 1.553777e-08 8.456866e-09
+#>  [16,] 6.632110e-08 3.620556e-08 1.972285e-08 1.074327e-08 5.876655e-09
+#>  [17,] 4.528064e-08 2.467997e-08 1.346204e-08 7.393132e-09 4.141778e-09
+#>  [18,] 3.049031e-08 1.666440e-08 9.200341e-09 5.226199e-09 3.167778e-09
+#>  [19,] 2.045279e-08 1.136577e-08 6.565260e-09 4.134640e-09 3.030156e-09
+#>  [20,] 1.407430e-08 8.280229e-09 5.430455e-09 4.263188e-09 4.100867e-09
+#>  [21,] 1.072975e-08 7.286359e-09 6.052795e-09 6.206655e-09 7.325140e-09
+#>  [22,] 1.038922e-08 8.832927e-09 9.348639e-09 1.140686e-08 1.477718e-08
+#>  [23,] 1.388533e-08 1.431881e-08 1.744187e-08 2.293399e-08 3.075212e-08
+#>  [24,] 2.344678e-08 2.683235e-08 3.471927e-08 4.698694e-08 6.386355e-08
+#>  [25,] 4.370443e-08 5.253788e-08 6.980712e-08 9.570553e-08 1.309825e-07
+#>  [26,] 8.351082e-08 1.031985e-07 1.391807e-07 1.923209e-07 2.644704e-07
+#>  [27,] 1.591296e-07 2.006487e-07 2.736016e-07 3.803742e-07 5.251618e-07
+#>  [28,] 2.996844e-07 3.845377e-07 5.293337e-07 7.398394e-07 1.025134e-06
+#>  [29,] 5.562498e-07 7.254222e-07 1.007230e-06 1.414662e-06 1.966703e-06
+#>  [30,] 1.016677e-06 1.346391e-06 1.884444e-06 2.658660e-06 3.707580e-06
+#>  [31,] 1.829216e-06 2.457913e-06 3.465801e-06 4.910126e-06 6.867003e-06
+#>  [32,] 3.239252e-06 4.412601e-06 6.264915e-06 8.909916e-06 1.249407e-05
+#>  [33,] 5.645029e-06 7.788995e-06 1.112877e-05 1.588327e-05 2.232740e-05
+#>  [34,] 9.679918e-06 1.351619e-05 1.942370e-05 2.781175e-05 3.918403e-05
+#>  [35,] 1.633049e-05 2.305378e-05 3.330456e-05 4.782745e-05 6.752401e-05
+#>  [36,] 2.710080e-05 3.864333e-05 5.609170e-05 8.076588e-05 1.142428e-04
+#>  [37,] 4.423356e-05 6.364783e-05 9.278035e-05 1.339133e-04 1.897433e-04
+#>  [38,] 7.099708e-05 1.029924e-04 1.507018e-04 2.179769e-04 3.093278e-04
+#>  [39,] 1.120427e-04 1.637117e-04 2.403439e-04 3.482876e-04 4.949223e-04
+#>  [40,] 1.738300e-04 2.555971e-04 3.763151e-04 5.462102e-04 7.770957e-04
+#>  [41,] 2.651065e-04 3.919147e-04 5.784064e-04 8.406860e-04 1.197261e-03
+#>  [42,] 3.974169e-04 5.901434e-04 8.726594e-04 1.269768e-03 1.809847e-03
+#>  [43,] 5.856056e-04 8.726542e-04 1.292306e-03 1.881927e-03 2.684117e-03
+#>  [44,] 8.482752e-04 1.267235e-03 1.878398e-03 2.736850e-03 3.905187e-03
+#>  [45,] 1.208178e-03 1.807360e-03 2.679935e-03 3.905378e-03 5.573741e-03
+#>  [46,] 1.692560e-03 2.532145e-03 3.753305e-03 5.468271e-03 7.803894e-03
+#>  [47,] 2.333572e-03 3.486004e-03 5.160944e-03 7.513555e-03 1.071880e-02
+#>  [48,] 3.168985e-03 4.718171e-03 6.969305e-03 1.013242e-02 1.444384e-02
+#>  [49,] 4.243664e-03 6.282496e-03 9.246463e-03 1.341398e-02 1.909763e-02
+#>  [50,] 5.612500e-03 8.238180e-03 1.206007e-02 1.743961e-02 2.478173e-02
+#>  [51,] 7.345738e-03 1.065246e-02 1.547677e-02 2.227828e-02 3.157072e-02
+#>  [52,] 9.537901e-03 1.360653e-02 1.956454e-02 2.798448e-02 3.950470e-02
+#>  [53,] 1.232157e-02 1.720619e-02 2.439982e-02 3.460123e-02 4.858731e-02
+#>  [54,] 1.588714e-02 2.159859e-02 3.008107e-02 4.217025e-02 5.879215e-02
+#>  [55,] 2.050915e-02 2.699606e-02 3.675036e-02 5.075144e-02 7.008029e-02
+#>  [56,] 2.657872e-02 3.370694e-02 4.462327e-02 6.045263e-02 8.243060e-02
+#>  [57,] 3.464018e-02 4.217214e-02 5.402631e-02 7.146899e-02 9.588269e-02
+#>  [58,] 4.542793e-02 5.300370e-02 6.543855e-02 8.412936e-02 1.105896e-01
+#>  [59,] 5.989710e-02 6.701974e-02 7.953212e-02 9.894387e-02 1.268749e-01
+#>  [60,] 7.923989e-02 8.526764e-02 9.720328e-02 1.166444e-01 1.452840e-01
+#>  [61,] 1.048775e-01 1.090255e-01 1.195840e-01 1.382070e-01 1.666192e-01
+#>  [62,] 1.384179e-01 1.397713e-01 1.480225e-01 1.648442e-01 1.919443e-01
+#>  [63,] 1.815704e-01 1.791109e-01 1.840228e-01 1.979551e-01 2.225448e-01
+#>  [64,] 2.360148e-01 2.286579e-01 2.291346e-01 2.390236e-01 2.598345e-01
+#>  [65,] 3.032238e-01 2.898663e-01 2.847924e-01 2.894634e-01 3.052034e-01
+#>  [66,] 3.842522e-01 3.638230e-01 3.521106e-01 3.504118e-01 3.598120e-01
+#>  [67,] 4.795094e-01 4.510182e-01 4.316495e-01 4.224930e-01 4.243495e-01
+#>  [68,] 5.885432e-01 5.511204e-01 5.231815e-01 5.055754e-01 4.987845e-01
+#>  [69,] 7.098693e-01 6.627909e-01 6.254943e-01 5.985651e-01 5.821513e-01
+#>  [70,] 8.408815e-01 7.835793e-01 7.362738e-01 6.992816e-01 6.724206e-01
+#>  [71,] 9.778797e-01 9.099382e-01 8.521117e-01 8.044610e-01 7.665018e-01
+#>  [72,] 1.116242e+00 1.037390e+00 9.686724e-01 9.099263e-01 8.604167e-01
+#>  [73,] 1.250757e+00 1.160865e+00 1.081037e+00 1.010940e+00 9.496579e-01
+#>  [74,] 1.376108e+00 1.275197e+00 1.184216e+00 1.102726e+00 1.029718e+00
+#>  [75,] 1.487489e+00 1.375756e+00 1.273790e+00 1.181122e+00 1.096735e+00
+#>  [76,] 1.581272e+00 1.459133e+00 1.346608e+00 1.243265e+00 1.148168e+00
+#>  [77,] 1.655680e+00 1.523804e+00 1.401433e+00 1.288228e+00 1.183402e+00
+#>  [78,] 1.711320e+00 1.570656e+00 1.439444e+00 1.317476e+00 1.204159e+00
+#>  [79,] 1.751506e+00 1.603263e+00 1.464469e+00 1.335054e+00 1.214639e+00
+#>  [80,] 1.782269e+00 1.627855e+00 1.482901e+00 1.347453e+00 1.221342e+00
+#>  [81,] 1.812003e+00 1.652922e+00 1.503259e+00 1.363136e+00 1.232562e+00
+#>  [82,] 1.850762e+00 1.688480e+00 1.535437e+00 1.391778e+00 1.257638e+00
+#>  [83,] 1.909262e+00 1.745084e+00 1.589732e+00 1.443311e+00 1.306036e+00
+#>  [84,] 1.997709e+00 1.832688e+00 1.675744e+00 1.526889e+00 1.386375e+00
+#>  [85,] 2.124592e+00 1.959501e+00 1.801305e+00 1.649887e+00 1.505507e+00
+#>  [86,] 2.295568e+00 2.130939e+00 1.971502e+00 1.817004e+00 1.667712e+00
+#>  [87,] 2.512571e+00 2.348781e+00 2.187899e+00 2.029557e+00 1.874050e+00
+#>  [88,] 2.773203e+00 2.610594e+00 2.447995e+00 2.284976e+00 2.121913e+00
+#>  [89,] 3.070479e+00 2.909469e+00 2.744971e+00 2.576575e+00 2.404811e+00
+#>  [90,] 3.392968e+00 3.234126e+00 3.067775e+00 2.893624e+00 2.712440e+00
+#>  [91,] 3.725341e+00 3.569422e+00 3.401594e+00 3.221787e+00 3.031094e+00
+#>  [92,] 4.049343e+00 3.897279e+00 3.728736e+00 3.543957e+00 3.344428e+00
+#>  [93,] 4.345120e+00 4.197966e+00 4.029855e+00 3.841403e+00 3.634525e+00
+#>  [94,] 4.592750e+00 4.451608e+00 4.285397e+00 4.095130e+00 3.883137e+00
+#>  [95,] 4.773800e+00 4.639708e+00 4.477062e+00 4.287241e+00 4.072925e+00
+#>  [96,] 4.872689e+00 4.746498e+00 4.589098e+00 4.402155e+00 4.188590e+00
+#>  [97,] 4.877783e+00 4.760028e+00 4.609363e+00 4.427628e+00 4.217850e+00
+#>  [98,] 4.782249e+00 4.673038e+00 4.530215e+00 4.355672e+00 4.152399e+00
+#>  [99,] 4.584814e+00 4.483765e+00           NA           NA           NA
 #> [100,]           NA           NA           NA           NA           NA
 #>               [,64]        [,65]        [,66]        [,67]        [,68]
 #>   [1,]           NA           NA           NA           NA           NA
 #>   [2,]           NA           NA           NA           NA           NA
-#>   [3,] 0.0005181507           NA           NA           NA           NA
-#>   [4,] 0.0004865275 0.0003895379 0.0003119199 0.0002499124           NA
-#>   [5,] 0.0004539279 0.0003623509 0.0002892675 0.0002310432 1.847304e-04
-#>   [6,] 0.0004206402 0.0003349365 0.0002667202 0.0002125147 1.695097e-04
-#>   [7,] 0.0003871019 0.0003076177 0.0002445125 0.0001944946 1.549106e-04
-#>   [8,] 0.0003538493 0.0002808070 0.0002229626 0.0001772296 1.411269e-04
-#>   [9,] 0.0003214761 0.0002549758 0.0002024497 0.0001610309 1.284198e-04
-#>  [10,] 0.0002906045 0.0002306344 0.0001834023 0.0001462675 1.171170e-04
-#>  [11,] 0.0002618715 0.0002083265 0.0001662982 0.0001333731 1.076235e-04
-#>  [12,] 0.0002359312 0.0001886377 0.0001516793 0.0001228647 1.004454e-04
-#>  [13,] 0.0002134741 0.0001722196 0.0001401807 0.0001153768 9.622802e-05
-#>  [14,] 0.0001952626 0.0001598308 0.0001325760 0.0001117120 9.581165e-05
-#>  [15,] 0.0001821852 0.0001523954 0.0001298416 0.0001129103 1.003068e-04
-#>  [16,] 0.0001753281 0.0001510806 0.0001332408 0.0001203408 1.111933e-04
-#>  [17,] 0.0001760673 0.0001573962 0.0001444316 0.0001358185 1.304467e-04
-#>  [18,] 0.0001861826 0.0001733182 0.0001656013 0.0001617512 1.606986e-04
-#>  [19,] 0.0002079961 0.0002014400 0.0001996326 0.0002013216 2.054344e-04
-#>  [20,] 0.0002445386 0.0002451561 0.0002503057 0.0002587091 2.692368e-04
-#>  [21,] 0.0002997471 0.0003088809 0.0003225413 0.0003393583 3.580803e-04
-#>  [22,] 0.0003786965 0.0003983078 0.0004226887 0.0004502988 4.796837e-04
-#>  [23,] 0.0004878698 0.0005207119 0.0005588646 0.0006005210 6.439244e-04
-#>  [24,] 0.0006354673 0.0006852989 0.0007413436 0.0008014114 8.633196e-04
-#>  [25,] 0.0008317567 0.0009036002 0.0009830029 0.0010672481 1.153575e-03
-#>  [26,] 0.0010894630 0.0011899148 0.0012998179 0.0014157545 1.534196e-03
-#>  [27,] 0.0014241945 0.0015617908 0.0017114045 0.0018687037 2.029158e-03
-#>  [28,] 0.0018548978 0.0020405410 0.0022415975 0.0024525635 2.667622e-03
-#>  [29,] 0.0024043322 0.0026517769 0.0029190493 0.0031991622 3.484664e-03
-#>  [30,] 0.0030995486 0.0034259464 0.0037778282 0.0041463511 4.522007e-03
-#>  [31,] 0.0039723545 0.0043988493 0.0048579889 0.0053386312 5.828707e-03
-#>  [32,] 0.0050597437 0.0056121056 0.0062060802 0.0068277032 7.461744e-03
-#>  [33,] 0.0064042630 0.0071135418 0.0078755520 0.0086728960 9.486474e-03
-#>  [34,] 0.0080542902 0.0089574608 0.0099270171 0.0109414202 1.197687e-02
-#>  [35,] 0.0100641937 0.0112047592 0.0124283227 0.0137083920 1.501552e-02
-#>  [36,] 0.0124943463 0.0139228543 0.0154543863 0.0170565748 1.869323e-02
-#>  [37,] 0.0154109723 0.0171853917 0.0190867563 0.0210757872 2.310831e-02
-#>  [38,] 0.0188858104 0.0210717091 0.0234128655 0.0258619388 2.836539e-02
-#>  [39,] 0.0229955886 0.0256660448 0.0285249603 0.0315156698 3.457374e-02
-#>  [40,] 0.0278213188 0.0310564958 0.0345187056 0.0381405911 4.184517e-02
-#>  [41,] 0.0334474342 0.0373337479 0.0414914881 0.0458411468 5.029139e-02
-#>  [42,] 0.0399608112 0.0445896225 0.0495404683 0.0547201548 6.002110e-02
-#>  [43,] 0.0474497317 0.0529155063 0.0587604535 0.0648761090 7.113668e-02
-#>  [44,] 0.0560028578 0.0624007482 0.0692416959 0.0764003621 8.373073e-02
-#>  [45,] 0.0657083009 0.0731311275 0.0810677380 0.0893743344 9.788268e-02
-#>  [46,] 0.0766528696 0.0851875017 0.0943134432 0.1038669164 1.136555e-01
-#>  [47,] 0.0889215757 0.0986447465 0.1090433568 0.1199322441 1.310930e-01
-#>  [48,] 0.1025974613 0.1135710853 0.1253105304 0.1376080189 1.502176e-01
-#>  [49,] 0.1177617807 0.1300278803 0.1431559254 0.1569145284 1.710288e-01
-#>  [50,] 0.1344945319 0.1480699199 0.1626084670 0.1778544829 1.935032e-01
-#>  [51,] 0.1528752834 0.1677461846 0.1836857714 0.2004137276 2.175948e-01
-#>  [52,] 0.1729841847 0.1891010136 0.2063955031 0.2245628204 2.432372e-01
-#>  [53,] 0.1949029934 0.2121755325 0.2307372452 0.2502593868 2.703462e-01
-#>  [54,] 0.2187159036 0.2370091404 0.2567047003 0.2774510790 2.988237e-01
-#>  [55,] 0.2445099197 0.2636408079 0.2842879729 0.3060788936 3.285621e-01
-#>  [56,] 0.2723745133 0.2921099109 0.3134756471 0.3360805434 3.594489e-01
-#>  [57,] 0.3024003138 0.3224563283 0.3442563568 0.3673935494 3.913712e-01
-#>  [58,] 0.3346766442 0.3547195708 0.3766195718 0.3999577251 4.242204e-01
-#>  [59,] 0.3692878064 0.3889367906 0.4105553865 0.4337167763 4.578951e-01
-#>  [60,] 0.4063081616 0.4251396456 0.4460532113 0.4686188334 4.923038e-01
-#>  [61,] 0.4457962173 0.4633501505 0.4830994100 0.5046158717 5.273656e-01
-#>  [62,] 0.4877881254 0.5035758285 0.5216741068 0.5416621463 5.630109e-01
-#>  [63,] 0.5322911901 0.5458046726 0.5617475745 0.5797119526 5.991799e-01
-#>  [64,] 0.5792781527 0.5900005946 0.6032767906 0.6187172102 6.358212e-01
-#>  [65,] 0.6286831483 0.6361001758 0.6462028940 0.6586255146 6.728906e-01
-#>  [66,] 0.6804002746 0.6840115925 0.6904503451 0.6993793988 7.103498e-01
-#>  [67,] 0.7342856585 0.7336165548 0.7359285841 0.7409175518 7.481677e-01
-#>  [68,] 0.7901637344 0.7847759457 0.7825368517 0.7831786467 7.863225e-01
-#>  [69,] 0.8478381391 0.8373395712 0.8301725934 0.8261082129 8.248071e-01
-#>  [70,] 0.9071072012 0.8911600311 0.8787434968 0.8696686553 8.636368e-01
-#>  [71,] 0.9677834635 0.9461102145 0.9281827441 0.9138520895 9.028601e-01
-#>  [72,] 1.0297160766 1.0021033520 0.9784665187 0.9586951516 9.425701e-01
-#>  [73,] 1.0928142785 1.0591139656 1.0296322456 1.0042944162 9.829172e-01
-#>  [74,] 1.1570696139 1.1171975133 1.0817955241 1.0508205561 1.024121e+00
-#>  [75,] 1.2225741048 1.1765061024 1.1351633056 1.0985289854 1.066478e+00
-#>  [76,] 1.2895313463 1.2372974122 1.1900406367 1.1477644996 1.110363e+00
-#>  [77,] 1.3582575339 1.2999339922 1.2468283082 1.1989574322 1.156229e+00
-#>  [78,] 1.4291697771 1.3648704281 1.3060090503 1.2526091200 1.204585e+00
-#>  [79,] 1.5027597406 1.4326265266 1.3681205331 1.3092650427 1.255974e+00
-#>  [80,] 1.5795516781 1.5037456375 1.4337143498 1.3694748629 1.310936e+00
-#>  [81,] 1.6600452237 1.5787384828 1.5033013421 1.4337397040 1.369954e+00
-#>  [82,] 1.7446448111 1.6580142970 1.5772849948 1.5024482966 1.433393e+00
-#>  [83,] 1.8335791778 1.7418026108 1.6558860812 1.5758050021 1.501436e+00
-#>  [84,] 1.9268159423 1.8300704788 1.7390631493 1.6537540657 1.574011e+00
-#>  [85,] 2.0239775624 1.9224412330 1.8264346700 1.7359056352 1.650716e+00
-#>  [86,] 2.1242659490 2.0181217859 1.9172095878 1.8214699747 1.730767e+00
-#>  [87,] 2.2264034804 2.1158459831 2.0101334948 1.9092067930 1.812940e+00
-#>  [88,] 2.3285980539 2.2138414305 2.1034576084 1.9973965983 1.895553e+00
-#>  [89,] 2.4285390519 2.3098265212 2.1949370968 2.0838404257 1.976463e+00
-#>  [90,] 2.5234296986 2.4010430694 2.2818640629 2.1658931384 2.053101e+00
-#>  [91,] 2.6100592745 2.4843280381 2.3611386743 2.2405337777 2.122539e+00
-#>  [92,] 2.6849161297 2.5562254137 2.4293795871 2.3044741941 2.181601e+00
-#>  [93,] 2.7443395254 2.6131364314 2.4830720358 2.3543044951 2.227001e+00
-#>  [94,] 2.7847051693 2.6515032357 2.5187488832 2.3866708039 2.255519e+00
-#>  [95,] 2.8026360852 2.6680178176 2.5331966807 2.3984775863 2.264198e+00
-#>  [96,] 2.7952273322 2.6598448950 2.5236755642 2.3871035270 2.250555e+00
-#>  [97,] 2.7602702934 2.6248445034 2.4881388219 2.3506168731           NA
-#>  [98,] 2.6964600259           NA           NA           NA           NA
+#>   [3,] 7.651364e-08           NA           NA           NA           NA
+#>   [4,] 6.994490e-08 3.929012e-08 2.200102e-08 1.228845e-08           NA
+#>   [5,] 6.207333e-08 3.470943e-08 1.934914e-08 1.075933e-08 5.971326e-09
+#>   [6,] 5.351356e-08 2.979719e-08 1.654335e-08 9.162865e-09 5.065611e-09
+#>   [7,] 4.485968e-08 2.487980e-08 1.376105e-08 7.594253e-09 4.183781e-09
+#>   [8,] 3.660697e-08 2.022652e-08 1.114745e-08 6.131099e-09 3.366863e-09
+#>   [9,] 2.911279e-08 1.602816e-08 8.803773e-09 4.826698e-09 2.642697e-09
+#>  [10,] 2.258963e-08 1.239442e-08 6.786184e-09 3.709621e-09 2.025735e-09
+#>  [11,] 1.712088e-08 9.363764e-09 5.111929e-09 2.787404e-09 1.519282e-09
+#>  [12,] 1.268928e-08 6.920244e-09 3.769261e-09 2.052526e-09 1.119225e-09
+#>  [13,] 9.209665e-09 5.012694e-09 2.728901e-09 1.489599e-09 8.189488e-10
+#>  [14,] 6.560786e-09 3.573650e-09 1.956088e-09 1.083896e-09 6.162371e-10
+#>  [15,] 4.613540e-09 2.537788e-09 1.424276e-09 8.332207e-10 5.249512e-10
+#>  [16,] 3.257286e-09 1.862762e-09 1.134689e-09 7.685967e-10 5.982459e-10
+#>  [17,] 2.430088e-09 1.560195e-09 1.151552e-09 9.959922e-10 9.782012e-10
+#>  [18,] 2.166075e-09 1.753344e-09 1.673823e-09 1.784991e-09 2.003531e-09
+#>  [19,] 2.686034e-09 2.794927e-09 3.186098e-09 3.757988e-09 4.441207e-09
+#>  [20,] 4.582204e-09 5.511706e-09 6.774595e-09 8.288441e-09 9.976027e-09
+#>  [21,] 9.195864e-09 1.170638e-08 1.477774e-08 1.832349e-08 2.222511e-08
+#>  [22,] 1.937588e-08 2.516783e-08 3.209903e-08 4.004868e-08 4.879698e-08
+#>  [23,] 4.097064e-08 5.366208e-08 6.880111e-08 8.618647e-08 1.053833e-07
+#>  [24,] 8.569893e-08 1.127727e-07 1.451226e-07 1.823927e-07 2.237153e-07
+#>  [25,] 1.765540e-07 2.331482e-07 3.009699e-07 3.793905e-07 4.666966e-07
+#>  [26,] 3.577515e-07 4.738768e-07 6.134791e-07 7.754764e-07 9.565412e-07
+#>  [27,] 7.126322e-07 9.466142e-07 1.228770e-06 1.557311e-06 1.925891e-06
+#>  [28,] 1.395136e-06 1.858100e-06 2.418032e-06 3.072120e-06 3.808489e-06
+#>  [29,] 2.683826e-06 3.583294e-06 4.674190e-06 5.952398e-06 7.396113e-06
+#>  [30,] 5.072355e-06 6.788082e-06 8.874419e-06 1.132594e-05 1.410337e-05
+#>  [31,] 9.417095e-06 1.262989e-05 1.654630e-05 2.116045e-05 2.640290e-05
+#>  [32,] 1.717172e-05 2.307699e-05 3.029209e-05 3.881366e-05 4.852121e-05
+#>  [33,] 3.074958e-05 4.140247e-05 5.444610e-05 6.988697e-05 8.751990e-05
+#>  [34,] 5.406728e-05 7.292611e-05 9.606317e-05 1.235106e-04 1.549255e-04
+#>  [35,] 9.333458e-05 1.260938e-04 1.663584e-04 2.142176e-04 2.691081e-04
+#>  [36,] 1.581642e-04 2.139954e-04 2.827336e-04 3.645830e-04 4.586357e-04
+#>  [37,] 2.630740e-04 3.564206e-04 4.715237e-04 6.088051e-04 7.668260e-04
+#>  [38,] 4.294388e-04 5.825305e-04 7.715676e-04 9.973609e-04 1.257670e-03
+#>  [39,] 6.879061e-04 9.341665e-04 1.238630e-03 1.602775e-03 2.023170e-03
+#>  [40,] 1.081225e-03 1.469719e-03 1.950573e-03 2.526360e-03 3.191914e-03
+#>  [41,] 1.667319e-03 2.268328e-03 3.012958e-03 3.905523e-03 4.938363e-03
+#>  [42,] 2.522310e-03 3.433998e-03 4.564527e-03 5.920879e-03 7.491878e-03
+#>  [43,] 3.743006e-03 5.098954e-03 6.781636e-03 8.801995e-03 1.114397e-02
+#>  [44,] 5.448234e-03 7.425368e-03 9.880474e-03 1.283018e-02 1.625176e-02
+#>  [45,] 7.778244e-03 1.060438e-02 1.411559e-02 1.833641e-02 2.323517e-02
+#>  [46,] 1.089142e-02 1.485131e-02 1.977322e-02 2.569238e-02 3.256526e-02
+#>  [47,] 1.495760e-02 2.039607e-02 2.715809e-02 3.529287e-02 4.474150e-02
+#>  [48,] 2.014773e-02 2.746831e-02 3.657295e-02 4.752858e-02 6.025663e-02
+#>  [49,] 2.662006e-02 3.627748e-02 4.829102e-02 6.274937e-02 7.954930e-02
+#>  [50,] 3.450390e-02 4.698908e-02 6.252305e-02 8.122024e-02 1.029471e-01
+#>  [51,] 4.388298e-02 5.969970e-02 7.938200e-02 1.030738e-01 1.306048e-01
+#>  [52,] 5.478125e-02 7.441439e-02 9.885039e-02 1.282655e-01 1.624461e-01
+#>  [53,] 6.715485e-02 9.103138e-02 1.207561e-01 1.565394e-01 1.981170e-01
+#>  [54,] 8.089412e-02 1.093390e-01 1.447636e-01 1.874122e-01 2.369630e-01
+#>  [55,] 9.583935e-02 1.290296e-01 1.703861e-01 2.201840e-01 2.780380e-01
+#>  [56,] 1.118125e-01 1.497338e-01 1.970230e-01 2.539807e-01 3.201523e-01
+#>  [57,] 1.286654e-01 1.710756e-01 2.240243e-01 2.878291e-01 3.619610e-01
+#>  [58,] 1.463410e-01 1.927449e-01 2.507771e-01 3.207604e-01 4.020883e-01
+#>  [59,] 1.649418e-01 2.145805e-01 2.768072e-01 3.519342e-01 4.392763e-01
+#>  [60,] 1.847958e-01 2.366530e-01 3.018813e-01 3.807648e-01 4.725402e-01
+#>  [61,] 2.065053e-01 2.593305e-01 3.260942e-01 4.070324e-01 5.013073e-01
+#>  [62,] 2.309649e-01 2.833126e-01 3.499207e-01 4.309567e-01 5.255161e-01
+#>  [63,] 2.593332e-01 3.096142e-01 3.742138e-01 4.532130e-01 5.456526e-01
+#>  [64,] 2.929470e-01 3.394881e-01 4.001376e-01 4.748759e-01 5.627075e-01
+#>  [65,] 3.331726e-01 3.742801e-01 4.290265e-01 4.972848e-01 5.780490e-01
+#>  [66,] 3.811991e-01 4.152220e-01 4.621790e-01 5.218382e-01 5.932187e-01
+#>  [67,] 4.377929e-01 4.631828e-01 5.006051e-01 5.497388e-01 6.096725e-01
+#>  [68,] 5.030429e-01 5.184088e-01 5.447629e-01 5.817243e-01 6.285042e-01
+#>  [69,] 5.761414e-01 5.803006e-01 5.943297e-01 6.178313e-01 6.501983e-01
+#>  [70,] 6.552510e-01 6.472761e-01 6.480604e-01 6.572444e-01 6.744640e-01
+#>  [71,] 7.375074e-01 7.167713e-01 7.037810e-01 6.982764e-01 7.001938e-01
+#>  [72,] 8.191936e-01 7.854111e-01 7.585499e-01 7.385107e-01 7.255763e-01
+#>  [73,] 8.961000e-01 8.493632e-01 8.089945e-01 7.751098e-01 7.483656e-01
+#>  [74,] 9.640497e-01 9.048480e-01 8.517947e-01 8.052605e-01 7.662785e-01
+#>  [75,] 1.019530e+00 9.487460e-01 8.842537e-01 8.266980e-01 7.774625e-01
+#>  [76,] 1.060345e+00 9.792119e-01 9.048659e-01 8.382202e-01 7.809559e-01
+#>  [77,] 1.086177e+00 9.961911e-01 9.137833e-01 8.401049e-01 7.770579e-01
+#>  [78,] 1.098951e+00 1.001739e+00 9.130896e-01 8.343452e-01 7.675378e-01
+#>  [79,] 1.102936e+00 1.000074e+00 9.068237e-01 8.246572e-01 7.556428e-01
+#>  [80,] 1.104518e+00 9.973382e-01 9.007361e-01 8.162501e-01 7.459006e-01
+#>  [81,] 1.111699e+00 1.001098e+00 9.018119e-01 8.153937e-01 7.437516e-01
+#>  [82,] 1.133358e+00 1.019641e+00 9.176280e-01 8.288487e-01 7.550653e-01
+#>  [83,] 1.178382e+00 1.061180e+00 9.556323e-01 8.632355e-01 7.856063e-01
+#>  [84,] 1.254778e+00 1.133040e+00 1.022424e+00 9.244098e-01 8.405042e-01
+#>  [85,] 1.368832e+00 1.240913e+00 1.123097e+00 1.016891e+00 9.237603e-01
+#>  [86,] 1.524388e+00 1.388216e+00 1.260674e+00 1.143365e+00 1.037809e+00
+#>  [87,] 1.722269e+00 1.575579e+00 1.435654e+00 1.304281e+00 1.183143e+00
+#>  [88,] 1.959879e+00 1.800485e+00 1.645683e+00 1.497543e+00 1.358024e+00
+#>  [89,] 2.231006e+00 2.057095e+00 1.885393e+00 1.718347e+00 1.558298e+00
+#>  [90,] 2.525887e+00 2.336300e+00 2.146433e+00 1.959188e+00 1.777363e+00
+#>  [91,] 2.831583e+00 2.626053e+00 2.417746e+00 2.210068e+00 2.006312e+00
+#>  [92,] 3.132672e+00 2.911975e+00 2.686088e+00 2.458918e+00 2.234249e+00
+#>  [93,] 3.412204e+00 3.178201e+00 2.936737e+00 2.692176e+00 2.448742e+00
+#>  [94,] 3.652817e+00 3.408339e+00 3.154311e+00 2.895468e+00 2.636380e+00
+#>  [95,] 3.837840e+00 3.586445e+00 3.323619e+00 3.054342e+00 2.783428e+00
+#>  [96,] 3.952322e+00 3.697964e+00 3.430519e+00 3.155089e+00 2.876619e+00
+#>  [97,] 3.983992e+00 3.730671e+00 3.462881e+00 3.185728e+00           NA
+#>  [98,] 3.924263e+00           NA           NA           NA           NA
 #>  [99,]           NA           NA           NA           NA           NA
 #> [100,]           NA           NA           NA           NA           NA
 #>               [,69]        [,70]        [,71]        [,72]        [,73]
@@ -2982,98 +3279,98 @@ density(x = test, n = 100, kamb = FALSE)
 #>   [2,]           NA           NA           NA           NA           NA
 #>   [3,]           NA           NA           NA           NA           NA
 #>   [4,]           NA           NA           NA           NA           NA
-#>   [5,] 1.479484e-04           NA           NA           NA           NA
-#>   [6,] 1.354417e-04 1.084953e-04 8.722056e-05 7.046545e-05           NA
-#>   [7,] 1.236295e-04 9.894671e-05 7.950407e-05 6.422536e-05 5.226338e-05
-#>   [8,] 1.126669e-04 9.026354e-05 7.265625e-05 5.884847e-05 4.805772e-05
-#>   [9,] 1.027792e-04 8.264575e-05 6.685930e-05 5.450454e-05 4.486461e-05
-#>  [10,] 9.426559e-05 7.637381e-05 6.238146e-05 5.145383e-05 4.293874e-05
-#>  [11,] 8.751433e-05 7.182700e-05 5.959828e-05 5.007095e-05 4.265467e-05
-#>  [12,] 8.302997e-05 6.951457e-05 5.902690e-05 5.088179e-05 4.454596e-05
-#>  [13,] 8.147613e-05 7.012218e-05 6.137601e-05 5.461658e-05 4.936085e-05
-#>  [14,] 8.373569e-05 7.457680e-05 6.761503e-05 6.228289e-05 5.813854e-05
-#>  [15,] 9.099223e-05 8.413393e-05 7.906676e-05 7.526323e-05 7.231094e-05
-#>  [16,] 1.048366e-04 1.004916e-04 9.752862e-05 9.544279e-05 9.383619e-05
-#>  [17,] 1.274037e-04 1.259372e-04 1.254287e-04 1.253741e-04 1.253707e-04
-#>  [18,] 1.615451e-04 1.635326e-04 1.660234e-04 1.684860e-04 1.704881e-04
-#>  [19,] 2.110442e-04 2.173465e-04 2.236453e-04 2.293461e-04 2.339543e-04
-#>  [20,] 2.808810e-04 2.927395e-04 3.040088e-04 3.139847e-04 3.220683e-04
-#>  [21,] 3.775532e-04 3.967121e-04 4.145827e-04 4.302910e-04 4.430784e-04
-#>  [22,] 5.094612e-04 5.383214e-04 5.650379e-04 5.884889e-04 6.076839e-04
-#>  [23,] 6.873617e-04 7.291735e-04 7.677772e-04 8.017016e-04 8.296297e-04
-#>  [24,] 9.248954e-04 9.839969e-04 1.038551e-03 1.086608e-03 1.126400e-03
-#>  [25,] 1.239188e-03 1.321295e-03 1.397164e-03 1.464194e-03 1.520011e-03
-#>  [26,] 1.651523e-03 1.764080e-03 1.868258e-03 1.960594e-03 2.037900e-03
-#>  [27,] 2.188074e-03 2.340668e-03 2.482178e-03 2.608009e-03 2.713897e-03
-#>  [28,] 2.880693e-03 3.085533e-03 3.275888e-03 3.445686e-03 3.589258e-03
-#>  [29,] 3.767705e-03 4.040176e-03 4.293906e-03 4.520917e-03 4.713726e-03
-#>  [30,] 4.894715e-03 5.253995e-03 5.589237e-03 5.890035e-03 6.146575e-03
-#>  [31,] 6.315340e-03 6.785077e-03 7.224230e-03 7.619318e-03 7.957569e-03
-#>  [32,] 8.091860e-03 8.700890e-03 9.271304e-03 9.785761e-03 1.022777e-02
-#>  [33,] 1.029568e-02 1.107878e-02 1.181347e-02 1.247762e-02 1.305010e-02
-#>  [34,] 1.300757e-02 1.400618e-02 1.494454e-02 1.579463e-02 1.652957e-02
-#>  [35,] 1.631761e-02 1.758053e-02 1.876901e-02 1.984780e-02 2.078302e-02
-#>  [36,] 2.032471e-02 2.190872e-02 2.340138e-02 2.475871e-02 2.593833e-02
-#>  [37,] 2.513574e-02 2.710600e-02 2.896494e-02 3.065814e-02 3.213299e-02
-#>  [38,] 3.086408e-02 3.329440e-02 3.559001e-02 3.768409e-02 3.951185e-02
-#>  [39,] 3.762771e-02 4.060045e-02 4.341135e-02 4.597893e-02 4.822413e-02
-#>  [40,] 4.554668e-02 4.915236e-02 5.256493e-02 5.568593e-02 5.841956e-02
-#>  [41,] 5.474010e-02 5.907649e-02 6.318412e-02 6.694491e-02 7.024375e-02
-#>  [42,] 6.532262e-02 7.049338e-02 7.539511e-02 7.988731e-02 8.383282e-02
-#>  [43,] 7.740057e-02 8.351332e-02 8.931198e-02 9.463074e-02 9.930751e-02
-#>  [44,] 9.106792e-02 9.823168e-02 1.050315e-01 1.112732e-01 1.167669e-01
-#>  [45,] 1.064022e-01 1.147242e-01 1.226278e-01 1.298874e-01 1.362822e-01
-#>  [46,] 1.234608e-01 1.330428e-01 1.421473e-01 1.505148e-01 1.578906e-01
-#>  [47,] 1.422771e-01 1.532110e-01 1.636046e-01 1.731612e-01 1.815900e-01
-#>  [48,] 1.628585e-01 1.752216e-01 1.869783e-01 1.977927e-01 2.073349e-01
-#>  [49,] 1.851843e-01 1.990341e-01 2.122094e-01 2.243328e-01 2.350336e-01
-#>  [50,] 2.092051e-01 2.245742e-01 2.392000e-01 2.526619e-01 2.645468e-01
-#>  [51,] 2.348438e-01 2.517348e-01 2.678144e-01 2.826180e-01 2.956894e-01
-#>  [52,] 2.619975e-01 2.803779e-01 2.978816e-01 3.140000e-01 3.282333e-01
-#>  [53,] 2.905413e-01 3.103390e-01 3.292002e-01 3.465725e-01 3.619133e-01
-#>  [54,] 3.203322e-01 3.414324e-01 3.615442e-01 3.800729e-01 3.964345e-01
-#>  [55,] 3.512151e-01 3.734577e-01 3.946709e-01 4.142202e-01 4.314824e-01
-#>  [56,] 3.830288e-01 4.062073e-01 4.283296e-01 4.487245e-01 4.667332e-01
-#>  [57,] 4.156120e-01 4.394737e-01 4.622701e-01 4.832977e-01 5.018655e-01
-#>  [58,] 4.488093e-01 4.730577e-01 4.962529e-01 5.176640e-01 5.365728e-01
-#>  [59,] 4.824762e-01 5.067745e-01 5.300566e-01 5.515696e-01 5.705737e-01
-#>  [60,] 5.164837e-01 5.404603e-01 5.634859e-01 5.847919e-01 6.036225e-01
-#>  [61,] 5.507205e-01 5.739762e-01 5.963772e-01 6.171461e-01 6.355170e-01
-#>  [62,] 5.850950e-01 6.072111e-01 6.286029e-01 6.484905e-01 6.661042e-01
-#>  [63,] 6.195355e-01 6.400832e-01 6.600729e-01 6.787291e-01 6.952840e-01
-#>  [64,] 6.539889e-01 6.725396e-01 6.907357e-01 7.078125e-01 7.230092e-01
-#>  [65,] 6.884205e-01 7.045554e-01 7.205771e-01 7.357364e-01 7.492846e-01
-#>  [66,] 7.228120e-01 7.361328e-01 7.496181e-01 7.625395e-01 7.741639e-01
-#>  [67,] 7.571622e-01 7.672993e-01 7.779133e-01 7.883003e-01 7.977450e-01
-#>  [68,] 7.914880e-01 7.981083e-01 8.055494e-01 8.131337e-01 8.201655e-01
-#>  [69,] 8.258277e-01 8.286403e-01 8.326441e-01 8.371891e-01 8.415990e-01
-#>  [70,] 8.602467e-01 8.590061e-01 8.593479e-01 8.606490e-01 8.622513e-01
-#>  [71,] 8.948452e-01 8.893521e-01 8.858460e-01 8.837289e-01 8.823587e-01
-#>  [72,] 9.297674e-01 9.198667e-01 9.123627e-01 9.066797e-01 9.021881e-01
-#>  [73,] 9.652112e-01 9.507873e-01 9.391658e-01 9.297894e-01 9.220370e-01
-#>  [74,] 1.001437e+00 9.824067e-01 9.665709e-01 9.533859e-01 9.422354e-01
-#>  [75,] 1.038774e+00 1.015077e+00 9.949433e-01 9.778380e-01 9.631451e-01
-#>  [76,] 1.077620e+00 1.049209e+00 1.024697e+00 1.003553e+00 9.851584e-01
-#>  [77,] 1.118438e+00 1.085267e+00 1.056288e+00 1.030971e+00 1.008692e+00
-#>  [78,] 1.161736e+00 1.123750e+00 1.090200e+00 1.060552e+00 1.034174e+00
-#>  [79,] 1.208049e+00 1.165174e+00 1.126921e+00 1.092752e+00 1.062030e+00
-#>  [80,] 1.257895e+00 1.210032e+00 1.166914e+00 1.128001e+00 1.092652e+00
-#>  [81,] 1.311732e+00 1.258750e+00 1.210573e+00 1.166658e+00 1.126368e+00
-#>  [82,] 1.369899e+00 1.311639e+00 1.258175e+00 1.208971e+00 1.163398e+00
-#>  [83,] 1.432554e+00 1.368828e+00 1.309827e+00 1.255024e+00 1.203810e+00
-#>  [84,] 1.499604e+00 1.430207e+00 1.365402e+00 1.304683e+00 1.247470e+00
-#>  [85,] 1.570641e+00 1.495365e+00 1.424491e+00 1.357545e+00 1.293989e+00
-#>  [86,] 1.644885e+00 1.563532e+00 1.486343e+00 1.412889e+00 1.342687e+00
-#>  [87,] 1.721139e+00 1.633545e+00 1.549837e+00 1.469643e+00 1.392551e+00
-#>  [88,] 1.797766e+00 1.703820e+00 1.613454e+00 1.526366e+00 1.442225e+00
-#>  [89,] 1.872688e+00 1.772360e+00 1.675287e+00 1.581249e+00 1.490012e+00
-#>  [90,] 1.943427e+00 1.836786e+00 1.733070e+00 1.632152e+00 1.533903e+00
-#>  [91,] 2.007164e+00 1.894404e+00 1.784244e+00 1.676662e+00 1.571642e+00
-#>  [92,] 2.060850e+00 1.942305e+00 1.826056e+00 1.712190e+00 1.600810e+00
-#>  [93,] 2.101339e+00 1.977503e+00 1.855688e+00 1.736098e+00 1.618955e+00
-#>  [94,] 2.125565e+00 1.997096e+00 1.870417e+00 1.745852e+00 1.623737e+00
-#>  [95,] 2.130726e+00 1.998454e+00 1.867798e+00 1.739194e+00           NA
-#>  [96,] 2.114495e+00           NA           NA           NA           NA
+#>   [5,] 3.309719e-09           NA           NA           NA           NA
+#>   [6,] 2.796861e-09 1.543168e-09 8.514343e-10 4.701308e-10           NA
+#>   [7,] 2.302152e-09 1.265974e-09 6.961543e-10 3.830631e-10 2.110889e-10
+#>   [8,] 1.846981e-09 1.012716e-09 5.553421e-10 3.047694e-10 1.675192e-10
+#>   [9,] 1.445756e-09 7.907711e-10 4.327250e-10 2.371035e-10 1.302237e-10
+#>  [10,] 1.105782e-09 6.038696e-10 3.302733e-10 1.811834e-10 9.991432e-11
+#>  [11,] 8.286595e-10 4.530266e-10 2.488789e-10 1.379416e-10 7.759712e-11
+#>  [12,] 6.127790e-10 3.383846e-10 1.898708e-10 1.094830e-10 6.585210e-11
+#>  [13,] 4.570905e-10 2.624583e-10 1.580647e-10 1.020908e-10 7.184392e-11
+#>  [14,] 3.674279e-10 2.364388e-10 1.682976e-10 1.330600e-10 1.144007e-10
+#>  [15,] 3.688774e-10 2.936654e-10 2.601143e-10 2.464877e-10 2.406415e-10
+#>  [16,] 5.322554e-10 5.196298e-10 5.311792e-10 5.496501e-10 5.645970e-10
+#>  [17,] 1.032407e-09 1.119081e-09 1.212708e-09 1.295662e-09 1.355423e-09
+#>  [18,] 2.276150e-09 2.564340e-09 2.837058e-09 3.067942e-09 3.235069e-09
+#>  [19,] 5.178890e-09 5.917337e-09 6.603045e-09 7.183821e-09 7.612359e-09
+#>  [20,] 1.175144e-08 1.351521e-08 1.515638e-08 1.655974e-08 1.761672e-08
+#>  [21,] 2.631992e-08 3.040016e-08 3.422257e-08 3.752742e-08 4.006458e-08
+#>  [22,] 5.800939e-08 6.723943e-08 7.595186e-08 8.356561e-08 8.951237e-08
+#>  [23,] 1.256934e-07 1.461614e-07 1.656242e-07 1.828024e-07 1.964284e-07
+#>  [24,] 2.676450e-07 3.121671e-07 3.547958e-07 3.927659e-07 4.233045e-07
+#>  [25,] 5.599415e-07 6.549481e-07 7.465001e-07 8.287332e-07 8.957015e-07
+#>  [26,] 1.150769e-06 1.349654e-06 1.542452e-06 1.716962e-06 1.860686e-06
+#>  [27,] 2.322889e-06 2.731297e-06 3.129396e-06 3.492285e-06 3.794213e-06
+#>  [28,] 4.604678e-06 5.427299e-06 6.233259e-06 6.972715e-06 7.593653e-06
+#>  [29,] 8.962700e-06 1.058781e-05 1.218755e-05 1.366404e-05 1.491431e-05
+#>  [30,] 1.712723e-05 2.027578e-05 2.338872e-05 2.627757e-05 2.874246e-05
+#>  [31,] 3.212817e-05 3.811013e-05 4.404830e-05 4.958668e-05 5.434499e-05
+#>  [32,] 5.915322e-05 7.029743e-05 8.140110e-05 9.180481e-05 1.007994e-04
+#>  [33,] 1.068832e-04 1.272391e-04 1.475900e-04 1.667382e-04 1.833871e-04
+#>  [34,] 1.895073e-04 2.259600e-04 2.625176e-04 2.970462e-04 3.272230e-04
+#>  [35,] 3.296673e-04 3.936607e-04 4.580208e-04 5.190202e-04 5.725804e-04
+#>  [36,] 5.626129e-04 6.727338e-04 7.837721e-04 8.893439e-04 9.824306e-04
+#>  [37,] 9.418447e-04 1.127583e-03 1.315306e-03 1.494295e-03 1.652712e-03
+#>  [38,] 1.546460e-03 1.853501e-03 2.164477e-03 2.461739e-03 2.725725e-03
+#>  [39,] 2.490258e-03 2.987679e-03 3.492422e-03 3.976006e-03 4.406748e-03
+#>  [40,] 3.932371e-03 4.722062e-03 5.524711e-03 6.295265e-03 6.983447e-03
+#>  [41,] 6.088779e-03 7.317258e-03 8.567722e-03 9.770313e-03 1.084686e-02
+#>  [42,] 9.243481e-03 1.111602e-02 1.302449e-02 1.486274e-02 1.651167e-02
+#>  [43,] 1.375744e-02 1.655400e-02 1.940733e-02 2.215932e-02 2.463223e-02
+#>  [44,] 2.007274e-02 2.416468e-02 2.834353e-02 3.237849e-02 3.600970e-02
+#>  [45,] 2.870899e-02 3.457480e-02 4.056976e-02 4.636371e-02 5.158444e-02
+#>  [46,] 4.024853e-02 4.848630e-02 5.691058e-02 6.505856e-02 7.240801e-02
+#>  [47,] 5.530795e-02 6.664146e-02 7.823699e-02 8.945890e-02 9.958932e-02
+#>  [48,] 7.449398e-02 8.976912e-02 1.054027e-01 1.205393e-01 1.342122e-01
+#>  [49,] 9.834417e-02 1.185125e-01 1.391587e-01 1.591545e-01 1.772249e-01
+#>  [50,] 1.272554e-01 1.533421e-01 1.800498e-01 2.059207e-01 2.293071e-01
+#>  [51,] 1.614066e-01 1.944614e-01 2.283034e-01 2.610868e-01 2.907258e-01
+#>  [52,] 2.006845e-01 2.417163e-01 2.837217e-01 3.244108e-01 3.611970e-01
+#>  [53,] 2.446247e-01 2.945221e-01 3.455951e-01 3.950599e-01 4.397736e-01
+#>  [54,] 2.923804e-01 3.518241e-01 4.126541e-01 4.715538e-01 5.247819e-01
+#>  [55,] 3.427297e-01 4.121040e-01 4.830746e-01 5.517700e-01 6.138267e-01
+#>  [56,] 3.941311e-01 4.734419e-01 5.545490e-01 6.330231e-01 7.038785e-01
+#>  [57,] 4.448263e-01 5.336376e-01 6.244240e-01 7.122206e-01 7.914464e-01
+#>  [58,] 4.929883e-01 5.903822e-01 6.899000e-01 7.860888e-01 8.728292e-01
+#>  [59,] 5.368986e-01 6.414685e-01 7.482737e-01 8.514478e-01 9.444207e-01
+#>  [60,] 5.751346e-01 6.850125e-01 7.971965e-01 9.055076e-01 1.003041e+00
+#>  [61,] 6.067409e-01 7.196596e-01 8.349175e-01 9.461468e-01 1.046250e+00
+#>  [62,] 6.313566e-01 7.447437e-01 8.604760e-01 9.721391e-01 1.072604e+00
+#>  [63,] 6.492747e-01 7.603719e-01 8.738123e-01 9.832909e-01 1.081822e+00
+#>  [64,] 6.614153e-01 7.674149e-01 8.757775e-01 9.804695e-01 1.074827e+00
+#>  [65,] 6.692065e-01 7.673977e-01 8.680320e-01 9.655090e-01 1.053659e+00
+#>  [66,] 6.743819e-01 7.622962e-01 8.528421e-01 9.410038e-01 1.021265e+00
+#>  [67,] 6.787155e-01 7.542657e-01 8.327969e-01 9.100121e-01 9.811810e-01
+#>  [68,] 6.837352e-01 7.453387e-01 8.104866e-01 8.757076e-01 9.371536e-01
+#>  [69,] 6.904594e-01 7.371385e-01 7.881859e-01 8.410272e-01 8.927489e-01
+#>  [70,] 6.992070e-01 7.306588e-01 7.675948e-01 8.083653e-01 8.509931e-01
+#>  [71,] 7.095267e-01 7.261521e-01 7.496778e-01 7.793577e-01 8.140979e-01
+#>  [72,] 7.202693e-01 7.231533e-01 7.346308e-01 7.547871e-01 7.833054e-01
+#>  [73,] 7.298076e-01 7.206415e-01 7.219811e-01 7.346213e-01 7.588680e-01
+#>  [74,] 7.363773e-01 7.173205e-01 7.108062e-01 7.181754e-01 7.401648e-01
+#>  [75,] 7.384855e-01 7.119684e-01 7.000313e-01 7.043669e-01 7.259298e-01
+#>  [76,] 7.353183e-01 7.037988e-01 6.887552e-01 6.920229e-01 7.145602e-01
+#>  [77,] 7.270726e-01 6.927680e-01 6.765487e-01 6.801901e-01 7.044578e-01
+#>  [78,] 7.151528e-01 6.797761e-01 6.636811e-01 6.684043e-01 6.943610e-01
+#>  [79,] 7.021976e-01 6.667326e-01 6.512415e-01 6.568862e-01 6.836264e-01
+#>  [80,] 6.919354e-01 6.564811e-01 6.411490e-01 6.466445e-01 6.724299e-01
+#>  [81,] 6.888956e-01 6.526037e-01 6.360555e-01 6.394798e-01 6.618637e-01
+#>  [82,] 6.980224e-01 6.591356e-01 6.391610e-01 6.378909e-01 6.539173e-01
+#>  [83,] 7.242403e-01 6.802269e-01 6.539607e-01 6.448893e-01 6.513351e-01
+#>  [84,] 7.720118e-01 7.197770e-01 6.839388e-01 6.637302e-01 6.573575e-01
+#>  [85,] 8.449115e-01 7.810593e-01 7.322224e-01 6.975714e-01 6.753572e-01
+#>  [86,] 9.452291e-01 8.663469e-01 8.012098e-01 7.490803e-01 7.084041e-01
+#>  [87,] 1.073612e+00 9.765547e-01 8.921919e-01 8.200179e-01 7.587961e-01
+#>  [88,] 1.228770e+00 1.110921e+00 1.005000e+00 9.108402e-01 8.276100e-01
+#>  [89,] 1.407263e+00 1.266765e+00 1.137713e+00 1.020360e+00 9.143181e-01
+#>  [90,] 1.603426e+00 1.439345e+00 1.286472e+00 1.145504e+00 1.016512e+00
+#>  [91,] 1.809431e+00 1.621858e+00 1.445401e+00 1.281198e+00 1.129755e+00
+#>  [92,] 2.015504e+00 1.805567e+00 1.606673e+00 1.420379e+00 1.247588e+00
+#>  [93,] 2.210273e+00 1.980054e+00 1.760706e+00 1.554163e+00 1.361696e+00
+#>  [94,] 2.381224e+00 2.133618e+00 1.896519e+00 1.672204e+00 1.462294e+00
+#>  [95,] 2.515301e+00 2.253844e+00 2.002311e+00 1.763301e+00           NA
+#>  [96,] 2.599702e+00           NA           NA           NA           NA
 #>  [97,]           NA           NA           NA           NA           NA
 #>  [98,]           NA           NA           NA           NA           NA
 #>  [99,]           NA           NA           NA           NA           NA
@@ -3085,94 +3382,94 @@ density(x = test, n = 100, kamb = FALSE)
 #>   [4,]           NA           NA           NA           NA           NA
 #>   [5,]           NA           NA           NA           NA           NA
 #>   [6,]           NA           NA           NA           NA           NA
-#>   [7,] 4.295790e-05           NA           NA           NA           NA
-#>   [8,] 3.967595e-05 3.323846e-05           NA           NA           NA
-#>   [9,] 3.738423e-05 3.164086e-05 2.732302e-05 2.421446e-05           NA
-#>  [10,] 3.633270e-05 3.125462e-05 2.742607e-05 2.465717e-05 2.283759e-05
-#>  [11,] 3.689528e-05 3.245122e-05 2.907585e-05 2.660504e-05 2.494946e-05
-#>  [12,] 3.961062e-05 3.577065e-05 3.280906e-05 3.058636e-05 2.903411e-05
-#>  [13,] 4.523983e-05 4.198045e-05 3.939243e-05 3.735925e-05 3.583310e-05
-#>  [14,] 5.484528e-05 5.215638e-05 4.990425e-05 4.799321e-05 4.639570e-05
-#>  [15,] 6.989583e-05 6.778999e-05 6.584332e-05 6.397819e-05 6.218689e-05
-#>  [16,] 9.240483e-05 9.092992e-05 8.927207e-05 8.736808e-05 8.522967e-05
-#>  [17,] 1.251083e-04 1.243646e-04 1.230020e-04 1.209669e-04 1.182899e-04
-#>  [18,] 1.716921e-04 1.718554e-04 1.708304e-04 1.685667e-04 1.651129e-04
-#>  [19,] 2.370775e-04 2.384303e-04 2.378394e-04 2.352487e-04 2.307234e-04
-#>  [20,] 3.277756e-04 3.307489e-04 3.307675e-04 3.277575e-04 3.217982e-04
-#>  [21,] 4.523210e-04 4.575490e-04 4.584654e-04 4.549614e-04 4.471264e-04
-#>  [22,] 6.217946e-04 6.301866e-04 6.324472e-04 6.284088e-04 6.181646e-04
-#>  [23,] 8.504449e-04 8.632773e-04 8.675457e-04 8.629913e-04 8.497003e-04
-#>  [24,] 1.156411e-03 1.175445e-03 1.182678e-03 1.177719e-03 1.160629e-03
-#>  [25,] 1.562555e-03 1.590178e-03 1.601727e-03 1.596610e-03 1.574844e-03
-#>  [26,] 2.097387e-03 2.136797e-03 2.154522e-03 2.149691e-03 2.122243e-03
-#>  [27,] 2.796085e-03 2.851504e-03 2.877924e-03 2.874094e-03 2.839825e-03
-#>  [28,] 3.701579e-03 3.778502e-03 3.816977e-03 3.815225e-03 3.772867e-03
-#>  [29,] 4.865656e-03 4.971154e-03 5.026083e-03 5.027960e-03 4.976126e-03
-#>  [30,] 6.350056e-03 6.493105e-03 6.570168e-03 6.577827e-03 6.515032e-03
-#>  [31,] 8.227473e-03 8.419328e-03 8.525750e-03 8.542095e-03 8.466774e-03
-#>  [32,] 1.058240e-02 1.083699e-02 1.098182e-02 1.101067e-02 1.092122e-02
-#>  [33,] 1.351171e-02 1.384606e-02 1.404048e-02 1.408674e-02 1.398154e-02
-#>  [34,] 1.712486e-02 1.755950e-02 1.781712e-02 1.788694e-02 1.776442e-02
-#>  [35,] 2.154364e-02 2.210299e-02 2.244014e-02 2.254111e-02 2.239976e-02
-#>  [36,] 2.690131e-02 2.761404e-02 2.804999e-02 2.819126e-02 2.802970e-02
-#>  [37,] 3.334103e-02 3.424029e-02 3.479745e-02 3.498985e-02 3.480683e-02
-#>  [38,] 4.101350e-02 4.213704e-02 4.284108e-02 4.309716e-02 4.289159e-02
-#>  [39,] 5.007373e-02 5.146391e-02 5.234367e-02 5.267768e-02 5.244859e-02
-#>  [40,] 6.067695e-02 6.238047e-02 6.346781e-02 6.389560e-02 6.364212e-02
-#>  [41,] 7.297368e-02 7.504105e-02 7.637050e-02 7.690927e-02 7.663052e-02
-#>  [42,] 8.710398e-02 8.958880e-02 9.119694e-02 9.186489e-02 9.155989e-02
-#>  [43,] 1.031912e-01 1.061490e-01 1.080737e-01 1.088895e-01 1.085570e-01
-#>  [44,] 1.213352e-01 1.248222e-01 1.271015e-01 1.280838e-01 1.277220e-01
-#>  [45,] 1.416059e-01 1.456770e-01 1.483479e-01 1.495143e-01 1.491208e-01
-#>  [46,] 1.640367e-01 1.687434e-01 1.718405e-01 1.732069e-01 1.727782e-01
-#>  [47,] 1.886186e-01 1.940072e-01 1.975607e-01 1.991402e-01 1.986716e-01
-#>  [48,] 2.152964e-01 2.214047e-01 2.254388e-01 2.272407e-01 2.267261e-01
-#>  [49,] 2.439647e-01 2.508202e-01 2.553512e-01 2.573800e-01 2.568115e-01
-#>  [50,] 2.744681e-01 2.820846e-01 2.871191e-01 2.893735e-01 2.887414e-01
-#>  [51,] 3.066013e-01 3.149770e-01 3.205102e-01 3.229821e-01 3.222750e-01
-#>  [52,] 3.401137e-01 3.492287e-01 3.552428e-01 3.579167e-01 3.571211e-01
-#>  [53,] 3.747147e-01 3.845291e-01 3.909924e-01 3.938449e-01 3.929459e-01
-#>  [54,] 4.100826e-01 4.205354e-01 4.274014e-01 4.304008e-01 4.293818e-01
-#>  [55,] 4.458747e-01 4.568831e-01 4.640900e-01 4.671966e-01 4.660403e-01
-#>  [56,] 4.817390e-01 4.931986e-01 5.006700e-01 5.038364e-01 5.025244e-01
-#>  [57,] 5.173272e-01 5.291128e-01 5.367582e-01 5.399300e-01 5.384436e-01
-#>  [58,] 5.523073e-01 5.642746e-01 5.719909e-01 5.751073e-01 5.734280e-01
-#>  [59,] 5.863759e-01 5.983640e-01 6.060373e-01 6.090324e-01 6.071416e-01
-#>  [60,] 6.192688e-01 6.311034e-01 6.386111e-01 6.414148e-01 6.392940e-01
-#>  [61,] 6.507703e-01 6.622672e-01 6.694803e-01 6.720193e-01 6.696493e-01
-#>  [62,] 6.807189e-01 6.916879e-01 6.984734e-01 7.006720e-01 6.980324e-01
-#>  [63,] 7.090113e-01 7.192599e-01 7.254830e-01 7.272636e-01 7.243309e-01
-#>  [64,] 7.356027e-01 7.449399e-01 7.504659e-01 7.517485e-01 7.484943e-01
-#>  [65,] 7.605052e-01 7.687445e-01 7.734397e-01 7.741413e-01 7.705297e-01
-#>  [66,] 7.837835e-01 7.907453e-01 7.944773e-01 7.945105e-01 7.904947e-01
-#>  [67,] 8.055498e-01 8.110622e-01 8.136996e-01 8.129701e-01 8.084886e-01
-#>  [68,] 8.259576e-01 8.298566e-01 8.312670e-01 8.296708e-01 8.246433e-01
-#>  [69,] 8.451959e-01 8.473238e-01 8.473714e-01 8.447907e-01 8.391137e-01
-#>  [70,] 8.634842e-01 8.636868e-01 8.622282e-01 8.585276e-01 8.520700e-01
-#>  [71,] 8.810693e-01 8.791913e-01 8.760717e-01 8.710934e-01 8.636922e-01
-#>  [72,] 8.982229e-01 8.941032e-01 8.891507e-01 8.827100e-01 8.741672e-01
-#>  [73,] 9.152414e-01 9.087066e-01 9.017273e-01 8.936089e-01 8.836881e-01
-#>  [74,] 9.324459e-01 9.233043e-01 9.140770e-01 9.040311e-01 8.924570e-01
-#>  [75,] 9.501823e-01 9.382176e-01 9.264898e-01 9.142303e-01 9.006880e-01
-#>  [76,] 9.688194e-01 9.537857e-01 9.392704e-01 9.244738e-01 9.086112e-01
-#>  [77,] 9.887444e-01 9.703620e-01 9.527362e-01 9.350435e-01 9.164746e-01
-#>  [78,] 1.010353e+00 9.883067e-01 9.672125e-01 9.462319e-01 9.245433e-01
-#>  [79,] 1.034034e+00 1.007974e+00 9.830215e-01 9.583346e-01 9.330926e-01
-#>  [80,] 1.060145e+00 1.029691e+00 1.000465e+00 9.716349e-01 9.423957e-01
-#>  [81,] 1.088985e+00 1.053732e+00 1.019801e+00 9.863823e-01 9.527036e-01
-#>  [82,] 1.120753e+00 1.080284e+00 1.041210e+00 1.002763e+00 9.642174e-01
-#>  [83,] 1.155510e+00 1.109405e+00 1.064763e+00 1.020867e+00 9.770543e-01
-#>  [84,] 1.193127e+00 1.140986e+00 1.090374e+00 1.040643e+00 9.912098e-01
-#>  [85,] 1.233243e+00 1.174701e+00 1.117763e+00 1.061867e+00 1.006517e+00
-#>  [86,] 1.275223e+00 1.209971e+00 1.146418e+00 1.084097e+00 1.022612e+00
-#>  [87,] 1.318127e+00 1.245935e+00 1.175563e+00 1.106648e+00 1.038902e+00
-#>  [88,] 1.360692e+00 1.281433e+00 1.204144e+00 1.128575e+00 1.054550e+00
-#>  [89,] 1.401339e+00 1.315008e+00 1.230832e+00 1.148676e+00 1.068480e+00
-#>  [90,] 1.438200e+00 1.344937e+00 1.254049e+00 1.165519e+00 1.079398e+00
-#>  [91,] 1.469177e+00 1.369286e+00 1.272023e+00 1.177490e+00 1.085843e+00
-#>  [92,] 1.492030e+00 1.385992e+00 1.282869e+00 1.182874e+00           NA
-#>  [93,] 1.504496e+00 1.392982e+00           NA           NA           NA
-#>  [94,] 1.504429e+00           NA           NA           NA           NA
+#>   [7,] 1.166113e-10           NA           NA           NA           NA
+#>   [8,] 9.231952e-11 5.109580e-11           NA           NA           NA
+#>   [9,] 7.179707e-11 3.982891e-11 2.233461e-11 1.281566e-11           NA
+#>  [10,] 5.556352e-11 3.130910e-11 1.801341e-11 1.074163e-11 6.886762e-12
+#>  [11,] 4.467724e-11 2.660794e-11 1.658519e-11 1.095796e-11 7.824832e-12
+#>  [12,] 4.196751e-11 2.862880e-11 2.088974e-11 1.613419e-11 1.304728e-11
+#>  [13,] 5.503496e-11 4.504923e-11 3.838517e-11 3.326884e-11 2.891003e-11
+#>  [14,] 1.034495e-10 9.546943e-11 8.806325e-11 8.019538e-11 7.165066e-11
+#>  [15,] 2.358344e-10 2.285063e-10 2.170857e-10 2.013172e-10 1.818417e-10
+#>  [16,] 5.697943e-10 5.619530e-10 5.400547e-10 5.049184e-10 4.588141e-10
+#>  [17,] 1.383532e-09 1.375324e-09 1.329886e-09 1.249859e-09 1.140976e-09
+#>  [18,] 3.321949e-09 3.318858e-09 3.223830e-09 3.042894e-09 2.789331e-09
+#>  [19,] 7.850916e-09 7.875849e-09 7.680892e-09 7.278373e-09 6.697951e-09
+#>  [20,] 1.823776e-08 1.836403e-08 1.797600e-08 1.709727e-08 1.579242e-08
+#>  [21,] 4.162295e-08 4.205829e-08 4.131445e-08 3.943367e-08 3.655349e-08
+#>  [22,] 9.330328e-08 9.459316e-08 9.323086e-08 8.928580e-08 8.304453e-08
+#>  [23,] 2.053933e-07 2.088916e-07 2.065375e-07 1.984300e-07 1.851533e-07
+#>  [24,] 4.439494e-07 4.528670e-07 4.491141e-07 4.327937e-07 4.050703e-07
+#>  [25,] 9.420525e-07 9.637113e-07 9.584578e-07 9.262849e-07 8.694617e-07
+#>  [26,] 1.962231e-06 2.012753e-06 2.007196e-06 1.945099e-06 1.830782e-06
+#>  [27,] 4.011433e-06 4.125185e-06 4.124308e-06 4.006985e-06 3.781253e-06
+#>  [28,] 8.047595e-06 8.295644e-06 8.313851e-06 8.096912e-06 7.659426e-06
+#>  [29,] 1.584143e-05 1.636652e-05 1.643957e-05 1.604707e-05 1.521488e-05
+#>  [30,] 3.059358e-05 3.167449e-05 3.188342e-05 3.118868e-05 2.963495e-05
+#>  [31,] 5.795912e-05 6.012554e-05 6.064234e-05 5.943951e-05 5.659229e-05
+#>  [32,] 1.077006e-04 1.119323e-04 1.131035e-04 1.110668e-04 1.059456e-04
+#>  [33,] 1.962776e-04 2.043391e-04 2.068326e-04 2.034605e-04 1.944190e-04
+#>  [34,] 3.507780e-04 3.657643e-04 3.708181e-04 3.653588e-04 3.496902e-04
+#>  [35,] 6.146921e-04 6.418910e-04 6.517178e-04 6.430763e-04 6.164224e-04
+#>  [36,] 1.056096e-03 1.104307e-03 1.122728e-03 1.109354e-03 1.064846e-03
+#>  [37,] 1.778805e-03 1.862288e-03 1.895694e-03 1.875455e-03 1.802495e-03
+#>  [38,] 2.936930e-03 3.078189e-03 3.136929e-03 3.106973e-03 2.989568e-03
+#>  [39,] 4.752940e-03 4.986549e-03 5.086871e-03 5.043499e-03 4.858031e-03
+#>  [40,] 7.538774e-03 7.916425e-03 8.083062e-03 8.021601e-03 7.733981e-03
+#>  [41,] 1.171865e-02 1.231552e-02 1.258499e-02 1.249969e-02 1.206183e-02
+#>  [42,] 1.785107e-02 1.877348e-02 1.919804e-02 1.908203e-02 1.842768e-02
+#>  [43,] 2.664628e-02 2.804027e-02 2.869243e-02 2.853762e-02 2.757771e-02
+#>  [44,] 3.897380e-02 4.103418e-02 4.201136e-02 4.180840e-02 4.042620e-02
+#>  [45,] 5.585418e-02 5.883287e-02 6.026177e-02 5.999994e-02 5.804648e-02
+#>  [46,] 7.842820e-02 8.264068e-02 8.468052e-02 8.434755e-02 8.163793e-02
+#>  [47,] 1.078981e-01 1.137262e-01 1.165701e-01 1.161518e-01 1.124633e-01
+#>  [48,] 1.454377e-01 1.533270e-01 1.572000e-01 1.566799e-01 1.517528e-01
+#>  [49,] 1.920717e-01 2.025217e-01 2.076756e-01 2.070341e-01 2.005760e-01
+#>  [50,] 2.485313e-01 2.620765e-01 2.687796e-01 2.679934e-01 2.596880e-01
+#>  [51,] 3.150968e-01 3.322797e-01 3.408017e-01 3.398429e-01 3.293639e-01
+#>  [52,] 3.914473e-01 4.127815e-01 4.233743e-01 4.222100e-01 4.092401e-01
+#>  [53,] 4.765387e-01 5.024660e-01 5.153411e-01 5.139333e-01 4.981872e-01
+#>  [54,] 5.685349e-01 5.993780e-01 6.146821e-01 6.129891e-01 5.942405e-01
+#>  [55,] 6.648125e-01 7.007295e-01 7.185214e-01 7.165005e-01 6.946114e-01
+#>  [56,] 7.620564e-01 8.029997e-01 8.232324e-01 8.208449e-01 7.957947e-01
+#>  [57,] 8.564466e-01 9.021355e-01 9.246447e-01 9.218646e-01 8.937783e-01
+#>  [58,] 9.439312e-01 9.938400e-01 1.018345e+00 1.015172e+00 9.843445e-01
+#>  [59,] 1.020560e+00 1.073927e+00 1.100044e+00 1.096521e+00 1.063440e+00
+#>  [60,] 1.082842e+00 1.138707e+00 1.165980e+00 1.162215e+00 1.127574e+00
+#>  [61,] 1.128097e+00 1.185354e+00 1.213298e+00 1.209496e+00 1.174205e+00
+#>  [62,] 1.154733e+00 1.212211e+00 1.240371e+00 1.236865e+00 1.202051e+00
+#>  [63,] 1.162435e+00 1.218997e+00 1.247016e+00 1.244295e+00 1.211299e+00
+#>  [64,] 1.152225e+00 1.206868e+00 1.234555e+00 1.233298e+00 1.203648e+00
+#>  [65,] 1.126373e+00 1.178333e+00 1.205729e+00 1.206817e+00 1.182197e+00
+#>  [66,] 1.088178e+00 1.137022e+00 1.164447e+00 1.168960e+00 1.151148e+00
+#>  [67,] 1.041631e+00 1.087322e+00 1.115397e+00 1.124585e+00 1.115369e+00
+#>  [68,] 9.910020e-01 1.033929e+00 1.063560e+00 1.078782e+00 1.079852e+00
+#>  [69,] 9.404020e-01 9.813654e-01 1.013687e+00 1.036310e+00 1.049122e+00
+#>  [70,] 8.933716e-01 9.335146e-01 9.697893e-01 1.001058e+00 1.026677e+00
+#>  [71,] 8.525481e-01 8.932389e-01 9.347127e-01 9.755901e-01 1.014538e+00
+#>  [72,] 8.194541e-01 8.621201e-01 9.098486e-01 9.608509e-01 1.012961e+00
+#>  [73,] 7.944298e-01 8.403599e-01 8.950229e-01 9.560638e-01 1.020377e+00
+#>  [74,] 7.767179e-01 8.268538e-01 8.885811e-01 9.588529e-01 1.033571e+00
+#>  [75,] 7.646859e-01 8.194285e-01 8.876648e-01 9.655805e-01 1.048101e+00
+#>  [76,] 7.561555e-01 8.152155e-01 8.886491e-01 9.718646e-01 1.058904e+00
+#>  [77,] 7.487968e-01 8.111154e-01 8.876905e-01 9.732160e-01 1.061021e+00
+#>  [78,] 7.405374e-01 8.042945e-01 8.813135e-01 9.657087e-01 1.050331e+00
+#>  [79,] 7.299374e-01 7.926520e-01 8.669601e-01 9.465920e-01 1.024201e+00
+#>  [80,] 7.164837e-01 7.751947e-01 8.434233e-01 9.147525e-01 9.819336e-01
+#>  [81,] 7.007654e-01 7.522676e-01 8.111012e-01 8.709532e-01 9.249551e-01
+#>  [82,] 6.845044e-01 7.256028e-01 7.720277e-01 8.178084e-01 8.566933e-01
+#>  [83,] 6.704275e-01 6.981716e-01 7.296696e-01 7.594917e-01 7.821720e-01
+#>  [84,] 6.619852e-01 6.738506e-01 6.885111e-01 7.012172e-01 7.073763e-01
+#>  [85,] 6.629408e-01 6.569386e-01 6.534813e-01 6.485694e-01 6.384883e-01
+#>  [86,] 6.768721e-01 6.515839e-01 6.293023e-01 6.067782e-01 5.811078e-01
+#>  [87,] 7.066422e-01 6.611924e-01 6.198432e-01 5.800382e-01 5.395649e-01
+#>  [88,] 7.538999e-01 6.878884e-01 6.275605e-01 5.709549e-01 5.164052e-01
+#>  [89,] 8.186636e-01 7.320851e-01 6.530813e-01 5.801714e-01 5.120908e-01
+#>  [90,] 8.990298e-01 7.922038e-01 6.949622e-01 6.061971e-01 5.249243e-01
+#>  [91,] 9.910276e-01 8.645593e-01 7.496347e-01 6.454364e-01 5.511780e-01
+#>  [92,] 1.088638e+00 9.434242e-01 8.115398e-01 6.924096e-01           NA
+#>  [93,] 1.183997e+00 1.021291e+00           NA           NA           NA
+#>  [94,] 1.267829e+00           NA           NA           NA           NA
 #>  [95,]           NA           NA           NA           NA           NA
 #>  [96,]           NA           NA           NA           NA           NA
 #>  [97,]           NA           NA           NA           NA           NA
@@ -3190,86 +3487,86 @@ density(x = test, n = 100, kamb = FALSE)
 #>   [8,]           NA           NA           NA           NA           NA
 #>   [9,]           NA           NA           NA           NA           NA
 #>  [10,]           NA           NA           NA           NA           NA
-#>  [11,] 2.409124e-05 2.408492e-05           NA           NA           NA
-#>  [12,] 2.815252e-05 2.801217e-05 2.875993e-05           NA           NA
-#>  [13,] 3.483332e-05 3.444871e-05 3.484387e-05 3.627014e-05           NA
-#>  [14,] 4.515159e-05 4.437095e-05 4.424054e-05 4.503478e-05 4.713202e-05
-#>  [15,] 6.053179e-05 5.914831e-05 5.825144e-05 5.814636e-05 5.924440e-05
-#>  [16,] 8.294435e-05 8.067853e-05 7.868364e-05 7.730605e-05 7.700217e-05
-#>  [17,] 1.150872e-04 1.115640e-04 1.080190e-04 1.048541e-04 1.025871e-04
-#>  [18,] 1.606188e-04 1.553381e-04 1.496322e-04 1.439770e-04 1.389742e-04
-#>  [19,] 2.244528e-04 2.167527e-04 2.080667e-04 1.989706e-04 1.901795e-04
-#>  [20,] 3.131264e-04 3.021367e-04 2.893816e-04 2.755702e-04 2.615708e-04
-#>  [21,] 4.352536e-04 4.198392e-04 4.015784e-04 3.813583e-04 3.602529e-04
-#>  [22,] 6.020750e-04 5.807663e-04 5.551204e-04 5.262607e-04 4.955361e-04
-#>  [23,] 8.281137e-04 7.990227e-04 7.635534e-04 7.231407e-04 6.794985e-04
-#>  [24,] 1.131944e-03 1.092666e-03 1.044236e-03 9.884979e-04 9.276477e-04
-#>  [25,] 1.537076e-03 1.484571e-03 1.419178e-03 1.343274e-03 1.259685e-03
-#>  [26,] 2.072950e-03 2.003410e-03 1.915994e-03 1.813765e-03 1.700373e-03
-#>  [27,] 2.776033e-03 2.684726e-03 2.568940e-03 2.432622e-03 2.280485e-03
-#>  [28,] 3.690978e-03 3.572076e-03 3.420035e-03 3.239930e-03 3.037834e-03
-#>  [29,] 4.871832e-03 4.718220e-03 4.520212e-03 4.284313e-03 4.018330e-03
-#>  [30,] 6.383215e-03 6.186278e-03 5.930454e-03 5.624039e-03 5.277032e-03
-#>  [31,] 8.301407e-03 8.050816e-03 7.722850e-03 7.328040e-03 6.879133e-03
-#>  [32,] 1.071527e-02 1.039875e-02 9.981482e-03 9.476778e-03 8.900791e-03
-#>  [33,] 1.372686e-02 1.332995e-02 1.280305e-02 1.216285e-02 1.142973e-02
-#>  [34,] 1.745167e-02 1.695751e-02 1.629709e-02 1.549125e-02 1.456551e-02
-#>  [35,] 2.201832e-02 2.140743e-02 2.058576e-02 1.957913e-02 1.841930e-02
-#>  [36,] 2.756759e-02 2.681770e-02 2.580289e-02 2.455496e-02 2.311317e-02
-#>  [37,] 3.425065e-02 3.333658e-02 3.209239e-02 3.055700e-02 2.877863e-02
-#>  [38,] 4.222649e-02 4.112005e-02 3.960578e-02 3.773100e-02 3.555447e-02
-#>  [39,] 5.165831e-02 5.032830e-02 4.849880e-02 4.622691e-02 4.358376e-02
-#>  [40,] 6.270893e-02 6.112127e-02 5.892711e-02 5.619488e-02 5.301004e-02
-#>  [41,] 7.553536e-02 7.365329e-02 7.104112e-02 6.778027e-02 6.397266e-02
-#>  [42,] 9.028245e-02 8.806688e-02 8.498000e-02 8.111800e-02 7.660146e-02
-#>  [43,] 1.070759e-01 1.044859e-01 1.008651e-01 9.632626e-02 9.101094e-02
-#>  [44,] 1.260150e-01 1.230086e-01 1.187931e-01 1.135000e-01 1.072940e-01
-#>  [45,] 1.471652e-01 1.436998e-01 1.388290e-01 1.327041e-01 1.255159e-01
-#>  [46,] 1.705511e-01 1.665851e-01 1.609995e-01 1.539676e-01 1.457081e-01
-#>  [47,] 1.961505e-01 1.916440e-01 1.852874e-01 1.772779e-01 1.678638e-01
-#>  [48,] 2.238893e-01 2.188055e-01 2.116272e-01 2.025764e-01 1.919331e-01
-#>  [49,] 2.536388e-01 2.479456e-01 2.399022e-01 2.297566e-01 2.178213e-01
-#>  [50,] 2.852149e-01 2.788862e-01 2.699439e-01 2.586625e-01 2.453879e-01
-#>  [51,] 3.183795e-01 3.113968e-01 3.015336e-01 2.890910e-01 2.744483e-01
-#>  [52,] 3.528454e-01 3.451992e-01 3.344069e-01 3.207956e-01 3.047769e-01
-#>  [53,] 3.882830e-01 3.799740e-01 3.682598e-01 3.534922e-01 3.361135e-01
-#>  [54,] 4.243302e-01 4.153702e-01 4.027582e-01 3.868682e-01 3.681701e-01
-#>  [55,] 4.606038e-01 4.510168e-01 4.375485e-01 4.205917e-01 4.006406e-01
-#>  [56,] 4.967129e-01 4.865350e-01 4.722693e-01 4.543235e-01 4.332106e-01
-#>  [57,] 5.322731e-01 5.215520e-01 5.065644e-01 4.877276e-01 4.655673e-01
-#>  [58,] 5.669201e-01 5.557143e-01 5.400951e-01 5.204832e-01 4.974101e-01
-#>  [59,] 6.003228e-01 5.886995e-01 5.725511e-01 5.522946e-01 5.284587e-01
-#>  [60,] 6.321942e-01 6.202271e-01 6.036602e-01 5.828987e-01 5.584600e-01
-#>  [61,] 6.623001e-01 6.500656e-01 6.331944e-01 6.120714e-01 5.871930e-01
-#>  [62,] 6.904641e-01 6.780375e-01 6.609742e-01 6.396298e-01 6.144701e-01
-#>  [63,] 7.165696e-01 7.040199e-01 6.868683e-01 6.654321e-01 6.401369e-01
-#>  [64,] 7.405581e-01 7.279426e-01 7.107915e-01 6.893746e-01 6.640683e-01
-#>  [65,] 7.624239e-01 7.497828e-01 7.326987e-01 7.113860e-01 6.861640e-01
-#>  [66,] 7.822075e-01 7.695571e-01 7.525778e-01 7.314208e-01 7.063418e-01
-#>  [67,] 7.999860e-01 7.873136e-01 7.704413e-01 7.494518e-01 7.245319e-01
-#>  [68,] 8.158639e-01 8.031219e-01 7.863181e-01 7.654626e-01 7.406708e-01
-#>  [69,] 8.299640e-01 8.170654e-01 8.002464e-01 7.794430e-01 7.546987e-01
-#>  [70,] 8.424204e-01 8.292349e-01 8.122692e-01 7.913857e-01 7.665586e-01
-#>  [71,] 8.533734e-01 8.397253e-01 8.224324e-01 8.012870e-01 7.761994e-01
-#>  [72,] 8.629679e-01 8.486352e-01 8.307867e-01 8.091508e-01 7.835819e-01
-#>  [73,] 8.713542e-01 8.560698e-01 8.373924e-01 8.149956e-01 7.886884e-01
-#>  [74,] 8.786923e-01 8.621467e-01 8.423273e-01 8.188642e-01 7.915339e-01
-#>  [75,] 8.851567e-01 8.670028e-01 8.456954e-01 8.208344e-01 7.921782e-01
-#>  [76,] 8.909420e-01 8.708021e-01 8.476360e-01 8.210290e-01 7.907369e-01
-#>  [77,] 8.962673e-01 8.737406e-01 8.483305e-01 8.196237e-01 7.873888e-01
-#>  [78,] 9.013762e-01 8.760489e-01 8.480050e-01 8.168494e-01 7.823788e-01
-#>  [79,] 9.065324e-01 8.779879e-01 8.469272e-01 8.129890e-01 7.760124e-01
-#>  [80,] 9.120082e-01 8.798384e-01 8.453952e-01 8.083658e-01 7.686435e-01
-#>  [81,] 9.180655e-01 8.818823e-01 8.437188e-01 8.033230e-01 7.606522e-01
-#>  [82,] 9.249291e-01 8.843762e-01 8.421920e-01 7.981959e-01 7.524149e-01
-#>  [83,] 9.327533e-01 8.875173e-01 8.410590e-01 7.932758e-01 7.442673e-01
-#>  [84,] 9.415837e-01 8.914058e-01 8.404751e-01 7.887707e-01 7.364645e-01
-#>  [85,] 9.513181e-01 8.960047e-01 8.404665e-01 7.847649e-01 7.291396e-01
-#>  [86,] 9.616694e-01 9.011031e-01 8.408940e-01 7.811820e-01 7.222681e-01
-#>  [87,] 9.721369e-01 9.062876e-01 8.414235e-01 7.777572e-01 7.156411e-01
-#>  [88,] 9.819899e-01 9.109259e-01 8.415115e-01 7.740232e-01           NA
-#>  [89,] 9.902696e-01 9.141690e-01 8.404073e-01           NA           NA
-#>  [90,] 9.958136e-01 9.149756e-01           NA           NA           NA
+#>  [11,] 6.315449e-12 6.298621e-12           NA           NA           NA
+#>  [12,] 1.109419e-11 1.032507e-11 1.146866e-11           NA           NA
+#>  [13,] 2.512436e-11 2.220114e-11 2.101218e-11 2.348534e-11           NA
+#>  [14,] 6.274151e-11 5.419390e-11 4.723715e-11 4.403756e-11 4.881408e-11
+#>  [15,] 1.599123e-10 1.372225e-10 1.159042e-10 9.886508e-11 9.081662e-11
+#>  [16,] 4.050596e-10 3.476331e-10 2.909169e-10 2.397909e-10 2.004709e-10
+#>  [17,] 1.011283e-09 8.701948e-10 7.275984e-10 5.933395e-10 4.775948e-10
+#>  [18,] 2.482025e-09 2.143181e-09 1.795885e-09 1.462112e-09 1.161941e-09
+#>  [19,] 5.983013e-09 5.185334e-09 4.359027e-09 3.555027e-09 2.817440e-09
+#>  [20,] 1.415926e-08 1.231666e-08 1.039025e-08 8.498633e-09 6.742912e-09
+#>  [21,] 3.289031e-08 2.871232e-08 2.430673e-08 1.994711e-08 1.586685e-08
+#>  [22,] 7.497687e-08 6.567695e-08 5.578989e-08 4.593689e-08 3.665198e-08
+#>  [23,] 1.677082e-07 1.473864e-07 1.256104e-07 1.037653e-07 8.305408e-08
+#>  [24,] 3.680353e-07 3.244452e-07 2.773765e-07 2.298597e-07 1.845551e-07
+#>  [25,] 7.922769e-07 7.005010e-07 6.006619e-07 4.992614e-07 4.020678e-07
+#>  [26,] 1.672873e-06 1.483224e-06 1.275423e-06 1.063144e-06 8.586457e-07
+#>  [27,] 3.464141e-06 3.079536e-06 2.655172e-06 2.219246e-06 1.797283e-06
+#>  [28,] 7.034365e-06 6.268963e-06 5.418736e-06 4.540685e-06 3.686880e-06
+#>  [29,] 1.400563e-05 1.251098e-05 1.083990e-05 9.105343e-06 7.411371e-06
+#>  [30,] 2.733901e-05 2.447527e-05 2.125355e-05 1.789322e-05 1.459804e-05
+#>  [31,] 5.231428e-05 4.693114e-05 4.083901e-05 3.445548e-05 2.817141e-05
+#>  [32,] 9.812332e-05 8.819641e-05 7.689834e-05 6.500822e-05 5.326049e-05
+#>  [33,] 1.803838e-04 1.624268e-04 1.418794e-04 1.201663e-04 9.863942e-05
+#>  [34,] 3.249805e-04 2.931192e-04 2.564761e-04 2.176046e-04 1.789423e-04
+#>  [35,] 5.737387e-04 5.182928e-04 4.542201e-04 3.860052e-04 3.179535e-04
+#>  [36,] 9.925064e-04 8.978784e-04 7.880373e-04 6.707012e-04 5.533187e-04
+#>  [37,] 1.682218e-03 1.523845e-03 1.339243e-03 1.141430e-03 9.430270e-04
+#>  [38,] 2.793384e-03 2.533475e-03 2.229352e-03 1.902524e-03 1.573941e-03
+#>  [39,] 4.544137e-03 4.125912e-03 3.634803e-03 3.105636e-03 2.572467e-03
+#>  [40,] 7.241354e-03 6.581551e-03 5.804250e-03 4.964698e-03 4.117113e-03
+#>  [41,] 1.130354e-02 1.028306e-02 9.077313e-03 7.772169e-03 6.452164e-03
+#>  [42,] 1.728292e-02 1.573570e-02 1.390276e-02 1.191482e-02 9.901004e-03
+#>  [43,] 2.588291e-02 2.358345e-02 2.085292e-02 1.788635e-02 1.487681e-02
+#>  [44,] 3.796574e-02 3.461604e-02 3.063014e-02 2.629304e-02 2.188752e-02
+#>  [45,] 5.454390e-02 4.976131e-02 4.406010e-02 3.784828e-02 3.153147e-02
+#>  [46,] 7.674915e-02 7.005679e-02 6.206670e-02 5.335106e-02 4.447971e-02
+#>  [47,] 1.057732e-01 9.659553e-02 8.562402e-02 7.364482e-02 6.144194e-02
+#>  [48,] 1.427774e-01 1.304432e-01 1.156828e-01 9.955428e-02 8.311418e-02
+#>  [49,] 1.887713e-01 1.725272e-01 1.530721e-01 1.318012e-01 1.101089e-01
+#>  [50,] 2.444684e-01 2.235044e-01 1.983819e-01 1.709034e-01 1.428716e-01
+#>  [51,] 3.101292e-01 2.836179e-01 2.518368e-01 2.170675e-01 1.815926e-01
+#>  [52,] 3.854126e-01 3.525620e-01 3.131769e-01 2.700872e-01 2.261241e-01
+#>  [53,] 4.692572e-01 4.293745e-01 3.815644e-01 3.292660e-01 2.759191e-01
+#>  [54,] 5.598174e-01 5.123813e-01 4.555375e-01 3.933813e-01 3.300060e-01
+#>  [55,] 6.544774e-01 5.992128e-01 5.330297e-01 4.607066e-01 3.870130e-01
+#>  [56,] 7.499568e-01 6.869065e-01 6.114675e-01 5.291021e-01 4.452516e-01
+#>  [57,] 8.425144e-01 7.720998e-01 6.879492e-01 5.961781e-01 5.028610e-01
+#>  [58,] 9.282394e-01 8.513053e-01 7.594980e-01 6.595202e-01 5.580040e-01
+#>  [59,] 1.003407e+00 9.212442e-01 8.233658e-01 7.169589e-01 6.090968e-01
+#>  [60,] 1.064865e+00 9.792043e-01 8.773563e-01 7.668495e-01 6.550427e-01
+#>  [61,] 1.110392e+00 1.023377e+00 9.201234e-01 8.083261e-01 6.954358e-01
+#>  [62,] 1.139005e+00 1.053123e+00 9.514007e-01 8.414845e-01 7.306932e-01
+#>  [63,] 1.151132e+00 1.069131e+00 9.721169e-01 8.674551e-01 7.620832e-01
+#>  [64,] 1.148650e+00 1.073413e+00 9.843658e-01 8.883366e-01 7.916228e-01
+#>  [65,] 1.134739e+00 1.069143e+00 9.912126e-01 9.069768e-01 8.218363e-01
+#>  [66,] 1.113570e+00 1.060322e+00 9.963417e-01 9.266081e-01 8.553880e-01
+#>  [67,] 1.089845e+00 1.051299e+00 1.003575e+00 9.503715e-01 8.946242e-01
+#>  [68,] 1.068235e+00 1.046208e+00 1.016314e+00 9.807851e-01 9.410849e-01
+#>  [69,] 1.052780e+00 1.048375e+00 1.036979e+00 1.019230e+00 9.950577e-01
+#>  [70,] 1.046337e+00 1.059787e+00 1.066523e+00 1.065539e+00 1.055258e+00
+#>  [71,] 1.050139e+00 1.080705e+00 1.104117e+00 1.117769e+00 1.118705e+00
+#>  [72,] 1.063557e+00 1.109483e+00 1.147058e+00 1.172219e+00 1.180856e+00
+#>  [73,] 1.084098e+00 1.142655e+00 1.190956e+00 1.223719e+00 1.235996e+00
+#>  [74,] 1.107666e+00 1.175295e+00 1.230192e+00 1.266189e+00 1.277877e+00
+#>  [75,] 1.129074e+00 1.201614e+00 1.258609e+00 1.293394e+00 1.300517e+00
+#>  [76,] 1.142738e+00 1.215742e+00 1.270345e+00 1.299809e+00 1.299047e+00
+#>  [77,] 1.143472e+00 1.212569e+00 1.260693e+00 1.281447e+00 1.270471e+00
+#>  [78,] 1.127268e+00 1.188526e+00 1.226841e+00 1.236520e+00 1.214208e+00
+#>  [79,] 1.091937e+00 1.142185e+00 1.168382e+00 1.165822e+00 1.132313e+00
+#>  [80,] 1.037509e+00 1.074557e+00 1.087485e+00 1.072735e+00 1.029311e+00
+#>  [81,] 9.663187e-01 9.890576e-01 9.886989e-01 9.628763e-01 9.116931e-01
+#>  [82,] 8.827676e-01 8.911132e-01 8.784157e-01 8.434173e-01 7.871256e-01
+#>  [83,] 7.927799e-01 7.874915e-01 7.640754e-01 7.222036e-01 6.635217e-01
+#>  [84,] 7.030558e-01 6.854523e-01 6.532527e-01 6.068149e-01 5.481285e-01
+#>  [85,] 6.202310e-01 5.918627e-01 5.527661e-01 5.037167e-01 4.467684e-01
+#>  [86,] 5.500722e-01 5.124055e-01 4.679442e-01 4.176260e-01 3.633364e-01
+#>  [87,] 4.968185e-01 4.509888e-01 4.021384e-01 3.511563e-01 2.995958e-01
+#>  [88,] 4.627401e-01 4.094096e-01 3.565171e-01 3.047545e-01           NA
+#>  [89,] 4.479420e-01 3.872808e-01 3.301241e-01           NA           NA
+#>  [90,] 4.504011e-01 3.821880e-01           NA           NA           NA
 #>  [91,]           NA           NA           NA           NA           NA
 #>  [92,]           NA           NA           NA           NA           NA
 #>  [93,]           NA           NA           NA           NA           NA
@@ -3295,78 +3592,78 @@ density(x = test, n = 100, kamb = FALSE)
 #>  [12,]           NA           NA           NA           NA           NA
 #>  [13,]           NA           NA           NA           NA           NA
 #>  [14,]           NA           NA           NA           NA           NA
-#>  [15,] 6.208529e-05           NA           NA           NA           NA
-#>  [16,] 7.836002e-05 8.212871e-05           NA           NA           NA
-#>  [17,] 1.018723e-04 1.035288e-04 0.0001085789           NA           NA
-#>  [18,] 1.353686e-04 1.340745e-04 0.0001362133 0.0001431630           NA
-#>  [19,] 1.825612e-04 1.771598e-04 0.0001752293 0.0001782837 0.0001881605
-#>  [20,] 2.484182e-04 2.373315e-04 0.0002297437 0.0002273484 0.0002321637
-#>  [21,] 3.395222e-04 3.206213e-04 0.0003052231 0.0002952597 0.0002929843
-#>  [22,] 4.645085e-04 4.349498e-04 0.0004088537 0.0003884686 0.0003763551
-#>  [23,] 6.345911e-04 5.906133e-04 0.0005499862 0.0005153774 0.0004897495
-#>  [24,] 8.641825e-04 8.008580e-04 0.0007406624 0.0006868164 0.0006428094
-#>  [25,] 1.171611e-03 1.082546e-03 0.0009962257 0.0009165993 0.0008478436
-#>  [26,] 1.579933e-03 1.456909e-03 0.0013360157 0.0012221541 0.0011203972
-#>  [27,] 2.117832e-03 1.950387e-03 0.0017841383 0.0016252264 0.0014798857
-#>  [28,] 2.820583e-03 2.595525e-03 0.0023702972 0.0021526394 0.0019502841
-#>  [29,] 3.731053e-03 3.431915e-03 0.0031306623 0.0028370909 0.0025608513
-#>  [30,] 4.900702e-03 4.507125e-03 0.0041087405 0.0037179558 0.0033468642
-#>  [31,] 6.390512e-03 5.877591e-03 0.0053562001 0.0048420521 0.0043503230
-#>  [32,] 8.271795e-03 7.609369e-03 0.0069335923 0.0062643172 0.0056205822
-#>  [33,] 1.062677e-02 9.778706e-03 0.0089108961 0.0080483319 0.0072148511
-#>  [34,] 1.354883e-02 1.247232e-02 0.0113678078 0.0102666183 0.0091984995
-#>  [35,] 1.714242e-02 1.578730e-02 0.0143936876 0.0130006353 0.0116450995
-#>  [36,] 2.152230e-02 1.983051e-02 0.0180870755 0.0163403911 0.0146361324
-#>  [37,] 2.681235e-02 2.471746e-02 0.0225546930 0.0203835975 0.0182602953
-#>  [38,] 3.314348e-02 3.057052e-02 0.0279098613 0.0252343052 0.0226123476
-#>  [39,] 4.065093e-02 3.751639e-02 0.0342702891 0.0310009730 0.0277914616
-#>  [40,] 4.947075e-02 4.568294e-02 0.0417552133 0.0377939599 0.0338990595
-#>  [41,] 5.973547e-02 5.519530e-02 0.0504819185 0.0457224566 0.0410361528
-#>  [42,] 7.156924e-02 6.617137e-02 0.0605617062 0.0548909218 0.0493002385
-#>  [43,] 8.508235e-02 7.871687e-02 0.0720954392 0.0653951310 0.0587818428
-#>  [44,] 1.003655e-01 9.292015e-02 0.0851688373 0.0773179922 0.0695608447
-#>  [45,] 1.174842e-01 1.088469e-01 0.0998477498 0.0907253250 0.0817027479
-#>  [46,] 1.364731e-01 1.265352e-01 0.1161736683 0.1056618340 0.0952550962
-#>  [47,] 1.573316e-01 1.459912e-01 0.1341597651 0.1221475227 0.1102442430
-#>  [48,] 1.800199e-01 1.671857e-01 0.1537877465 0.1401747975 0.1266726837
-#>  [49,] 2.044568e-01 1.900521e-01 0.1750057846 0.1597064872 0.1445171393
-#>  [50,] 2.305189e-01 2.144855e-01 0.1977277426 0.1806749569 0.1637275377
-#>  [51,] 2.580421e-01 2.403435e-01 0.2218338313 0.2029824276 0.1842269796
-#>  [52,] 2.868248e-01 2.674495e-01 0.2471727338 0.2265025231 0.2059126976
-#>  [53,] 3.166323e-01 2.955965e-01 0.2735651200 0.2510829636 0.2286579330
-#>  [54,] 3.472044e-01 3.245527e-01 0.3008083485 0.2765492228 0.2523145677
-#>  [55,] 3.782628e-01 3.540690e-01 0.3286820373 0.3027088643 0.2767162682
-#>  [56,] 4.095199e-01 3.838855e-01 0.3569540876 0.3293561988 0.3016818447
-#>  [57,] 4.406880e-01 4.137398e-01 0.3853866808 0.3562768578 0.3270184978
-#>  [58,] 4.714872e-01 4.433733e-01 0.4137417521 0.3832518761 0.3525246398
-#>  [59,] 5.016535e-01 4.725374e-01 0.4417854808 0.4100609264 0.3779920303
-#>  [60,] 5.309433e-01 5.009977e-01 0.4692914325 0.4364844434 0.4032070681
-#>  [61,] 5.591379e-01 5.285366e-01 0.4960421384 0.4623045245 0.4279512160
-#>  [62,] 5.860438e-01 5.549534e-01 0.5218290929 0.4873046724 0.4520007005
-#>  [63,] 6.114918e-01 5.800633e-01 0.5464513700 0.5112686451 0.4751257979
-#>  [64,] 6.353339e-01 6.036942e-01 0.5697132876 0.5339788702 0.4970901775
-#>  [65,] 6.574386e-01 6.256832e-01 0.5914217452 0.5552150420 0.5176508901
-#>  [66,] 6.776858e-01 6.458726e-01 0.6113840061 0.5747536206 0.5365596482
-#>  [67,] 6.959622e-01 6.641072e-01 0.6294067600 0.5923689692 0.5535660160
-#>  [68,] 7.121577e-01 6.802332e-01 0.6452972542 0.6078367821 0.5684230053
-#>  [69,] 7.261646e-01 6.940991e-01 0.6588671272 0.6209402607 0.5808953519
-#>  [70,] 7.378794e-01 7.055606e-01 0.6699392999 0.6314792002 0.5907704350
-#>  [71,] 7.472082e-01 7.144884e-01 0.6783579041 0.6392817641 0.5978714235
-#>  [72,] 7.540753e-01 7.207784e-01 0.6840007807 0.6442182913 0.6020718247
-#>  [73,] 7.584342e-01 7.243652e-01 0.6867936076 0.6462160430 0.6033102161
-#>  [74,] 7.602811e-01 7.252357e-01 0.6867242743 0.6452734035 0.6016036176
-#>  [75,] 7.596673e-01 7.234425e-01 0.6838557678 0.6414717729 0.5970577586
-#>  [76,] 7.567104e-01 7.191142e-01 0.6783356309 0.6349832649 0.5898724619
-#>  [77,] 7.516016e-01 7.124618e-01 0.6704000557 0.6260724150 0.5803405430
-#>  [78,] 7.446066e-01 7.037775e-01 0.6603709080 0.6150904175 0.5688390161
-#>  [79,] 7.360594e-01 6.934267e-01 0.6486444651 0.6024609695 0.5558120133
-#>  [80,] 7.263475e-01 6.818302e-01 0.6356713685 0.5886575577 0.5417456073
-#>  [81,] 7.158877e-01 6.694380e-01 0.6219281993 0.5741729447 0.5271356404
-#>  [82,] 7.050944e-01 6.566962e-01 0.6078821096 0.5594826050 0.5124505995
-#>  [83,] 6.943415e-01 6.440068e-01 0.5939509801 0.5450048236           NA
-#>  [84,] 6.839215e-01 6.316875e-01 0.5804625102           NA           NA
-#>  [85,] 6.740047e-01 6.199313e-01           NA           NA           NA
-#>  [86,] 6.646047e-01           NA           NA           NA           NA
+#>  [15,] 1.007364e-10           NA           NA           NA           NA
+#>  [16,] 1.828671e-10 2.060350e-10           NA           NA           NA
+#>  [17,] 3.929813e-10 3.600346e-10 4.193833e-10           NA           NA
+#>  [18,] 9.149864e-10 7.458228e-10 6.968142e-10 8.554221e-10           NA
+#>  [19,] 2.183225e-09 1.687188e-09 1.375833e-09 1.337316e-09 1.762585e-09
+#>  [20,] 5.201904e-09 3.935630e-09 3.000683e-09 2.484674e-09 2.575296e-09
+#>  [21,] 1.224354e-08 9.198042e-09 6.811981e-09 5.170207e-09 4.443388e-09
+#>  [22,] 2.834073e-08 2.126770e-08 1.557639e-08 1.134651e-08 8.701335e-09
+#>  [23,] 6.439718e-08 4.839079e-08 3.532850e-08 2.528639e-08 1.827750e-08
+#>  [24,] 1.435201e-07 1.080986e-07 7.893915e-08 5.613192e-08 3.945572e-08
+#>  [25,] 3.135946e-07 2.368322e-07 1.732443e-07 1.230031e-07 8.541669e-08
+#>  [26,] 6.716315e-07 5.086312e-07 3.729287e-07 2.649766e-07 1.831767e-07
+#>  [27,] 1.409713e-06 1.070497e-06 7.868690e-07 5.600742e-07 3.868296e-07
+#>  [28,] 2.899436e-06 2.207552e-06 1.626803e-06 1.160439e-06 8.021473e-07
+#>  [29,] 5.842978e-06 4.459890e-06 3.294823e-06 2.355741e-06 1.631042e-06
+#>  [30,] 1.153592e-05 8.826340e-06 6.536318e-06 4.684281e-06 3.249686e-06
+#>  [31,] 2.231158e-05 1.710969e-05 1.269968e-05 9.122117e-06 6.341825e-06
+#>  [32,] 4.227018e-05 3.248438e-05 2.416429e-05 1.739546e-05 1.211954e-05
+#>  [33,] 7.843891e-05 6.040147e-05 4.502422e-05 3.248084e-05 2.267758e-05
+#>  [34,] 1.425585e-04 1.099849e-04 8.214522e-05 5.938009e-05 4.154375e-05
+#>  [35,] 2.537417e-04 1.961128e-04 1.467435e-04 1.062805e-04 7.450501e-05
+#>  [36,] 4.422860e-04 3.424082e-04 2.566588e-04 1.862289e-04 1.308027e-04
+#>  [37,] 7.549273e-04 5.853670e-04 4.394983e-04 3.194531e-04 2.247950e-04
+#>  [38,] 1.261766e-03 9.798101e-04 7.367984e-04 5.364428e-04 3.781711e-04
+#>  [39,] 2.064943e-03 1.605728e-03 1.209263e-03 8.818411e-04 6.227595e-04
+#>  [40,] 3.308876e-03 2.576376e-03 1.942976e-03 1.419079e-03 1.003893e-03
+#>  [41,] 5.191427e-03 4.047133e-03 3.056242e-03 2.235507e-03 1.584168e-03
+#>  [42,] 7.974836e-03 6.224229e-03 4.706353e-03 3.447536e-03 2.447261e-03
+#>  [43,] 1.199456e-02 9.371876e-03 7.095236e-03 5.205010e-03 3.701289e-03
+#>  [44,] 1.766355e-02 1.381589e-02 1.047249e-02 7.693773e-03 5.480979e-03
+#>  [45,] 2.546897e-02 1.994148e-02 1.513412e-02 1.113518e-02 7.947821e-03
+#>  [46,] 3.595830e-02 2.818276e-02 2.141510e-02 1.578126e-02 1.128734e-02
+#>  [47,] 4.971217e-02 3.900208e-02 2.967441e-02 2.190462e-02 1.570287e-02
+#>  [48,] 6.730259e-02 5.285806e-02 4.027179e-02 2.978249e-02 2.140557e-02
+#>  [49,] 8.923721e-02 7.016300e-02 5.353680e-02 3.967568e-02 2.860129e-02
+#>  [50,] 1.158932e-01 9.123261e-02 6.973260e-02 5.180421e-02 3.747566e-02
+#>  [51,] 1.474473e-01 1.162335e-01 8.901878e-02 6.632293e-02 4.817995e-02
+#>  [52,] 1.838118e-01 1.451363e-01 1.114193e-01 8.330193e-02 6.082106e-02
+#>  [53,] 2.245888e-01 1.776837e-01 1.368032e-01 1.027170e-01 7.545935e-02
+#>  [54,] 2.690545e-01 2.133844e-01 1.648852e-01 1.244557e-01 9.211808e-02
+#>  [55,] 3.161863e-01 2.515402e-01 1.952529e-01 1.483431e-01 1.108064e-01
+#>  [56,] 3.647369e-01 2.913118e-01 2.274232e-01 1.741882e-01 1.315561e-01
+#>  [57,] 4.133595e-01 3.318232e-01 2.609260e-01 2.018484e-01 1.544683e-01
+#>  [58,] 4.607722e-01 3.722946e-01 2.954072e-01 2.313043e-01 1.797626e-01
+#>  [59,] 5.059462e-01 4.121897e-01 3.307363e-01 2.627314e-01 2.078181e-01
+#>  [60,] 5.482919e-01 4.513532e-01 3.670984e-01 2.965511e-01 2.391899e-01
+#>  [61,] 5.878089e-01 4.901097e-01 4.050464e-01 3.334433e-01 2.745896e-01
+#>  [62,] 6.251680e-01 5.292977e-01 4.454915e-01 3.743007e-01 3.148145e-01
+#>  [63,] 6.616951e-01 5.702119e-01 4.896130e-01 4.201156e-01 3.606208e-01
+#>  [64,] 6.992352e-01 6.144429e-01 5.386806e-01 4.717961e-01 4.125449e-01
+#>  [65,] 7.398970e-01 6.636148e-01 5.937970e-01 5.299247e-01 4.706886e-01
+#>  [66,] 7.856921e-01 7.190433e-01 6.555871e-01 5.944886e-01 5.344975e-01
+#>  [67,] 8.381094e-01 7.813571e-01 7.238764e-01 6.646230e-01 6.025737e-01
+#>  [68,] 8.976865e-01 8.501401e-01 7.974151e-01 7.384213e-01 6.725683e-01
+#>  [69,] 9.636472e-01 9.236660e-01 8.737116e-01 8.128639e-01 7.411958e-01
+#>  [70,] 1.033685e+00 9.987894e-01 9.490301e-01 8.839108e-01 8.044014e-01
+#>  [71,] 1.103956e+00 1.071049e+00 1.018591e+00 9.467774e-01 8.576868e-01
+#>  [72,] 1.169313e+00 1.135000e+00 1.076979e+00 9.963869e-01 8.965720e-01
+#>  [73,] 1.223799e+00 1.184770e+00 1.118726e+00 1.027951e+00 9.171389e-01
+#>  [74,] 1.261328e+00 1.214762e+00 1.139001e+00 1.037601e+00 9.165764e-01
+#>  [75,] 1.276493e+00 1.220421e+00 1.134300e+00 1.022973e+00 8.936338e-01
+#>  [76,] 1.265356e+00 1.198932e+00 1.103014e+00 9.836278e-01 8.488966e-01
+#>  [77,] 1.226101e+00 1.149732e+00 1.045784e+00 9.212429e-01 7.848208e-01
+#>  [78,] 1.159418e+00 1.074725e+00 9.655428e-01 8.395016e-01 7.055056e-01
+#>  [79,] 1.068554e+00 9.781549e-01 8.672393e-01 7.437028e-01 6.162327e-01
+#>  [80,] 9.589839e-01 8.661440e-01 7.572743e-01 6.401424e-01 5.228456e-01
+#>  [81,] 8.377726e-01 7.459643e-01 6.427380e-01 5.353709e-01 4.310748e-01
+#>  [82,] 7.127224e-01 6.251713e-01 5.305831e-01 4.354539e-01 3.459194e-01
+#>  [83,] 5.914502e-01 5.107418e-01 4.268682e-01 3.453540e-01           NA
+#>  [84,] 4.805501e-01 4.083548e-01 3.361882e-01           NA           NA
+#>  [85,] 3.849628e-01 3.219159e-01           NA           NA           NA
+#>  [86,] 3.076278e-01           NA           NA           NA           NA
 #>  [87,]           NA           NA           NA           NA           NA
 #>  [88,]           NA           NA           NA           NA           NA
 #>  [89,]           NA           NA           NA           NA           NA
@@ -3401,68 +3698,68 @@ density(x = test, n = 100, kamb = FALSE)
 #>  [17,]           NA           NA           NA           NA           NA
 #>  [18,]           NA           NA           NA           NA           NA
 #>  [19,]           NA           NA           NA           NA           NA
-#>  [20,] 0.0002466156           NA           NA           NA           NA
-#>  [21,] 0.0003010564 0.0003226469           NA           NA           NA
-#>  [22,] 0.0003754705 0.0003892805           NA           NA           NA
-#>  [23,] 0.0004764425 0.0004792888 0.0005027555           NA           NA
-#>  [24,] 0.0006124740 0.0006001037 0.0006106061 0.0006496798           NA
-#>  [25,] 0.0007944276 0.0007612274 0.0007536903 0.0007780324           NA
-#>  [26,] 0.0010360345 0.0009746814 0.0009424511 0.0009461750 0.0009936466
-#>  [27,] 0.0013544619 0.0012555091 0.0011899673 0.0011654059 0.0011903066
-#>  [28,] 0.0017709314 0.0016223268 0.0015124396 0.0014497308 0.0014434793
-#>  [29,] 0.0023113725 0.0020979077 0.0019297094 0.0018163210 0.0017679518
-#>  [30,] 0.0030070881 0.0027097812 0.0024657941 0.0022859882 0.0021816664
-#>  [31,] 0.0038953995 0.0034908193 0.0031494168 0.0028836606 0.0027061448
-#>  [32,] 0.0050202321 0.0044797758 0.0040145011 0.0036388338 0.0033668979
-#>  [33,] 0.0064325907 0.0057217366 0.0051005945 0.0045859676 0.0041937948
-#>  [34,] 0.0081908706 0.0072684334 0.0064531814 0.0057647943 0.0052213634
-#>  [35,] 0.0103609426 0.0091783663 0.0081238385 0.0072205002 0.0064889911
-#>  [36,] 0.0130159501 0.0115166843 0.0101701877 0.0090037406 0.0080409896
-#>  [37,] 0.0162357590 0.0143547683 0.0126556001 0.0111704489 0.0099264928
-#>  [38,] 0.0201060102 0.0177694744 0.0156486120 0.0137814044 0.0121991551
-#>  [39,] 0.0247167374 0.0218420036 0.0192220229 0.0169015330 0.0149166246
-#>  [40,] 0.0301605373 0.0266563816 0.0234516585 0.0205989206 0.0181397752
-#>  [41,] 0.0365303002 0.0322975563 0.0284148016 0.0249435410 0.0219316902
-#>  [42,] 0.0439165466 0.0388491448 0.0341883129 0.0300057086 0.0263564036
-#>  [43,] 0.0524044435 0.0463908904 0.0408464885 0.0358542910 0.0314774215
-#>  [44,] 0.0620706117 0.0549959179 0.0484587212 0.0425547309 0.0373560565
-#>  [45,] 0.0729798633 0.0647279007 0.0570870551 0.0501669422 0.0440496217
-#>  [46,] 0.0851820311 0.0756382699 0.0667837344 0.0587431598 0.0516095416
-#>  [47,] 0.0987090663 0.0877636067 0.0775888584 0.0683258242 0.0600794388
-#>  [48,] 0.1135725731 0.1011233552 0.0895282483 0.0789455831 0.0694932564
-#>  [49,] 0.1297619365 0.1157179771 0.1026116197 0.0906194800 0.0798734684
-#>  [50,] 0.1472431583 0.1315276399 0.1168311317 0.1033493841 0.0912294197
-#>  [51,] 0.1659584669 0.1485114874 0.1321603486 0.1171206886 0.1035558183
-#>  [52,] 0.1858267039 0.1666074896 0.1485536122 0.1319012798 0.1168313874
-#>  [53,] 0.2067444182 0.1857328167 0.1659457816 0.1476407496 0.1310176691
-#>  [54,] 0.2285875295 0.2057846258 0.1842522627 0.1642698037 0.1460579586
-#>  [55,] 0.2512133655 0.2266411122 0.2033692211 0.1816998048 0.1618763513
-#>  [56,] 0.2744628357 0.2481626492 0.2231738670 0.1998223930 0.1783768913
-#>  [57,] 0.2981624959 0.2701928490 0.2435247116 0.2185091474 0.1954428407
-#>  [58,] 0.3221262780 0.2925594011 0.2642617322 0.2376112914 0.2129361261
-#>  [59,] 0.3461567220 0.3150746171 0.2852064460 0.2569595052 0.2306970691
-#>  [60,] 0.3700456441 0.3375356909 0.3061619736 0.2763639751 0.2485445689
-#>  [61,] 0.3935742994 0.3597248046 0.3269132674 0.2956148869 0.2662769536
-#>  [62,] 0.4165132394 0.3814093202 0.3472277721 0.3144836373 0.2836737646
-#>  [63,] 0.4386222083 0.4023424124 0.3668568633 0.3327250827 0.3004987521
-#>  [64,] 0.4596505395 0.4222645779 0.3855384564 0.3500811565 0.3165043412
-#>  [65,] 0.4793385927 0.4409064944 0.4030011736 0.3662861529 0.3314377679
-#>  [66,] 0.4974207841 0.4579936725 0.4189703967 0.3810738779 0.3450489661
-#>  [67,] 0.5136306952 0.4732532432 0.4331764014 0.3941867237 0.3571001277
-#>  [68,] 0.5277085900 0.4864230425 0.4453645683 0.4053865089 0.3673766502
-#>  [69,] 0.5394114276 0.4972628982 0.4553074124 0.4144666850 0.3756989565
-#>  [70,] 0.5485251418 0.5055677150 0.4628178762 0.4212652349 0.3819344360
-#>  [71,] 0.5548785936 0.5111816158 0.4677630296 0.4256773359 0.3860085482
-#>  [72,] 0.5583582326 0.5140120686 0.4700770460 0.4276666403 0.3879139778
-#>  [73,] 0.5589221602 0.5140426548 0.4697721190 0.4272738985 0.3877166683
-#>  [74,] 0.5566120416 0.5113429601 0.4669458889 0.4246216286 0.3855576175
-#>  [75,] 0.5515611899 0.5060740375 0.4617840007 0.4199136646 0.3816495059
-#>  [76,] 0.5439972052 0.4984880311 0.4545566269 0.4134286932           NA
-#>  [77,] 0.5342378085 0.4889208798 0.4456081828 0.4055073240           NA
-#>  [78,] 0.5226789715 0.4777775370 0.4353400088           NA           NA
-#>  [79,] 0.5097750971 0.4655098118           NA           NA           NA
-#>  [80,] 0.4960117984 0.4525877231           NA           NA           NA
-#>  [81,] 0.4818727008           NA           NA           NA           NA
+#>  [20,] 3.696378e-09           NA           NA           NA           NA
+#>  [21,] 5.044547e-09 7.929272e-09           NA           NA           NA
+#>  [22,] 7.998358e-09 1.017797e-08           NA           NA           NA
+#>  [23,] 1.450405e-08 1.478338e-08 2.131253e-08           NA           NA
+#>  [24,] 2.874634e-08 2.445651e-08 2.858360e-08 4.632509e-08           NA
+#>  [25,] 5.952411e-08 4.490095e-08 4.285342e-08 5.840556e-08           NA
+#>  [26,] 1.249191e-07 8.785539e-08 7.155749e-08 8.000649e-08 1.258078e-07
+#>  [27,] 2.612324e-07 1.769347e-07 1.296514e-07 1.204628e-07 1.609585e-07
+#>  [28,] 5.396347e-07 3.585449e-07 2.465544e-07 1.980717e-07 2.207517e-07
+#>  [29,] 1.096345e-06 7.217252e-07 4.788099e-07 3.479619e-07 3.269447e-07
+#>  [30,] 2.185801e-06 1.433211e-06 9.325286e-07 6.360897e-07 5.201635e-07
+#>  [31,] 4.271651e-06 2.797620e-06 1.802039e-06 1.183427e-06 8.747593e-07
+#>  [32,] 8.177847e-06 5.357696e-06 3.434495e-06 2.206561e-06 1.523856e-06
+#>  [33,] 1.533182e-05 1.005618e-05 6.434595e-06 4.083801e-06 2.700358e-06
+#>  [34,] 2.814335e-05 1.848885e-05 1.182898e-05 7.459515e-06 4.802108e-06
+#>  [35,] 5.057487e-05 3.328688e-05 2.131583e-05 1.340353e-05 8.492230e-06
+#>  [36,] 8.896946e-05 5.867435e-05 3.763087e-05 2.364663e-05 1.484885e-05
+#>  [37,] 1.532069e-04 1.012505e-04 6.506441e-05 4.091629e-05 2.558123e-05
+#>  [38,] 2.582505e-04 1.710432e-04 1.101636e-04 6.939819e-05 4.333150e-05
+#>  [39,] 4.261208e-04 2.828635e-04 1.826460e-04 1.153460e-04 7.208152e-05
+#>  [40,] 6.882792e-04 4.579619e-04 2.965341e-04 1.878544e-04 1.176829e-04
+#>  [41,] 1.088324e-03 7.259316e-04 4.714897e-04 2.997974e-04 1.885233e-04
+#>  [42,] 1.684786e-03 1.126742e-03 7.342936e-04 4.689143e-04 2.963374e-04
+#>  [43,] 2.553694e-03 1.712700e-03 1.120366e-03 7.190071e-04 4.571631e-04
+#>  [44,] 3.790435e-03 2.550077e-03 1.675194e-03 1.081198e-03 6.924435e-04
+#>  [45,] 5.510395e-03 3.720081e-03 2.455511e-03 1.595195e-03 1.030281e-03
+#>  [46,] 7.847843e-03 5.318898e-03 3.530101e-03 2.310535e-03 1.506867e-03
+#>  [47,] 1.095268e-02 7.456617e-03 4.980177e-03 3.287836e-03 2.168154e-03
+#>  [48,] 1.498505e-02 1.025511e-02 6.899452e-03 4.600175e-03 3.071867e-03
+#>  [49,] 2.010818e-02 1.384521e-02 9.394196e-03 6.334815e-03 4.290022e-03
+#>  [50,] 2.648071e-02 1.836410e-02 1.258384e-02 8.595644e-03 5.912120e-03
+#>  [51,] 3.425007e-02 2.395391e-02 1.660284e-02 1.150668e-02 8.049159e-03
+#>  [52,] 4.354946e-02 3.076320e-02 2.160463e-02 1.521697e-02 1.083845e-02
+#>  [53,] 5.450059e-02 3.895252e-02 2.776822e-02 1.990698e-02 1.444895e-02
+#>  [54,] 6.722453e-02 4.870500e-02 3.530748e-02 2.579582e-02 1.908633e-02
+#>  [55,] 8.186120e-02 6.024184e-02 4.448227e-02 3.314832e-02 2.499634e-02
+#>  [56,] 9.859661e-02 7.384069e-02 5.560916e-02 4.227938e-02 3.246454e-02
+#>  [57,] 1.176937e-01 8.985303e-02 6.906797e-02 5.355253e-02 4.180950e-02
+#>  [58,] 1.395200e-01 1.087145e-01 8.529918e-02 6.736857e-02 5.336657e-02
+#>  [59,] 1.645627e-01 1.309405e-01 1.047861e-01 8.414007e-02 6.745954e-02
+#>  [60,] 1.934196e-01 1.570985e-01 1.280161e-01 1.042484e-01 8.435860e-02
+#>  [61,] 2.267553e-01 1.877505e-01 1.554178e-01 1.279818e-01 1.042252e-01
+#>  [62,] 2.652160e-01 2.233618e-01 1.872728e-01 1.554574e-01 1.270474e-01
+#>  [63,] 3.093001e-01 2.641800e-01 2.236089e-01 1.865338e-01 1.525735e-01
+#>  [64,] 3.591945e-01 3.100927e-01 2.640863e-01 2.207254e-01 1.802547e-01
+#>  [65,] 4.145936e-01 3.604860e-01 3.078945e-01 2.571369e-01 2.092104e-01
+#>  [66,] 4.745307e-01 4.141276e-01 3.536841e-01 2.944352e-01 2.382300e-01
+#>  [67,] 5.372577e-01 4.691080e-01 3.995574e-01 3.308766e-01 2.658236e-01
+#>  [68,] 6.002115e-01 5.228659e-01 4.431374e-01 3.644011e-01 2.903257e-01
+#>  [69,] 6.600972e-01 5.723205e-01 4.817265e-01 3.927976e-01 3.100490e-01
+#>  [70,] 7.131063e-01 6.141141e-01 5.125486e-01 4.139255e-01 3.234727e-01
+#>  [71,] 7.552618e-01 6.449481e-01 5.330536e-01 4.259707e-01 3.294424e-01
+#>  [72,] 7.828587e-01 6.619756e-01 5.412429e-01 4.276969e-01 3.273477e-01
+#>  [73,] 7.929406e-01 6.631918e-01 5.359658e-01 4.186500e-01 3.172461e-01
+#>  [74,] 7.837378e-01 6.477568e-01 5.171317e-01 3.992745e-01 2.999052e-01
+#>  [75,] 7.549863e-01 6.161876e-01 4.857935e-01 3.709148e-01 2.767492e-01
+#>  [76,] 7.080623e-01 5.703746e-01 4.440777e-01 3.356914e-01           NA
+#>  [77,] 6.458941e-01 5.134071e-01 3.949621e-01 2.962673e-01           NA
+#>  [78,] 5.726550e-01 4.492299e-01 3.419361e-01           NA           NA
+#>  [79,] 4.932809e-01 3.821842e-01           NA           NA           NA
+#>  [80,] 4.128950e-01 3.165096e-01           NA           NA           NA
+#>  [81,] 3.362338e-01           NA           NA           NA           NA
 #>  [82,]           NA           NA           NA           NA           NA
 #>  [83,]           NA           NA           NA           NA           NA
 #>  [84,]           NA           NA           NA           NA           NA
@@ -3482,211 +3779,219 @@ density(x = test, n = 100, kamb = FALSE)
 #>  [98,]           NA           NA           NA           NA           NA
 #>  [99,]           NA           NA           NA           NA           NA
 #> [100,]           NA           NA           NA           NA           NA
-#>              [,94]       [,95]       [,96]       [,97]       [,98]      [,99]
-#>   [1,]          NA          NA          NA          NA          NA         NA
-#>   [2,]          NA          NA          NA          NA          NA         NA
-#>   [3,]          NA          NA          NA          NA          NA         NA
-#>   [4,]          NA          NA          NA          NA          NA         NA
-#>   [5,]          NA          NA          NA          NA          NA         NA
-#>   [6,]          NA          NA          NA          NA          NA         NA
-#>   [7,]          NA          NA          NA          NA          NA         NA
-#>   [8,]          NA          NA          NA          NA          NA         NA
-#>   [9,]          NA          NA          NA          NA          NA         NA
-#>  [10,]          NA          NA          NA          NA          NA         NA
-#>  [11,]          NA          NA          NA          NA          NA         NA
-#>  [12,]          NA          NA          NA          NA          NA         NA
-#>  [13,]          NA          NA          NA          NA          NA         NA
-#>  [14,]          NA          NA          NA          NA          NA         NA
-#>  [15,]          NA          NA          NA          NA          NA         NA
-#>  [16,]          NA          NA          NA          NA          NA         NA
-#>  [17,]          NA          NA          NA          NA          NA         NA
-#>  [18,]          NA          NA          NA          NA          NA         NA
-#>  [19,]          NA          NA          NA          NA          NA         NA
-#>  [20,]          NA          NA          NA          NA          NA         NA
-#>  [21,]          NA          NA          NA          NA          NA         NA
-#>  [22,]          NA          NA          NA          NA          NA         NA
-#>  [23,]          NA          NA          NA          NA          NA         NA
-#>  [24,]          NA          NA          NA          NA          NA         NA
-#>  [25,]          NA          NA          NA          NA          NA         NA
-#>  [26,]          NA          NA          NA          NA          NA         NA
-#>  [27,] 0.001274339          NA          NA          NA          NA         NA
-#>  [28,] 0.001504118          NA          NA          NA          NA         NA
-#>  [29,] 0.001795882 0.001912817          NA          NA          NA         NA
-#>  [30,] 0.002165058 0.002249766          NA          NA          NA         NA
-#>  [31,] 0.002630167 0.002670289          NA          NA          NA         NA
-#>  [32,] 0.003213201 0.003193330 0.003324509          NA          NA         NA
-#>  [33,] 0.003939961 0.003841153 0.003915580          NA          NA         NA
-#>  [34,] 0.004840349 0.004639619 0.004638374 0.004857717          NA         NA
-#>  [35,] 0.005948576 0.005618402 0.005518658 0.005671371          NA         NA
-#>  [36,] 0.007303271 0.006811121 0.006585718 0.006649934          NA         NA
-#>  [37,] 0.008947446 0.008255366 0.007872419 0.007822240 0.008130496         NA
-#>  [38,] 0.010928306 0.009992588 0.009415163 0.009220345 0.009434442         NA
-#>  [39,] 0.013296863 0.012067834 0.011253721 0.010879435 0.010971782         NA
-#>  [40,] 0.016107354 0.014529316 0.013430915 0.012837597 0.012776539         NA
-#>  [41,] 0.019416443 0.017427789 0.015992142 0.015135460 0.014885197 0.01527039
-#>  [42,] 0.023282202 0.020815740 0.018984733 0.017815688 0.017336293 0.01757575
-#>  [43,] 0.027762900 0.024746389 0.022457135 0.020922308 0.020169875 0.02022918
-#>  [44,] 0.032915602 0.029272524 0.026457926 0.024499879 0.023426794 0.02326823
-#>  [45,] 0.038794619 0.034445158 0.031034667 0.028592507 0.027147856 0.02673071
-#>  [46,] 0.045449844 0.040312069 0.036232606 0.033242698 0.031372810 0.03065377
-#>  [47,] 0.052925021 0.046916222 0.042093252 0.038490066 0.036139186 0.03507291
-#>  [48,] 0.061255975 0.054294117 0.048652831 0.044369914 0.041481003 0.04002074
-#>  [49,] 0.070468863 0.062474087 0.055940661 0.050911695 0.047427340 0.04552575
-#>  [50,] 0.080578454 0.071474570 0.063977455 0.058137392 0.054000813 0.05161085
-#>  [51,] 0.091586484 0.081302388 0.072773586 0.066059827 0.061215985 0.05829196
-#>  [52,] 0.103480085 0.091951041 0.082327342 0.074680949 0.069077738 0.06557646
-#>  [53,] 0.116230300 0.103399061 0.092623214 0.083990144 0.077579679 0.07346175
-#>  [54,] 0.129790688 0.115608427 0.103630250 0.093962626 0.086702632 0.08193390
-#>  [55,] 0.144096052 0.128523116 0.115300557 0.104557998 0.096413315 0.09096645
-#>  [56,] 0.159061289 0.142067828 0.127568031 0.115719059 0.106663292 0.10051950
-#>  [57,] 0.174580456 0.156146992 0.140347412 0.127371002 0.117388323 0.11053925
-#>  [58,] 0.190526125 0.170644167 0.153533825 0.139421115 0.128508233 0.12095794
-#>  [59,] 0.206749180 0.185421997 0.167002937 0.151759150 0.139927438 0.13169450
-#>  [60,] 0.223079223 0.200322897 0.180611913 0.164258490 0.151536237 0.14265580
-#>  [61,] 0.239325830 0.215170683 0.194201355 0.176778275 0.163212969         NA
-#>  [62,] 0.255280865 0.229773323 0.207598340 0.189166560 0.174827093         NA
-#>  [63,] 0.270722095 0.243926995 0.220620700 0.201264564 0.186243173         NA
-#>  [64,] 0.285418283 0.257421540 0.233082544 0.212911970 0.197325675         NA
-#>  [65,] 0.299135865 0.270047324 0.244800957 0.223953131          NA         NA
-#>  [66,] 0.311647168 0.281603383 0.255603675 0.234243925          NA         NA
-#>  [67,] 0.322739983 0.291906558 0.265337369 0.243658859          NA         NA
-#>  [68,] 0.332228113 0.300801164 0.273876054          NA          NA         NA
-#>  [69,] 0.339962282 0.308168552 0.281128965          NA          NA         NA
-#>  [70,] 0.345840632 0.313935788          NA          NA          NA         NA
-#>  [71,] 0.349817857 0.318082545          NA          NA          NA         NA
-#>  [72,] 0.351911948 0.320645319          NA          NA          NA         NA
-#>  [73,] 0.352207513          NA          NA          NA          NA         NA
-#>  [74,] 0.350854766          NA          NA          NA          NA         NA
-#>  [75,]          NA          NA          NA          NA          NA         NA
-#>  [76,]          NA          NA          NA          NA          NA         NA
-#>  [77,]          NA          NA          NA          NA          NA         NA
-#>  [78,]          NA          NA          NA          NA          NA         NA
-#>  [79,]          NA          NA          NA          NA          NA         NA
-#>  [80,]          NA          NA          NA          NA          NA         NA
-#>  [81,]          NA          NA          NA          NA          NA         NA
-#>  [82,]          NA          NA          NA          NA          NA         NA
-#>  [83,]          NA          NA          NA          NA          NA         NA
-#>  [84,]          NA          NA          NA          NA          NA         NA
-#>  [85,]          NA          NA          NA          NA          NA         NA
-#>  [86,]          NA          NA          NA          NA          NA         NA
-#>  [87,]          NA          NA          NA          NA          NA         NA
-#>  [88,]          NA          NA          NA          NA          NA         NA
-#>  [89,]          NA          NA          NA          NA          NA         NA
-#>  [90,]          NA          NA          NA          NA          NA         NA
-#>  [91,]          NA          NA          NA          NA          NA         NA
-#>  [92,]          NA          NA          NA          NA          NA         NA
-#>  [93,]          NA          NA          NA          NA          NA         NA
-#>  [94,]          NA          NA          NA          NA          NA         NA
-#>  [95,]          NA          NA          NA          NA          NA         NA
-#>  [96,]          NA          NA          NA          NA          NA         NA
-#>  [97,]          NA          NA          NA          NA          NA         NA
-#>  [98,]          NA          NA          NA          NA          NA         NA
-#>  [99,]          NA          NA          NA          NA          NA         NA
-#> [100,]          NA          NA          NA          NA          NA         NA
-#>        [,100]
-#>   [1,]     NA
-#>   [2,]     NA
-#>   [3,]     NA
-#>   [4,]     NA
-#>   [5,]     NA
-#>   [6,]     NA
-#>   [7,]     NA
-#>   [8,]     NA
-#>   [9,]     NA
-#>  [10,]     NA
-#>  [11,]     NA
-#>  [12,]     NA
-#>  [13,]     NA
-#>  [14,]     NA
-#>  [15,]     NA
-#>  [16,]     NA
-#>  [17,]     NA
-#>  [18,]     NA
-#>  [19,]     NA
-#>  [20,]     NA
-#>  [21,]     NA
-#>  [22,]     NA
-#>  [23,]     NA
-#>  [24,]     NA
-#>  [25,]     NA
-#>  [26,]     NA
-#>  [27,]     NA
-#>  [28,]     NA
-#>  [29,]     NA
-#>  [30,]     NA
-#>  [31,]     NA
-#>  [32,]     NA
-#>  [33,]     NA
-#>  [34,]     NA
-#>  [35,]     NA
-#>  [36,]     NA
-#>  [37,]     NA
-#>  [38,]     NA
-#>  [39,]     NA
-#>  [40,]     NA
-#>  [41,]     NA
-#>  [42,]     NA
-#>  [43,]     NA
-#>  [44,]     NA
-#>  [45,]     NA
-#>  [46,]     NA
-#>  [47,]     NA
-#>  [48,]     NA
-#>  [49,]     NA
-#>  [50,]     NA
-#>  [51,]     NA
-#>  [52,]     NA
-#>  [53,]     NA
-#>  [54,]     NA
-#>  [55,]     NA
-#>  [56,]     NA
-#>  [57,]     NA
-#>  [58,]     NA
-#>  [59,]     NA
-#>  [60,]     NA
-#>  [61,]     NA
-#>  [62,]     NA
-#>  [63,]     NA
-#>  [64,]     NA
-#>  [65,]     NA
-#>  [66,]     NA
-#>  [67,]     NA
-#>  [68,]     NA
-#>  [69,]     NA
-#>  [70,]     NA
-#>  [71,]     NA
-#>  [72,]     NA
-#>  [73,]     NA
-#>  [74,]     NA
-#>  [75,]     NA
-#>  [76,]     NA
-#>  [77,]     NA
-#>  [78,]     NA
-#>  [79,]     NA
-#>  [80,]     NA
-#>  [81,]     NA
-#>  [82,]     NA
-#>  [83,]     NA
-#>  [84,]     NA
-#>  [85,]     NA
-#>  [86,]     NA
-#>  [87,]     NA
-#>  [88,]     NA
-#>  [89,]     NA
-#>  [90,]     NA
-#>  [91,]     NA
-#>  [92,]     NA
-#>  [93,]     NA
-#>  [94,]     NA
-#>  [95,]     NA
-#>  [96,]     NA
-#>  [97,]     NA
-#>  [98,]     NA
-#>  [99,]     NA
-#> [100,]     NA
+#>               [,94]        [,95]        [,96]        [,97]        [,98]
+#>   [1,]           NA           NA           NA           NA           NA
+#>   [2,]           NA           NA           NA           NA           NA
+#>   [3,]           NA           NA           NA           NA           NA
+#>   [4,]           NA           NA           NA           NA           NA
+#>   [5,]           NA           NA           NA           NA           NA
+#>   [6,]           NA           NA           NA           NA           NA
+#>   [7,]           NA           NA           NA           NA           NA
+#>   [8,]           NA           NA           NA           NA           NA
+#>   [9,]           NA           NA           NA           NA           NA
+#>  [10,]           NA           NA           NA           NA           NA
+#>  [11,]           NA           NA           NA           NA           NA
+#>  [12,]           NA           NA           NA           NA           NA
+#>  [13,]           NA           NA           NA           NA           NA
+#>  [14,]           NA           NA           NA           NA           NA
+#>  [15,]           NA           NA           NA           NA           NA
+#>  [16,]           NA           NA           NA           NA           NA
+#>  [17,]           NA           NA           NA           NA           NA
+#>  [18,]           NA           NA           NA           NA           NA
+#>  [19,]           NA           NA           NA           NA           NA
+#>  [20,]           NA           NA           NA           NA           NA
+#>  [21,]           NA           NA           NA           NA           NA
+#>  [22,]           NA           NA           NA           NA           NA
+#>  [23,]           NA           NA           NA           NA           NA
+#>  [24,]           NA           NA           NA           NA           NA
+#>  [25,]           NA           NA           NA           NA           NA
+#>  [26,]           NA           NA           NA           NA           NA
+#>  [27,] 2.821186e-07           NA           NA           NA           NA
+#>  [28,] 3.461352e-07           NA           NA           NA           NA
+#>  [29,] 4.439029e-07 7.793901e-07           NA           NA           NA
+#>  [30,] 6.011973e-07 9.621163e-07           NA           NA           NA
+#>  [31,] 8.644981e-07 1.228200e-06           NA           NA           NA
+#>  [32,] 1.316354e-06 1.632373e-06 2.702074e-06           NA           NA
+#>  [33,] 2.100685e-06 2.268135e-06 3.427575e-06           NA           NA
+#>  [34,] 3.463298e-06 3.293342e-06 4.472989e-06 7.663920e-06           NA
+#>  [35,] 5.814903e-06 4.970417e-06 6.023163e-06 9.676261e-06           NA
+#>  [36,] 9.826312e-06 7.727920e-06 8.375083e-06 1.245639e-05           NA
+#>  [37,] 1.656802e-05 1.225243e-05 1.200080e-05 1.638118e-05 2.756419e-05
+#>  [38,] 2.770890e-05 1.962221e-05 1.764075e-05 2.202816e-05 3.518748e-05
+#>  [39,] 4.579083e-05 3.149681e-05 2.643931e-05 3.027751e-05 4.556382e-05
+#>  [40,] 7.459754e-05 5.038004e-05 4.013797e-05 4.245969e-05 5.988726e-05
+#>  [41,] 1.196370e-04 7.997676e-05 6.134529e-05 6.056568e-05 7.990226e-05
+#>  [42,] 1.887576e-04 1.256683e-04 9.390824e-05 8.754131e-05 1.081451e-04
+#>  [43,] 2.929189e-04 1.951355e-04 1.434145e-04 1.276922e-04 1.482769e-04
+#>  [44,] 4.471447e-04 2.991661e-04 2.178620e-04 1.872307e-04 2.055336e-04
+#>  [45,] 6.716910e-04 4.526895e-04 3.285369e-04 2.750000e-04 2.873207e-04
+#>  [46,] 9.934791e-04 6.760909e-04 4.911468e-04 4.034103e-04 4.039783e-04
+#>  [47,] 1.447860e-03 9.968640e-04 7.272508e-04 5.896161e-04 5.697345e-04
+#>  [48,] 2.080796e-03 1.451657e-03 1.066017e-03 8.569445e-04 8.038460e-04
+#>  [49,] 2.951542e-03 2.088748e-03 1.546307e-03 1.236551e-03 1.131897e-03
+#>  [50,] 4.135891e-03 2.970923e-03 2.219014e-03 1.769221e-03 1.587173e-03
+#>  [51,] 5.729958e-03 4.178644e-03 3.149496e-03 2.507142e-03 2.211970e-03
+#>  [52,] 7.854285e-03 5.813198e-03 4.419790e-03 3.515374e-03 3.058611e-03
+#>  [53,] 1.065781e-02 7.999311e-03 6.130110e-03 4.872600e-03 4.189854e-03
+#>  [54,] 1.432084e-02 1.088639e-02 8.398919e-03 6.670613e-03 5.678331e-03
+#>  [55,] 1.905563e-02 1.464729e-02 1.136071e-02 9.011908e-03 7.604593e-03
+#>  [56,] 2.510297e-02 1.947315e-02 1.516048e-02 1.200477e-02 1.005343e-02
+#>  [57,] 3.272249e-02 2.556299e-02 1.994407e-02 1.575534e-02 1.310827e-02
+#>  [58,] 4.217490e-02 3.310676e-02 2.584371e-02 2.035659e-02 1.684376e-02
+#>  [59,] 5.369448e-02 4.226131e-02 3.295889e-02 2.587457e-02 2.131721e-02
+#>  [60,] 6.745183e-02 5.312006e-02 4.133380e-02 3.233327e-02 2.655975e-02
+#>  [61,] 8.350835e-02 6.567850e-02 5.093340e-02 3.969999e-02 3.256913e-02
+#>  [62,] 1.017671e-01 7.979977e-02 6.162214e-02 4.787435e-02 3.930598e-02
+#>  [63,] 1.219265e-01 9.518649e-02 7.314971e-02 5.668404e-02 4.669564e-02
+#>  [64,] 1.434472e-01 1.113658e-01 8.514925e-02 6.589077e-02 5.463736e-02
+#>  [65,] 1.655411e-01 1.276952e-01 9.715232e-02 7.520860e-02           NA
+#>  [66,] 1.871934e-01 1.433946e-01 1.086235e-01 8.433525e-02           NA
+#>  [67,] 2.072234e-01 1.576073e-01 1.190140e-01 9.299452e-02           NA
+#>  [68,] 2.243839e-01 1.694860e-01 1.278301e-01           NA           NA
+#>  [69,] 2.374932e-01 1.782975e-01 1.347082e-01           NA           NA
+#>  [70,] 2.455832e-01 1.835291e-01           NA           NA           NA
+#>  [71,] 2.480428e-01 1.849812e-01           NA           NA           NA
+#>  [72,] 2.447301e-01 1.828282e-01           NA           NA           NA
+#>  [73,] 2.360329e-01           NA           NA           NA           NA
+#>  [74,] 2.228587e-01           NA           NA           NA           NA
+#>  [75,]           NA           NA           NA           NA           NA
+#>  [76,]           NA           NA           NA           NA           NA
+#>  [77,]           NA           NA           NA           NA           NA
+#>  [78,]           NA           NA           NA           NA           NA
+#>  [79,]           NA           NA           NA           NA           NA
+#>  [80,]           NA           NA           NA           NA           NA
+#>  [81,]           NA           NA           NA           NA           NA
+#>  [82,]           NA           NA           NA           NA           NA
+#>  [83,]           NA           NA           NA           NA           NA
+#>  [84,]           NA           NA           NA           NA           NA
+#>  [85,]           NA           NA           NA           NA           NA
+#>  [86,]           NA           NA           NA           NA           NA
+#>  [87,]           NA           NA           NA           NA           NA
+#>  [88,]           NA           NA           NA           NA           NA
+#>  [89,]           NA           NA           NA           NA           NA
+#>  [90,]           NA           NA           NA           NA           NA
+#>  [91,]           NA           NA           NA           NA           NA
+#>  [92,]           NA           NA           NA           NA           NA
+#>  [93,]           NA           NA           NA           NA           NA
+#>  [94,]           NA           NA           NA           NA           NA
+#>  [95,]           NA           NA           NA           NA           NA
+#>  [96,]           NA           NA           NA           NA           NA
+#>  [97,]           NA           NA           NA           NA           NA
+#>  [98,]           NA           NA           NA           NA           NA
+#>  [99,]           NA           NA           NA           NA           NA
+#> [100,]           NA           NA           NA           NA           NA
+#>               [,99] [,100]
+#>   [1,]           NA     NA
+#>   [2,]           NA     NA
+#>   [3,]           NA     NA
+#>   [4,]           NA     NA
+#>   [5,]           NA     NA
+#>   [6,]           NA     NA
+#>   [7,]           NA     NA
+#>   [8,]           NA     NA
+#>   [9,]           NA     NA
+#>  [10,]           NA     NA
+#>  [11,]           NA     NA
+#>  [12,]           NA     NA
+#>  [13,]           NA     NA
+#>  [14,]           NA     NA
+#>  [15,]           NA     NA
+#>  [16,]           NA     NA
+#>  [17,]           NA     NA
+#>  [18,]           NA     NA
+#>  [19,]           NA     NA
+#>  [20,]           NA     NA
+#>  [21,]           NA     NA
+#>  [22,]           NA     NA
+#>  [23,]           NA     NA
+#>  [24,]           NA     NA
+#>  [25,]           NA     NA
+#>  [26,]           NA     NA
+#>  [27,]           NA     NA
+#>  [28,]           NA     NA
+#>  [29,]           NA     NA
+#>  [30,]           NA     NA
+#>  [31,]           NA     NA
+#>  [32,]           NA     NA
+#>  [33,]           NA     NA
+#>  [34,]           NA     NA
+#>  [35,]           NA     NA
+#>  [36,]           NA     NA
+#>  [37,]           NA     NA
+#>  [38,]           NA     NA
+#>  [39,]           NA     NA
+#>  [40,]           NA     NA
+#>  [41,] 0.0001281738     NA
+#>  [42,] 0.0001659662     NA
+#>  [43,] 0.0002169682     NA
+#>  [44,] 0.0002862583     NA
+#>  [45,] 0.0003808541     NA
+#>  [46,] 0.0005103640     NA
+#>  [47,] 0.0006877898     NA
+#>  [48,] 0.0009304796     NA
+#>  [49,] 0.0012612033     NA
+#>  [50,] 0.0017092878     NA
+#>  [51,] 0.0023117061     NA
+#>  [52,] 0.0031139587     NA
+#>  [53,] 0.0041705420     NA
+#>  [54,] 0.0055447665     NA
+#>  [55,] 0.0073076982     NA
+#>  [56,] 0.0095360634     NA
+#>  [57,] 0.0123091052     NA
+#>  [58,] 0.0157046097     NA
+#>  [59,] 0.0197946151     NA
+#>  [60,] 0.0246416325     NA
+#>  [61,]           NA     NA
+#>  [62,]           NA     NA
+#>  [63,]           NA     NA
+#>  [64,]           NA     NA
+#>  [65,]           NA     NA
+#>  [66,]           NA     NA
+#>  [67,]           NA     NA
+#>  [68,]           NA     NA
+#>  [69,]           NA     NA
+#>  [70,]           NA     NA
+#>  [71,]           NA     NA
+#>  [72,]           NA     NA
+#>  [73,]           NA     NA
+#>  [74,]           NA     NA
+#>  [75,]           NA     NA
+#>  [76,]           NA     NA
+#>  [77,]           NA     NA
+#>  [78,]           NA     NA
+#>  [79,]           NA     NA
+#>  [80,]           NA     NA
+#>  [81,]           NA     NA
+#>  [82,]           NA     NA
+#>  [83,]           NA     NA
+#>  [84,]           NA     NA
+#>  [85,]           NA     NA
+#>  [86,]           NA     NA
+#>  [87,]           NA     NA
+#>  [88,]           NA     NA
+#>  [89,]           NA     NA
+#>  [90,]           NA     NA
+#>  [91,]           NA     NA
+#>  [92,]           NA     NA
+#>  [93,]           NA     NA
+#>  [94,]           NA     NA
+#>  [95,]           NA     NA
+#>  [96,]           NA     NA
+#>  [97,]           NA     NA
+#>  [98,]           NA     NA
+#>  [99,]           NA     NA
+#> [100,]           NA     NA
+#> 
+#> $kernel
+#> [1] "vmf"
+#> 
+#> $halfwidth
+#> [1] 10
 #> 
 #> attr(,"class")
 #> [1] "list"        "sph_density"
+
+# De la Vallée Poussin Kernel density with a fixed halfwidth
 density(x = test, n = 100, kernel = "poussin", halfwidth = 30)
 #> $x
 #>   [1] -1.00000000 -0.97979798 -0.95959596 -0.93939394 -0.91919192 -0.89898990
@@ -5546,8 +5851,1883 @@ density(x = test, n = 100, kernel = "poussin", halfwidth = 30)
 #>  [99,]           NA           NA           NA          NA     NA
 #> [100,]           NA           NA           NA          NA     NA
 #> 
+#> $kernel
+#> [1] "poussin"
+#> 
 #> $halfwidth
 #> [1] 30
+#> 
+#> attr(,"class")
+#> [1] "list"        "sph_density"
+
+# Kamb's method
+density(x = test, n = 100, sigma = 3)
+#> $x
+#>   [1] -1.00000000 -0.97979798 -0.95959596 -0.93939394 -0.91919192 -0.89898990
+#>   [7] -0.87878788 -0.85858586 -0.83838384 -0.81818182 -0.79797980 -0.77777778
+#>  [13] -0.75757576 -0.73737374 -0.71717172 -0.69696970 -0.67676768 -0.65656566
+#>  [19] -0.63636364 -0.61616162 -0.59595960 -0.57575758 -0.55555556 -0.53535354
+#>  [25] -0.51515152 -0.49494949 -0.47474747 -0.45454545 -0.43434343 -0.41414141
+#>  [31] -0.39393939 -0.37373737 -0.35353535 -0.33333333 -0.31313131 -0.29292929
+#>  [37] -0.27272727 -0.25252525 -0.23232323 -0.21212121 -0.19191919 -0.17171717
+#>  [43] -0.15151515 -0.13131313 -0.11111111 -0.09090909 -0.07070707 -0.05050505
+#>  [49] -0.03030303 -0.01010101  0.01010101  0.03030303  0.05050505  0.07070707
+#>  [55]  0.09090909  0.11111111  0.13131313  0.15151515  0.17171717  0.19191919
+#>  [61]  0.21212121  0.23232323  0.25252525  0.27272727  0.29292929  0.31313131
+#>  [67]  0.33333333  0.35353535  0.37373737  0.39393939  0.41414141  0.43434343
+#>  [73]  0.45454545  0.47474747  0.49494949  0.51515152  0.53535354  0.55555556
+#>  [79]  0.57575758  0.59595960  0.61616162  0.63636364  0.65656566  0.67676768
+#>  [85]  0.69696970  0.71717172  0.73737374  0.75757576  0.77777778  0.79797980
+#>  [91]  0.81818182  0.83838384  0.85858586  0.87878788  0.89898990  0.91919192
+#>  [97]  0.93939394  0.95959596  0.97979798  1.00000000
+#> 
+#> $y
+#>   [1] -1.00000000 -0.97979798 -0.95959596 -0.93939394 -0.91919192 -0.89898990
+#>   [7] -0.87878788 -0.85858586 -0.83838384 -0.81818182 -0.79797980 -0.77777778
+#>  [13] -0.75757576 -0.73737374 -0.71717172 -0.69696970 -0.67676768 -0.65656566
+#>  [19] -0.63636364 -0.61616162 -0.59595960 -0.57575758 -0.55555556 -0.53535354
+#>  [25] -0.51515152 -0.49494949 -0.47474747 -0.45454545 -0.43434343 -0.41414141
+#>  [31] -0.39393939 -0.37373737 -0.35353535 -0.33333333 -0.31313131 -0.29292929
+#>  [37] -0.27272727 -0.25252525 -0.23232323 -0.21212121 -0.19191919 -0.17171717
+#>  [43] -0.15151515 -0.13131313 -0.11111111 -0.09090909 -0.07070707 -0.05050505
+#>  [49] -0.03030303 -0.01010101  0.01010101  0.03030303  0.05050505  0.07070707
+#>  [55]  0.09090909  0.11111111  0.13131313  0.15151515  0.17171717  0.19191919
+#>  [61]  0.21212121  0.23232323  0.25252525  0.27272727  0.29292929  0.31313131
+#>  [67]  0.33333333  0.35353535  0.37373737  0.39393939  0.41414141  0.43434343
+#>  [73]  0.45454545  0.47474747  0.49494949  0.51515152  0.53535354  0.55555556
+#>  [79]  0.57575758  0.59595960  0.61616162  0.63636364  0.65656566  0.67676768
+#>  [85]  0.69696970  0.71717172  0.73737374  0.75757576  0.77777778  0.79797980
+#>  [91]  0.81818182  0.83838384  0.85858586  0.87878788  0.89898990  0.91919192
+#>  [97]  0.93939394  0.95959596  0.97979798  1.00000000
+#> 
+#> $density
+#>        [,1]     [,2]     [,3]      [,4]      [,5]      [,6]      [,7]      [,8]
+#>   [1,]   NA       NA       NA        NA        NA        NA        NA        NA
+#>   [2,]   NA       NA       NA        NA        NA        NA        NA        NA
+#>   [3,]   NA       NA       NA        NA        NA        NA        NA        NA
+#>   [4,]   NA       NA       NA        NA        NA        NA        NA        NA
+#>   [5,]   NA       NA       NA        NA        NA        NA        NA        NA
+#>   [6,]   NA       NA       NA        NA        NA        NA        NA        NA
+#>   [7,]   NA       NA       NA        NA        NA        NA        NA        NA
+#>   [8,]   NA       NA       NA        NA        NA        NA        NA        NA
+#>   [9,]   NA       NA       NA        NA        NA        NA        NA        NA
+#>  [10,]   NA       NA       NA        NA        NA        NA        NA        NA
+#>  [11,]   NA       NA       NA        NA        NA        NA        NA        NA
+#>  [12,]   NA       NA       NA        NA        NA        NA        NA        NA
+#>  [13,]   NA       NA       NA        NA        NA        NA        NA        NA
+#>  [14,]   NA       NA       NA        NA        NA        NA        NA        NA
+#>  [15,]   NA       NA       NA        NA        NA        NA        NA        NA
+#>  [16,]   NA       NA       NA        NA        NA        NA        NA        NA
+#>  [17,]   NA       NA       NA        NA        NA        NA        NA        NA
+#>  [18,]   NA       NA       NA        NA        NA        NA        NA        NA
+#>  [19,]   NA       NA       NA        NA        NA        NA        NA        NA
+#>  [20,]   NA       NA       NA        NA        NA        NA        NA        NA
+#>  [21,]   NA       NA       NA        NA        NA        NA        NA        NA
+#>  [22,]   NA       NA       NA        NA        NA        NA        NA        NA
+#>  [23,]   NA       NA       NA        NA        NA        NA        NA        NA
+#>  [24,]   NA       NA       NA        NA        NA        NA        NA        NA
+#>  [25,]   NA       NA       NA        NA        NA        NA        NA        NA
+#>  [26,]   NA       NA       NA        NA        NA        NA        NA  2.222964
+#>  [27,]   NA       NA       NA        NA        NA        NA  2.303466  2.290630
+#>  [28,]   NA       NA       NA        NA        NA        NA  2.374543  2.361861
+#>  [29,]   NA       NA       NA        NA        NA  2.450810  2.449154  2.436394
+#>  [30,]   NA       NA       NA        NA        NA  2.527686  2.526997  2.513874
+#>  [31,]   NA       NA       NA        NA        NA  2.607692  2.607699  2.593890
+#>  [32,]   NA       NA       NA        NA  2.677512  2.690474  2.690857  2.676021
+#>  [33,]   NA       NA       NA        NA  2.761347  2.775679  2.776087  2.759888
+#>  [34,]   NA       NA       NA  2.820042  2.847650  2.863002  2.863079  2.845204
+#>  [35,]   NA       NA       NA  2.906700  2.936228  2.952236  2.951642  2.931819
+#>  [36,]   NA       NA       NA  2.995913  3.027009  3.043318  3.041747  3.019765
+#>  [37,]   NA       NA 3.042701  3.087761  3.120080  3.136367  3.133571  3.109293
+#>  [38,]   NA       NA 3.135340  3.182492  3.215721  3.231721  3.227524  3.200898
+#>  [39,]   NA       NA 3.231572  3.280550  3.314433  3.329954  3.324269  3.295341
+#>  [40,]   NA       NA 3.331989  3.382586  3.416948  3.431889  3.424731  3.393648
+#>  [41,]   NA 3.371147 3.437369  3.489468  3.524232  3.538603  3.530092  3.497112
+#>  [42,]   NA 3.479825 3.548680  3.602271  3.637478  3.651405  3.641782  3.607266
+#>  [43,]   NA 3.595461 3.667058  3.722262  3.758083  3.771821  3.761443  3.725862
+#>  [44,]   NA 3.719194 3.793785  3.850867  3.887614  3.901551  3.890898  3.854825
+#>  [45,]   NA 3.852258 3.930252  3.989631  4.027768  4.042430  4.032102  3.996211
+#>  [46,]   NA 3.995935 4.077911  4.140174  4.180319  4.196372  4.187087  4.152147
+#>  [47,]   NA 4.151510 4.238227  4.304133  4.347062  4.365310  4.357903  4.324769
+#>  [48,]   NA 4.320214 4.412617  4.483100  4.529749  4.551134  4.546550  4.516162
+#>  [49,]   NA 4.503169 4.602391  4.678562  4.730023  4.755621  4.754914  4.728293
+#>  [50,]   NA 4.701330 4.808691  4.891833  4.949355  4.980374  4.984701  4.962942
+#>  [51,]   NA 4.915424 5.032426  5.123995  5.188977  5.226752  5.237373  5.221642
+#>  [52,]   NA 5.145895 5.274220  5.375835  5.449823  5.495812  5.514083  5.505619
+#>  [53,]   NA 5.392855 5.534350  5.647788  5.732470  5.788252  5.815625  5.815739
+#>  [54,]   NA 5.656039 5.812708  5.939894  6.037091  6.104360  6.142383  6.152457
+#>  [55,]   NA 5.934764 6.108753  6.251750  6.363409  6.443972  6.494285  6.515777
+#>  [56,]   NA 6.227905 6.421483  6.582479  6.710667  6.806437  6.870776  6.905221
+#>  [57,]   NA 6.533870 6.749414  6.930706  7.077599  7.190593  7.270784  7.319799
+#>  [58,]   NA 6.850597 7.090563  7.294543  7.462415  7.594745  7.692709  7.757995
+#>  [59,]   NA 7.175547 7.442448  7.671581  7.862791  8.016662  8.134408  8.217756
+#>  [60,]   NA 7.505726 7.802100  8.058902  8.275878  8.453573  8.593200  8.696491
+#>  [61,]   NA       NA 8.166077  8.453088  8.698308  8.902181  9.065868  9.191073
+#>  [62,]   NA       NA 8.530497  8.850250  9.126217  9.358676  9.548678  9.697859
+#>  [63,]   NA       NA 8.891080  9.246063  9.555281  9.818766 10.037401 10.212705
+#>  [64,]   NA       NA 9.243204  9.635816  9.980752 10.277715 10.527346 10.730995
+#>  [65,]   NA       NA       NA 10.014471 10.397515 10.730383 11.013400 11.247679
+#>  [66,]   NA       NA       NA 10.376729 10.800149 11.171291 11.490075 11.757315
+#>  [67,]   NA       NA       NA 10.717121 11.183004 11.594680 11.951574 12.254118
+#>  [68,]   NA       NA       NA        NA 11.540287 11.994595 12.391854 12.732027
+#>  [69,]   NA       NA       NA        NA 11.866161 12.364974 12.804711 13.184774
+#>  [70,]   NA       NA       NA        NA        NA 12.699752 13.183874 13.605967
+#>  [71,]   NA       NA       NA        NA        NA 12.992977 13.523109 13.989188
+#>  [72,]   NA       NA       NA        NA        NA 13.238940 13.816344 14.328098
+#>  [73,]   NA       NA       NA        NA        NA        NA 14.057796 14.616569
+#>  [74,]   NA       NA       NA        NA        NA        NA 14.242123 14.848810
+#>  [75,]   NA       NA       NA        NA        NA        NA        NA 15.019527
+#>  [76,]   NA       NA       NA        NA        NA        NA        NA        NA
+#>  [77,]   NA       NA       NA        NA        NA        NA        NA        NA
+#>  [78,]   NA       NA       NA        NA        NA        NA        NA        NA
+#>  [79,]   NA       NA       NA        NA        NA        NA        NA        NA
+#>  [80,]   NA       NA       NA        NA        NA        NA        NA        NA
+#>  [81,]   NA       NA       NA        NA        NA        NA        NA        NA
+#>  [82,]   NA       NA       NA        NA        NA        NA        NA        NA
+#>  [83,]   NA       NA       NA        NA        NA        NA        NA        NA
+#>  [84,]   NA       NA       NA        NA        NA        NA        NA        NA
+#>  [85,]   NA       NA       NA        NA        NA        NA        NA        NA
+#>  [86,]   NA       NA       NA        NA        NA        NA        NA        NA
+#>  [87,]   NA       NA       NA        NA        NA        NA        NA        NA
+#>  [88,]   NA       NA       NA        NA        NA        NA        NA        NA
+#>  [89,]   NA       NA       NA        NA        NA        NA        NA        NA
+#>  [90,]   NA       NA       NA        NA        NA        NA        NA        NA
+#>  [91,]   NA       NA       NA        NA        NA        NA        NA        NA
+#>  [92,]   NA       NA       NA        NA        NA        NA        NA        NA
+#>  [93,]   NA       NA       NA        NA        NA        NA        NA        NA
+#>  [94,]   NA       NA       NA        NA        NA        NA        NA        NA
+#>  [95,]   NA       NA       NA        NA        NA        NA        NA        NA
+#>  [96,]   NA       NA       NA        NA        NA        NA        NA        NA
+#>  [97,]   NA       NA       NA        NA        NA        NA        NA        NA
+#>  [98,]   NA       NA       NA        NA        NA        NA        NA        NA
+#>  [99,]   NA       NA       NA        NA        NA        NA        NA        NA
+#> [100,]   NA       NA       NA        NA        NA        NA        NA        NA
+#>             [,9]     [,10]     [,11]     [,12]     [,13]     [,14]     [,15]
+#>   [1,]        NA        NA        NA        NA        NA        NA        NA
+#>   [2,]        NA        NA        NA        NA        NA        NA        NA
+#>   [3,]        NA        NA        NA        NA        NA        NA        NA
+#>   [4,]        NA        NA        NA        NA        NA        NA        NA
+#>   [5,]        NA        NA        NA        NA        NA        NA        NA
+#>   [6,]        NA        NA        NA        NA        NA        NA        NA
+#>   [7,]        NA        NA        NA        NA        NA        NA        NA
+#>   [8,]        NA        NA        NA        NA        NA        NA        NA
+#>   [9,]        NA        NA        NA        NA        NA        NA        NA
+#>  [10,]        NA        NA        NA        NA        NA        NA        NA
+#>  [11,]        NA        NA        NA        NA        NA        NA        NA
+#>  [12,]        NA        NA        NA        NA        NA        NA        NA
+#>  [13,]        NA        NA        NA        NA        NA        NA        NA
+#>  [14,]        NA        NA        NA        NA        NA        NA        NA
+#>  [15,]        NA        NA        NA        NA        NA        NA        NA
+#>  [16,]        NA        NA        NA        NA        NA        NA        NA
+#>  [17,]        NA        NA        NA        NA        NA        NA  1.531771
+#>  [18,]        NA        NA        NA        NA        NA  1.612719  1.560912
+#>  [19,]        NA        NA        NA        NA  1.694516  1.645670  1.589431
+#>  [20,]        NA        NA        NA  1.776866  1.731826  1.678871  1.617872
+#>  [21,]        NA        NA  1.859263  1.818912  1.770225  1.712836  1.646758
+#>  [22,]        NA        NA  1.906210  1.862814  1.810173  1.748027  1.676566
+#>  [23,]        NA  1.992770  1.955677  1.908960  1.852046  1.784828  1.707704
+#>  [24,]  2.077451  2.047600  2.007960  1.957620  1.896116  1.823526  1.740491
+#>  [25,]  2.137189  2.105683  2.063221  2.008945  1.942541  1.864309  1.775149
+#>  [26,]  2.200473  2.167070  2.121486  2.062960  1.991369  1.907257  1.811806
+#>  [27,]  2.267252  2.231671  2.182652  2.119577  2.042541  1.952360  1.850506
+#>  [28,]  2.337337  2.299271  2.246509  2.178611  2.095918  1.999535  1.891227
+#>  [29,]  2.410427  2.369561  2.312765  2.239809  2.151304  2.048650  1.933909
+#>  [30,]  2.486143  2.442169  2.381080  2.302886  2.208480  2.099562  1.978489
+#>  [31,]  2.564070  2.516704  2.451113  2.367564  2.267245  2.152156  2.024936
+#>  [32,]  2.643802  2.592800  2.522558  2.433616  2.327458  2.206379  2.073289
+#>  [33,]  2.724991  2.670167  2.595199  2.500910  2.389080  2.262288  2.123695
+#>  [34,]  2.807399  2.748634  2.668949  2.569453  2.452214  2.320079  2.176439
+#>  [35,]  2.890940  2.828196  2.743895  2.639427  2.517138  2.380122  2.231976
+#>  [36,]  2.975723  2.909052  2.820329  2.711222  2.584336  2.442988  2.290953
+#>  [37,]  3.062087  2.991634  2.898783  2.785463  2.654518  2.509464  2.354220
+#>  [38,]  3.150621  3.076631  2.980038  2.863020  2.728632  2.580560  2.422838
+#>  [39,]  3.242186  3.164998  3.065139  2.945015  2.807868  2.657516  2.498078
+#>  [40,]  3.337908  3.257956  3.155391  3.032821  2.893645  2.741785  2.581407
+#>  [41,]  3.439177  3.356981  3.252340  3.128039  2.987601  2.835019  2.674473
+#>  [42,]  3.547625  3.463785  3.357759  3.232480  3.091566  2.939044  2.779077
+#>  [43,]  3.665092  3.580277  3.473605  3.348128  3.207525  3.055825  2.897144
+#>  [44,]  3.793587  3.708528  3.601984  3.477100  3.337581  3.187430  3.030683
+#>  [45,]  3.935241  3.850717  3.745100  3.621596  3.483909  3.335983  3.181749
+#>  [46,]  4.092248  4.009079  3.905202  3.783852  3.648706  3.503622  3.352399
+#>  [47,]  4.266806  4.185846  4.084524  3.966082  3.834139  3.692445  3.544648
+#>  [48,]  4.461056  4.383182  4.285228  4.170419  4.042293  3.904467  3.760421
+#>  [49,]  4.677012  4.603124  4.509345  4.398862  4.275113  4.141564  4.001512
+#>  [50,]  4.916501  4.847516  4.758713  4.653220  4.534358  4.405430  4.269537
+#>  [51,]  5.181102  5.117955  5.034922  4.935057  4.821550  4.697528  4.565893
+#>  [52,]  5.472085  5.415733  5.339264  5.245644  5.137924  5.019051  4.891722
+#>  [53,]  5.790363  5.741787  5.672679  5.585913  5.484390  5.370879  5.247871
+#>  [54,]  6.136443  6.096655  6.035722  5.956417  5.861496  5.753546  5.634861
+#>  [55,]  6.510384  6.480437  6.428517  6.357298  6.269392  6.167209  6.052857
+#>  [56,]  6.911771  6.892765  6.850735  6.788257  6.707804  6.611622  6.501644
+#>  [57,]  7.339684  7.332779  7.301567  7.248530  7.176014  7.086114  6.980604
+#>  [58,]  7.792685  7.799111  7.779709  7.736877  7.672844  7.589574  7.488701
+#>  [59,]  8.268804  8.289872  8.283352  8.251566  8.196644  8.120437  8.024466
+#>  [60,]  8.765542  8.802655  8.810179  8.790373  8.745287  8.676683  8.585993
+#>  [61,]  9.279869  9.334531  9.357367  9.350584  9.316173  9.255832  9.170932
+#>  [62,]  9.808244  9.882065  9.921596  9.929001  9.906231  9.854948  9.776495
+#>  [63,] 10.346622 10.441331 10.499063 10.521954 10.511934 10.470654 10.399461
+#>  [64,] 10.890490 11.007932 11.085505 11.125322 11.129311 11.099140 11.036189
+#>  [65,] 11.434890 11.577028 11.676218 11.734553 11.753973 11.736185 11.682637
+#>  [66,] 11.974462 12.143372 12.266092 12.344691 12.381131 12.377180 12.334381
+#>  [67,] 12.503486 12.701348 12.849645 12.950412 13.005634 13.017157 12.986642
+#>  [68,] 13.015940 13.245019 13.421064 13.546054 13.621994 13.650816 13.634316
+#>  [69,] 13.505557 13.768180 13.974253 14.125666 14.224430 14.272560 14.272002
+#>  [70,] 13.965905 14.264426 14.502888 14.683051 14.806905 14.876536 14.894042
+#>  [71,] 14.390468 14.727221 15.000480 15.211822 15.363174 15.456672 15.494553
+#>  [72,] 14.772742 15.149984 15.460452 15.705467 15.886842 16.006724 16.067470
+#>  [73,] 15.106351 15.526191 15.876218 16.157417 16.371419 16.520330 16.606588
+#>  [74,] 15.385171 15.849487 16.241290 16.561137 16.810396 16.991064 17.105609
+#>  [75,] 15.603468 16.113811 16.549387 16.910222 17.197329 17.412514 17.558205
+#>  [76,] 15.756053 16.313543 16.794566 17.198513 17.525938 17.778360 17.958083
+#>  [77,] 15.838447 16.443658 16.971370 17.420230 17.790223 18.082476 18.299068
+#>  [78,]        NA 16.499893 17.074985 17.570120 17.984601 18.319048 18.575209
+#>  [79,]        NA        NA 17.101413 17.643621 18.104055 18.482713 18.780892
+#>  [80,]        NA        NA 17.047640 17.637034 18.144305 18.568717 18.910995
+#>  [81,]        NA        NA        NA 17.547700 18.101985 18.573086 18.961039
+#>  [82,]        NA        NA        NA        NA 17.974818 18.492808 18.927378
+#>  [83,]        NA        NA        NA        NA        NA 18.326019 18.807380
+#>  [84,]        NA        NA        NA        NA        NA        NA 18.599615
+#>  [85,]        NA        NA        NA        NA        NA        NA        NA
+#>  [86,]        NA        NA        NA        NA        NA        NA        NA
+#>  [87,]        NA        NA        NA        NA        NA        NA        NA
+#>  [88,]        NA        NA        NA        NA        NA        NA        NA
+#>  [89,]        NA        NA        NA        NA        NA        NA        NA
+#>  [90,]        NA        NA        NA        NA        NA        NA        NA
+#>  [91,]        NA        NA        NA        NA        NA        NA        NA
+#>  [92,]        NA        NA        NA        NA        NA        NA        NA
+#>  [93,]        NA        NA        NA        NA        NA        NA        NA
+#>  [94,]        NA        NA        NA        NA        NA        NA        NA
+#>  [95,]        NA        NA        NA        NA        NA        NA        NA
+#>  [96,]        NA        NA        NA        NA        NA        NA        NA
+#>  [97,]        NA        NA        NA        NA        NA        NA        NA
+#>  [98,]        NA        NA        NA        NA        NA        NA        NA
+#>  [99,]        NA        NA        NA        NA        NA        NA        NA
+#> [100,]        NA        NA        NA        NA        NA        NA        NA
+#>            [,16]     [,17]     [,18]     [,19]     [,20]     [,21]     [,22]
+#>   [1,]        NA        NA        NA        NA        NA        NA        NA
+#>   [2,]        NA        NA        NA        NA        NA        NA        NA
+#>   [3,]        NA        NA        NA        NA        NA        NA        NA
+#>   [4,]        NA        NA        NA        NA        NA        NA        NA
+#>   [5,]        NA        NA        NA        NA        NA        NA        NA
+#>   [6,]        NA        NA        NA        NA        NA        NA        NA
+#>   [7,]        NA        NA        NA        NA        NA        NA        NA
+#>   [8,]        NA        NA        NA        NA        NA        NA        NA
+#>   [9,]        NA        NA        NA        NA        NA        NA        NA
+#>  [10,]        NA        NA        NA        NA        NA        NA        NA
+#>  [11,]        NA        NA        NA        NA        NA  1.063636  1.008871
+#>  [12,]        NA        NA        NA        NA  1.140046  1.084264  1.025346
+#>  [13,]        NA        NA        NA  1.216995  1.160586  1.100475  1.037254
+#>  [14,]        NA        NA  1.294523  1.237923  1.177026  1.112403  1.044779
+#>  [15,]        NA  1.372741  1.316436  1.255219  1.189618  1.120348  1.048276
+#>  [16,]  1.451787  1.396329  1.335327  1.269244  1.198765  1.124762  1.048248
+#>  [17,]  1.477786  1.417621  1.351644  1.280483  1.204995  1.126220  1.045311
+#>  [18,]  1.502301  1.437126  1.365925  1.289512  1.208929  1.125381  1.040159
+#>  [19,]  1.525875  1.455409  1.378768  1.296968  1.211241  1.122953  1.033524
+#>  [20,]  1.549065  1.473057  1.390797  1.303512  1.212624  1.119654  1.026139
+#>  [21,]  1.572418  1.490648  1.402625  1.309791  1.213753  1.116179  1.018707
+#>  [22,]  1.596441  1.508723  1.414828  1.316412  1.215259  1.113173  1.011880
+#>  [23,]  1.621572  1.527758  1.427917  1.323916  1.217707  1.111216  1.006242
+#>  [24,]  1.648169  1.548149  1.442326  1.332769  1.221587  1.110814  1.002307
+#>  [25,]  1.676497  1.570206  1.458405  1.343357  1.227313  1.112400  1.000517
+#>  [26,]  1.706734  1.594155  1.476427  1.355992  1.235230  1.116343  1.001260
+#>  [27,]  1.738980  1.620153  1.496600  1.370928  1.245630  1.122966  1.004880
+#>  [28,]  1.773277  1.648306  1.519088  1.388381  1.258771  1.132565  1.011700
+#>  [29,]  1.809639  1.678695  1.544037  1.408553  1.274907  1.145430  1.022045
+#>  [30,]  1.848080  1.711410  1.571605  1.431663  1.294307  1.161876  1.036261
+#>  [31,]  1.888653  1.746581  1.601993  1.457974  1.317287  1.182260  1.054742
+#>  [32,]  1.931484  1.784414  1.635475  1.487822  1.344232  1.207010  1.077943
+#>  [33,]  1.976802  1.825216  1.672427  1.521637  1.375619  1.236636  1.106400
+#>  [34,]  2.024977  1.869425  1.713349  1.559967  1.412032  1.271746  1.140738
+#>  [35,]  2.076537  1.917635  1.758881  1.603492  1.454175  1.313059  1.181675
+#>  [36,]  2.132192  1.970605  1.809820  1.653029  1.502877  1.361402  1.230028
+#>  [37,]  2.192842  2.029269  1.867122  1.709542  1.559094  1.417712  1.286706
+#>  [38,]  2.259582  2.094742  1.931902  1.774134  1.623903  1.483031  1.352704
+#>  [39,]  2.333698  2.168305  2.005426  1.848038  1.698495  1.558493  1.429089
+#>  [40,]  2.416652  2.251403  2.089098  1.932608  1.784157  1.645310  1.516994
+#>  [41,]  2.510070  2.345616  2.184444  2.029296  1.882260  1.744761  1.617595
+#>  [42,]  2.615708  2.452642  2.293085  2.139635  1.994235  1.858169  1.732102
+#>  [43,]  2.735431  2.574267  2.416712  2.265213  2.121556  1.986884  1.861740
+#>  [44,]  2.871172  2.712332  2.557063  2.407647  2.265716  2.132270  2.007734
+#>  [45,]  3.024897  2.868700  2.715884  2.568561  2.428205  2.295680  2.171302
+#>  [46,]  3.198569  3.045223  2.894906  2.749555  2.610489  2.478443  2.353635
+#>  [47,]  3.394099  3.243701  3.095808  2.952182  2.813991  2.681850  2.555892
+#>  [48,]  3.613315  3.465850  3.320190  3.177921  3.040067  2.907135  2.779189
+#>  [49,]  3.857914  3.713266  3.569540  3.428152  3.289990  3.155465  3.024590
+#>  [50,]  4.129427  3.987391  3.845207  3.704132  3.564927  3.427923  3.293100
+#>  [51,]  4.429181  4.289476  4.148372  4.006971  3.865923  3.725494  3.585650
+#>  [52,]  4.758263  4.620556  4.480017  4.337607  4.193879  4.049050  3.903092
+#>  [53,]  5.117487  4.981414  4.840903  4.696785  4.549531  4.399329  4.246177
+#>  [54,]  5.507363  5.372557  5.231540  5.085028  4.933428  4.776919  4.615538
+#>  [55,]  5.928070  5.794186  5.652161  5.502616  5.345910  5.182228  5.011672
+#>  [56,]  6.379432  6.246172  6.102701  5.949559  5.787078  5.615467  5.434906
+#>  [57,]  6.860894  6.728038  6.582770  6.425575  6.256772  6.076612  5.885372
+#>  [58,]  7.371505  7.238931  7.091635  6.930063  6.754542  6.565383  6.362973
+#>  [59,]  7.909905  7.777615  7.628196  7.462079  7.279621  7.081207  6.867348
+#>  [60,]  8.474314  8.342450  8.190973  8.020323  7.830904  7.623192  7.397836
+#>  [61,]  9.062526  8.931388  8.778094  8.603114  8.406921  8.190099  7.953444
+#>  [62,]  9.671909  9.541971  9.387286  9.208382  9.005825  8.780321  8.532820
+#>  [63,] 10.299411 10.171326 10.015871  9.833662  9.625376  9.391859  9.134227
+#>  [64,] 10.941571 10.816180 10.660777 10.476093 10.262940 10.022322  9.755527
+#>  [65,] 11.594530 11.472868 11.318540 11.132423 10.915490 10.668916 10.394175
+#>  [66,] 12.254056 12.137353 11.985326 11.799027 11.579614 11.328455 11.047217
+#>  [67,] 12.915564 12.805250 12.656949 12.471921 12.251537 11.997375 11.711309
+#>  [68,] 13.574148 13.471850 13.328900 13.146794 12.927143 12.671757 12.382729
+#>  [69,] 14.224609 14.132154 13.996373 13.819032 13.602005 13.347356 13.057412
+#>  [70,] 14.861488 14.780902 14.654303 14.483753 14.271416 14.019632 13.730977
+#>  [71,] 15.479098 15.412604 15.297392 15.135840 14.930427 14.683788 14.398769
+#>  [72,] 16.071566 16.021578 15.920142 15.769969 15.573873 15.334804 15.055892
+#>  [73,] 16.632861 16.601979 16.516889 16.380646 16.196410 15.967468 15.697246
+#>  [74,] 17.156843 17.147833 17.081829 16.962227 16.792542 16.576404 16.317555
+#>  [75,] 17.637305 17.653079 17.609053 17.508952 17.356642 17.156101 16.911395
+#>  [76,] 18.068031 18.111608 18.092579 18.014967 17.882976 17.700927 17.473213
+#>  [77,] 18.442859 18.517321 18.526394 18.474360 18.365730 18.205154 17.997346
+#>  [78,] 18.755773 18.864193 18.904508 18.881199 18.799040 18.662980 18.478039
+#>  [79,] 19.001000 19.146361 19.221024 19.229589 19.177034 19.068563 18.909471
+#>  [80,] 19.173141 19.358234 19.470228 19.513747 19.493893 19.416064 19.285791
+#>  [81,] 19.267317 19.494629 19.646710 19.728100 19.743933 19.699723 19.601176
+#>  [82,] 19.279347 19.550926 19.745504 19.867418 19.921720 19.913951 19.849915
+#>  [83,] 19.205929 19.523254 19.762264 19.926966 20.022212 20.053458 20.026521
+#>  [84,] 19.044837 19.408681 19.693453 19.902694 20.040931 20.113418 20.125878
+#>  [85,] 18.795107 19.205420 19.536548 19.791440 19.974166 20.089655 20.143424
+#>  [86,]        NA 18.913009 19.290240 19.591135 19.819183 19.978860 20.075358
+#>  [87,]        NA        NA 18.954619 19.301011 19.574439 19.778807 19.918859
+#>  [88,]        NA        NA        NA 18.921772 19.239781 19.488565 19.672308
+#>  [89,]        NA        NA        NA        NA 18.816592 19.108680 19.335492
+#>  [90,]        NA        NA        NA        NA        NA 18.641299 18.909753
+#>  [91,]        NA        NA        NA        NA        NA        NA        NA
+#>  [92,]        NA        NA        NA        NA        NA        NA        NA
+#>  [93,]        NA        NA        NA        NA        NA        NA        NA
+#>  [94,]        NA        NA        NA        NA        NA        NA        NA
+#>  [95,]        NA        NA        NA        NA        NA        NA        NA
+#>  [96,]        NA        NA        NA        NA        NA        NA        NA
+#>  [97,]        NA        NA        NA        NA        NA        NA        NA
+#>  [98,]        NA        NA        NA        NA        NA        NA        NA
+#>  [99,]        NA        NA        NA        NA        NA        NA        NA
+#> [100,]        NA        NA        NA        NA        NA        NA        NA
+#>             [,23]      [,24]      [,25]      [,26]      [,27]      [,28]
+#>   [1,]         NA         NA         NA         NA         NA         NA
+#>   [2,]         NA         NA         NA         NA         NA         NA
+#>   [3,]         NA         NA         NA         NA         NA         NA
+#>   [4,]         NA         NA         NA         NA         NA         NA
+#>   [5,]         NA         NA         NA         NA         NA         NA
+#>   [6,]         NA         NA         NA         NA         NA         NA
+#>   [7,]         NA         NA         NA         NA  0.6706787  0.6221995
+#>   [8,]         NA         NA         NA  0.7382616  0.6867505  0.6351324
+#>   [9,]         NA  0.8610974  0.8077958  0.7534366  0.6986088  0.6439146
+#>  [10,]  0.9344333  0.8789550  0.8219674  0.7641030  0.7060219  0.6483833
+#>  [11,]  0.9515093  0.8921460  0.8314506  0.7701379  0.7089349  0.6485494
+#>  [12,]  0.9638923  0.9006028  0.8362422  0.7716039  0.7074735  0.6445946
+#>  [13,]  0.9716411  0.9044459  0.8365254  0.7687437  0.7019320  0.6368558
+#>  [14,]  0.9749979  0.9039763  0.8326563  0.7619604  0.6927510  0.6257997
+#>  [15,]  0.9743721  0.8996541  0.8251379  0.7517896  0.6804872  0.6119922
+#>  [16,]  0.9703126  0.8920670  0.8145865  0.7388648  0.6657789  0.5960649
+#>  [17,]  0.9634723  0.8818938  0.8016946  0.7238804  0.6493109  0.5786824
+#>  [18,]  0.9545690  0.8698649  0.7871939  0.7075570  0.6317824  0.5605136
+#>  [19,]  0.9443476  0.8567267  0.7718205  0.6906104  0.6138794  0.5422067
+#>  [20,]  0.9335454  0.8432095  0.7562875  0.6737267  0.5962531  0.5243728
+#>  [21,]  0.9228641  0.8300032  0.7412628  0.6575443  0.5795063  0.5075741
+#>  [22,]  0.9129504  0.8177403  0.7273572  0.6426450  0.5641865  0.4923202
+#>  [23,]  0.9043847  0.8069883  0.7151179  0.6295503  0.5507854  0.4790701
+#>  [24,]  0.8976780  0.7982495  0.7050317  0.6187263  0.5397446  0.4682385
+#>  [25,]  0.8932779  0.7919673  0.6975325  0.6105927  0.5314657  0.4602066
+#>  [26,]  0.8915797  0.7885396  0.6930147  0.6055357  0.5263237  0.4553352
+#>  [27,]  0.8929428  0.7883342  0.6918490  0.6039242  0.5246813  0.4539777
+#>  [28,]  0.8977109  0.7917083  0.6944001  0.6061253  0.5269040  0.4564946
+#>  [29,]  0.9062322  0.7990274  0.7010445  0.6125210  0.5333742  0.4632648
+#>  [30,]  0.9188805  0.8106838  0.7121863  0.6235212  0.5445031  0.4746960
+#>  [31,]  0.9360736  0.8271127  0.7282712  0.6395760  0.5607392  0.4912309
+#>  [32,]  0.9582894  0.8488056  0.7497967  0.6611828  0.5825746  0.5133512
+#>  [33,]  0.9860779  0.8763191  0.7773190  0.6888906  0.6105459  0.5415768
+#>  [34,]  1.0200692  0.9102803  0.8114550  0.7233006  0.6452332  0.5764629
+#>  [35,]  1.0609760  0.9513874  0.8528815  0.7650621  0.6872544  0.6185926
+#>  [36,]  1.1095934  1.0004066  0.9023297  0.8148667  0.7372578  0.6685686
+#>  [37,]  1.1667931  1.0581654  0.9605774  0.8734389  0.7959120  0.7270026
+#>  [38,]  1.2335151  1.1255434  1.0284393  0.9415255  0.8638950  0.7945039
+#>  [39,]  1.3107567  1.2034607  1.1067553  1.0198848  0.9418836  0.8716697
+#>  [40,]  1.3995597  1.2928661  1.1963793  1.1092756  1.0305434  0.9590756
+#>  [41,]  1.5009967  1.3947251  1.2981687  1.2104489  1.1305217  1.0572701
+#>  [42,]  1.6161586  1.5100087  1.4129756  1.3241403  1.2424428  1.1667723
+#>  [43,]  1.7461415  1.6396842  1.5416404  1.4510677  1.3669074  1.2880733
+#>  [44,]  1.8920367  1.7847081  1.6849885  1.5919302  1.5044958  1.4216430
+#>  [45,]  2.0549212  1.9460220  1.8438299  1.7474129  1.6557757  1.5679411
+#>  [46,]  2.2358516  2.1245500  2.0189621  1.9181932  1.8213130  1.7274320
+#>  [47,]  2.4358585  2.3211993  2.2111747  2.1049509  2.0016865  1.9006027
+#>  [48,]  2.6559429  2.5368614  2.4212563  2.3083797  2.1975031  2.0879830
+#>  [49,]  2.8970728  2.7724138  2.6500014  2.5291982  2.4094143  2.2901658
+#>  [50,]  3.1601788  3.0287211  2.8982156  2.7681608  2.6381305  2.5078247
+#>  [51,]  3.4461492  3.3066340  3.1667194  3.0260646  2.8844321  2.7417292
+#>  [52,]  3.7558205  3.6069841  3.4563464  3.3037518  3.1491747  2.9927530
+#>  [53,]  4.0899662  3.9305747  3.7679373  3.6021055  3.4332883  3.2618750
+#>  [54,]  4.4492789  4.2781657  4.1023259  3.9220386  3.7377671  3.5501710
+#>  [55,]  4.8343492  4.6504524  4.4603187  4.2644731  4.0636498  3.8587953
+#>  [56,]  5.2456375  5.0480367  4.8426662  4.6303111  4.4119906  4.1889506
+#>  [57,]  5.6834424  5.4713938  5.2500268  5.0203975  4.7838200  4.5418487
+#>  [58,]  6.1478643  5.9208325  5.6829246  5.4354745  5.1800971  4.9186599
+#>  [59,]  6.6387661  6.3964515  6.1417014  5.8761302  5.6016544  5.3204553
+#>  [60,]  7.1557339  6.8980947  6.6264667  6.3427430  6.0491382  5.7481425
+#>  [61,]  7.6980373  7.4253057  7.1370464  6.8354249  6.5229458  6.2023986
+#>  [62,]  8.2645944  7.9772858  7.6729338  7.3539662  7.0231644  6.6836028
+#>  [63,]  8.8539412  8.5528568  8.2332456  7.8977841  7.5495131  7.1917727
+#>  [64,]  9.4642094  9.1504314  8.8166856  8.4658795  8.1012927  7.7265071
+#>  [65,] 10.0931124  9.7679937  9.4215176  9.0568033  8.6773446  8.2869384
+#>  [66,] 10.7379425 10.4030897 10.0455504  9.6686343  9.2760228  8.8716973
+#>  [67,] 11.3955781 11.0528300 10.6861347 10.2989703  9.8951780  9.4788913
+#>  [68,] 12.0625010 11.7139037 11.3401727 10.9449330 10.5321575 10.1060981
+#>  [69,] 12.7348230 12.3826026 12.0041392 11.6031851 11.1838174 10.7503731
+#>  [70,] 13.4083189 13.0548528 12.6741119 12.2699584 11.8465479 11.4082710
+#>  [71,] 14.0784640 13.7262532 13.3458093 12.9410902 12.5163082 12.0758775
+#>  [72,] 14.7404725 14.3921158 14.0146323 13.6120661 13.1886678 12.7488501
+#>  [73,] 15.3893352 15.0475052 14.6757062 14.2780629 13.8588518 13.4224630
+#>  [74,] 16.0198523 15.6872752 15.3239201 14.9339921 14.5217857 14.0916538
+#>  [75,] 16.6266615 16.3061002 15.9539622 15.5745374 15.1721367 14.7510677
+#>  [76,] 17.2042602 16.8984995 16.5603476 16.1941875 15.8043507 15.3950976
+#>  [77,] 17.7470233 17.4588571 17.1374411 16.7872624 16.4126823 16.0179194
+#>  [78,] 18.2492197 17.9814385 17.6794754 17.3479347 16.9912207 16.6135213
+#>  [79,] 18.7050331 18.4604084 18.1805692 17.8702497 17.5339128 17.1757321
+#>  [80,] 19.1085917 18.8898565 18.6347510 18.3481492 18.0345891 17.6982497
+#>  [81,] 19.4540153 19.2638376 19.0359946 18.7755054 18.4869980 18.1746780
+#>  [82,] 19.7354867 19.5764332 19.3782744 19.1461722 18.8848554 18.5985771
+#>  [83,] 19.9473523 19.8218420 19.6556472 19.4540610 19.2219178 18.9635352
+#>  [84,] 20.0842576 19.9945030 19.8623658 19.6932473 19.4920828 19.2632663
+#>  [85,] 20.1413161 20.0892542 19.9930277 19.8581105 19.6895235 19.4917407
+#>  [86,] 20.1143086 20.1015230 20.0427569 19.9435079 19.8088557 19.6433468
+#>  [87,] 19.9999037 20.0275418 20.0074133 19.9449782 19.8453344 19.7130830
+#>  [88,] 19.7958839 19.8645758 19.8838188 19.8589627 19.7950721 19.6967711
+#>  [89,] 19.5013585 19.6111435 19.6699818 19.6830324 19.6552636 19.5912798
+#>  [90,] 19.1169406 19.2672101 19.3653015 19.4160976 19.4243998 19.3947389
+#>  [91,] 18.6448632 18.8343283 18.9707265 19.0585801 19.1024478 19.1067254
+#>  [92,]         NA 18.3157034 18.4888456 18.6125229 18.6909756 18.7283975
+#>  [93,]         NA         NA         NA 18.0816173 18.1931978 18.2625556
+#>  [94,]         NA         NA         NA         NA 17.6139279 17.7136126
+#>  [95,]         NA         NA         NA         NA         NA         NA
+#>  [96,]         NA         NA         NA         NA         NA         NA
+#>  [97,]         NA         NA         NA         NA         NA         NA
+#>  [98,]         NA         NA         NA         NA         NA         NA
+#>  [99,]         NA         NA         NA         NA         NA         NA
+#> [100,]         NA         NA         NA         NA         NA         NA
+#>             [,29]      [,30]      [,31]      [,32]      [,33]      [,34]
+#>   [1,]         NA         NA         NA         NA         NA         NA
+#>   [2,]         NA         NA         NA         NA         NA         NA
+#>   [3,]         NA         NA         NA         NA         NA         NA
+#>   [4,]         NA         NA         NA         NA         NA  0.3353434
+#>   [5,]         NA         NA         NA  0.4193484  0.3804693  0.3432705
+#>   [6,]  0.5601377  0.5153104  0.4713807  0.4287404  0.3877394  0.3486770
+#>   [7,]  0.5739283  0.5263467  0.4799110  0.4350362  0.3920848  0.3513570
+#>   [8,]  0.5839496  0.5337249  0.4849426  0.4380328  0.3933603  0.3512170
+#>   [9,]  0.5899448  0.5372557  0.4863500  0.4376620  0.3915476  0.3482802
+#>  [10,]  0.5918182  0.5369059  0.4841553  0.4339924  0.3867530  0.3426809
+#>  [11,]  0.5896408  0.5327982  0.4785235  0.4272215  0.3791962  0.3346525
+#>  [12,]  0.5836416  0.5251988  0.4697473  0.4176583  0.3691933  0.3245094
+#>  [13,]  0.5741890  0.5144967  0.4582255  0.4057015  0.3571345  0.3126265
+#>  [14,]  0.5617645  0.5011768  0.4444364  0.3918145  0.3434610  0.2994175
+#>  [15,]  0.5469317  0.4857903  0.4289104  0.3764993  0.3286417  0.2853149
+#>  [16,]  0.5303051  0.4689260  0.4122033  0.3602739  0.3131528  0.2707514
+#>  [17,]  0.5125205  0.4511833  0.3948727  0.3436510  0.2974607  0.2561465
+#>  [18,]  0.4942085  0.4331496  0.3774596  0.3271228  0.2820086  0.2418955
+#>  [19,]  0.4759748  0.4153838  0.3604739  0.3111501  0.2672088  0.2283642
+#>  [20,]  0.4583854  0.3984049  0.3443868  0.2961565  0.2534391  0.2158865
+#>  [21,]  0.4419592  0.3826871  0.3296276  0.2825277  0.2410429  0.2047665
+#>  [22,]  0.4271664  0.3686599  0.3165856  0.2706139  0.2303338  0.1952830
+#>  [23,]  0.4144311  0.3567126  0.3056159  0.2607369  0.2216014  0.1876958
+#>  [24,]  0.4041399  0.3472031  0.2970475  0.2531979  0.2151205  0.1822541
+#>  [25,]  0.3966522  0.3404679  0.2911940  0.2482875  0.2111593  0.1792048
+#>  [26,]  0.3923122  0.3368338  0.2883639  0.2462958  0.2099890  0.1788001
+#>  [27,]  0.3914623  0.3366297  0.2888715  0.2475211  0.2118914  0.1813049
+#>  [28,]  0.3944544  0.3401970  0.2930455  0.2522780  0.2171656  0.1870018
+#>  [29,]  0.4016608  0.3478984  0.3012364  0.2609028  0.2261323  0.1961942
+#>  [30,]  0.4134818  0.3601235  0.3138207  0.2737566  0.2391350  0.2092069
+#>  [31,]  0.4303504  0.3772923  0.3312025  0.2912253  0.2565395  0.2263842
+#>  [32,]  0.4527341  0.3998548  0.3538116  0.3137165  0.2787299  0.2480855
+#>  [33,]  0.4811325  0.4282874  0.3820991  0.3416542  0.3061021  0.2746782
+#>  [34,]  0.5160724  0.4630866  0.4165296  0.3754705  0.3390555  0.3065290
+#>  [35,]  0.5581003  0.5047604  0.4575724  0.4155961  0.3779827  0.3439939
+#>  [36,]  0.6077720  0.5538180  0.5056903  0.4624487  0.4232586  0.3874077
+#>  [37,]  0.6656423  0.6107582  0.5613284  0.5164228  0.4752303  0.4370734
+#>  [38,]  0.7322535  0.6760591  0.6249041  0.5778791  0.5342068  0.4932540
+#>  [39,]  0.8081261  0.7501686  0.6967980  0.6471370  0.6004525  0.5561656
+#>  [40,]  0.8937505  0.8334978  0.7773485  0.7244696  0.6741836  0.6259754
+#>  [41,]  0.9895827  0.9264175  0.8668499  0.8101037  0.7555684  0.7028027
+#>  [42,]  1.0960439  1.0292603  0.9655554  0.9042236  0.8447330  0.7867266
+#>  [43,]  1.2135250  1.1423262  1.0736855  1.0069816  0.9417735  0.8777979
+#>  [44,]  1.3423951  1.2658950  1.1914422  1.1185140  1.0467723  0.9760578
+#>  [45,]  1.4830166  1.4002430  1.3190276  1.2389613  1.1598214  1.0815617
+#>  [46,]  1.6357627  1.5456638  1.4566681  1.3684952  1.2810494  1.1944076
+#>  [47,]  1.8010395  1.7024938  1.6046420  1.5073469  1.4106528  1.3147680
+#>  [48,]  1.9793097  1.8711387  1.7633080  1.6558395  1.5489286  1.4429238
+#>  [49,]  2.1711158  2.0520999  1.9331355  1.8144184  1.6963071  1.5792981
+#>  [50,]  2.3771025  2.2459995  2.1147310  1.9836811  1.8533826  1.7244878
+#>  [51,]  2.5980334  2.4536007  2.3088611  2.1644014  2.0209391  1.8792898
+#>  [52,]  2.8348034  2.6758214  2.5164681  2.3575465  2.1999692  2.0447211
+#>  [53,]  3.0884412  2.9137394  2.7386773  2.5642863  2.3916833  2.2220291
+#>  [54,]  3.3601026  3.1685871  2.9767925  2.7859897  2.5975084  2.4126906
+#>  [55,]  3.6510531  3.4417350  3.2322806  3.0242102  2.8190736  2.6183989
+#>  [56,]  3.9626381  3.7346618  3.5067424  3.2806573  3.0581825  2.8410362
+#>  [57,]  4.2962422  4.0489136  3.8018714  3.5571555  3.3167725  3.0826341
+#>  [58,]  4.6532375  4.3860509  4.1193999  3.8555898  3.5968606  3.3453195
+#>  [59,]  5.0349228  4.7475858  4.4610348  4.1778411  3.9004782  3.6312495
+#>  [60,]  5.4424564  5.1349117  4.8283857  4.5257123  4.2295965  3.9425368
+#>  [61,]  5.8767842  5.5492282  5.2228863  4.9008479  4.5860449  4.2811676
+#>  [62,]  6.3385680  5.9914649  5.6457146  5.3046518  4.9714267  4.6489162
+#>  [63,]  6.8281154  6.4622062  6.0977144  5.7382049  5.3870344  5.0472583
+#>  [64,]  7.3453168  6.9616230  6.5793212  6.2021873  5.8337690  5.4772886
+#>  [65,]  7.8895914  7.4894129  7.0904976  6.6968091  6.3120666  5.9396444
+#>  [66,]  8.4598452  8.0447512  7.6306789  7.2217513  6.8218356  6.4344397
+#>  [67,]  9.0544432  8.6262581  8.1987337  7.7761207  7.3624070  6.9612112
+#>  [68,]  9.6711966  9.2319789  8.7929390  8.3584201  7.9324991  7.5188798
+#>  [69,] 10.3073654  9.8593815  9.4109718  8.9665341  8.5301993  8.1057267
+#>  [70,] 10.9596747 10.5053678 10.0499159  9.5977305  9.1529599  8.7193859
+#>  [71,] 11.6243441 11.1662991 10.7062818 10.2486768  9.7976102  9.3568512
+#>  [72,] 12.2971257 11.8380311 11.3760397 10.9154679 10.4603799 10.0144956
+#>  [73,] 12.9733486 12.5159574 12.0546595 11.5936640 11.1369340 10.6881028
+#>  [74,] 13.6479661 13.1950557 12.7371564 12.2783342 11.8224135 11.3729047
+#>  [75,] 14.3156022 13.8699359 13.4181395 12.9641039 12.5114815 12.0636249
+#>  [76,] 14.9705947 14.5348857 14.0918579 13.6452022 13.1983696 12.7545249
+#>  [77,] 15.6070343 15.1839128 14.7522463 14.3155081 13.8769256 13.4394498
+#>  [78,] 16.2187988 15.8107834 15.3929669 14.9685957 14.5406592 14.1118757
+#>  [79,] 16.7995858 16.4090591 16.0074503 15.5977784 15.1827889 14.7649571
+#>  [80,] 17.3429456 16.9721352 16.5889378 16.1961547 15.7962917 15.3915782
+#>  [81,] 17.8423211 17.4932841 17.1305302 16.7566619 16.3739584 15.9844116
+#>  [82,] 18.2911010 17.9657123 17.6252479 17.2721394 16.9084625 16.5359887
+#>  [83,] 18.6826918 18.3826343 18.0661089 17.7354108 17.3924444 17.0387872
+#>  [84,] 19.0106156 18.7373720 18.4462297 18.1393881 17.8186191 17.4853417
+#>  [85,] 19.2686379 19.0234819 18.7589542 18.4772021 18.1799095 17.8683790
+#>  [86,] 19.4509263 19.2349126 18.9980113 18.7423619 18.4696076 18.1809818
+#>  [87,] 19.5522391 19.3661909 19.1577003 18.9289405 18.6815618 18.4167777
+#>  [88,] 19.5681347 19.4126293 19.2330969 19.0317811 18.8103842 18.5701489
+#>  [89,] 19.4951932 19.3705448 19.2202713 19.0467150 18.8516692 18.6364518
+#>  [90,] 19.3312299 19.2374730 19.1165017 18.9707753 18.8022087 18.6122346
+#>  [91,] 19.0754850 19.0123583 18.9204657 18.8023894 18.6601863 18.4954345
+#>  [92,] 18.7287640 18.6956998 18.6323894 18.5415316 18.4253328 18.2855365
+#>  [93,] 18.2935099 18.2896307 18.2541331 18.1898128 18.0990208 17.9836735
+#>  [94,] 17.7737879 17.7979150 17.7891961 17.7504933 17.6842842 17.5926524
+#>  [95,] 17.1751734 17.2258479 17.2426287 17.2284036 17.1857467 17.1168906
+#>  [96,]         NA         NA         NA 16.6297701 16.6094571 16.5622609
+#>  [97,]         NA         NA         NA         NA         NA 15.9358465
+#>  [98,]         NA         NA         NA         NA         NA         NA
+#>  [99,]         NA         NA         NA         NA         NA         NA
+#> [100,]         NA         NA         NA         NA         NA         NA
+#>             [,35]      [,36]      [,37]       [,38]       [,39]       [,40]
+#>   [1,]         NA         NA         NA          NA          NA          NA
+#>   [2,]         NA         NA         NA          NA          NA          NA
+#>   [3,]         NA         NA  0.2354502  0.20920025  0.18491921  0.16262942
+#>   [4,]  0.3018361  0.2702050  0.2405924  0.21309349  0.18775816  0.16459408
+#>   [5,]  0.3079933  0.2748268  0.2439065  0.21531513  0.18908606  0.16520767
+#>   [6,]  0.3117950  0.2772750  0.2452387  0.21575032  0.18882104  0.16441553
+#>   [7,]  0.3130869  0.2774407  0.2445188  0.21436041  0.18694966  0.16222355
+#>   [8,]  0.3118198  0.2753110  0.2417627  0.21118324  0.18352541  0.15869547
+#>   [9,]  0.3080497  0.2709667  0.2370685  0.20632776  0.17866253  0.15394632
+#>  [10,]  0.3019306  0.2645736  0.2306070  0.19996421  0.17252628  0.14813305
+#>  [11,]  0.2937012  0.2563688  0.2226083  0.19231147  0.16532116  0.14144381
+#>  [12,]  0.2836674  0.2466446  0.2133468  0.18362300  0.15727829  0.13408674
+#>  [13,]  0.2721835  0.2357303  0.2031247  0.17417283  0.14864319  0.12627948
+#>  [14,]  0.2596322  0.2239756  0.1922576  0.16424268  0.13966482  0.11823992
+#>  [15,]  0.2464071  0.2117349  0.1810612  0.15411106  0.13058659  0.11017895
+#>  [16,]  0.2328975  0.1993547  0.1698410  0.14404486  0.12163966  0.10229519
+#>  [17,]  0.2194768  0.1871643  0.1588849  0.13429377  0.11303883  0.09477202
+#>  [18,]  0.2064945  0.1754701  0.1484593  0.12508737  0.10498070  0.08777665
+#>  [19,]  0.1942722  0.1645526  0.1388071  0.11663492  0.09764415  0.08146107
+#>  [20,]  0.1831032  0.1546676  0.1301501  0.10912717  0.09119256  0.07596446
+#>  [21,]  0.1732549  0.1460489  0.1226914  0.10274010  0.08577749  0.07141675
+#>  [22,]  0.1649738  0.1389135  0.1166213  0.09763971  0.08154326  0.06794294
+#>  [23,]  0.1584920  0.1334679  0.1121228  0.09398762  0.07863204  0.06566762
+#>  [24,]  0.1540348  0.1299150  0.1093780  0.09194671  0.07718889  0.06471943
+#>  [25,]  0.1518283  0.1284612  0.1085744  0.09168642  0.07736637  0.06523507
+#>  [26,]  0.1521063  0.1293219  0.1099098  0.09338732  0.07932839  0.06736243
+#>  [27,]  0.1551162  0.1327270  0.1135964  0.09724434  0.08325276  0.07126273
+#>  [28,]  0.1611233  0.1389242  0.1198636  0.10346858  0.08933253  0.07711126
+#>  [29,]  0.1704129  0.1481795  0.1289583  0.11228740  0.09777558  0.08509682
+#>  [30,]  0.1832897  0.1607772  0.1411435  0.12394254  0.10880261  0.09541950
+#>  [31,]  0.2000758  0.1770161  0.1566949  0.13868656  0.12264346  0.10828718
+#>  [32,]  0.2211051  0.1972048  0.1758954  0.15677740  0.13953193  0.12391051
+#>  [33,]  0.2467163  0.2216536  0.1990281  0.17847159  0.15969926  0.14249696
+#>  [34,]  0.2772445  0.2506668  0.2263677  0.20401633  0.18336685  0.16424412
+#>  [35,]  0.3130107  0.2845327  0.2581720  0.23364110  0.21073856  0.18933275
+#>  [36,]  0.3543121  0.3235140  0.2946724  0.26754948  0.24199329  0.21792024
+#>  [37,]  0.4014122  0.3678388  0.3360662  0.30591181  0.27727858  0.25013512
+#>  [38,]  0.4545330  0.4176937  0.3825098  0.34885975  0.31670603  0.28607331
+#>  [39,]  0.5138494  0.4732191  0.4341155  0.39648349  0.36034932  0.32579697
+#>  [40,]  0.5794876  0.5345083  0.4909512  0.44883241  0.40824562  0.36933653
+#>  [41,]  0.6515277  0.6016109  0.5530445  0.50592002  0.46040105  0.41669662
+#>  [42,]  0.7300117  0.6745418  0.6203925  0.56773370  0.51680073  0.46786628
+#>  [43,]  0.8149565  0.7532949  0.6929758  0.63424948  0.57742365  0.52283380
+#>  [44,]  0.9063740  0.8378633  0.7707787  0.70545201  0.64226235  0.58160597
+#>  [45,]  1.0042945  0.9282637  0.8538142  0.78135919  0.71134722  0.64423169
+#>  [46,]  1.1087969  1.0245661  0.9421531  0.86205099  0.78477442  0.71082901
+#>  [47,]  1.2200403  1.1269261  1.0359563  0.94770107  0.86273670  0.78161469
+#>  [48,]  1.3382988  1.2356195  1.1355086  1.03860996  0.94555544  0.85693500
+#>  [49,]  1.4639958  1.3510765  1.2412529  1.13523795  1.03371240  0.93729603
+#>  [50,]  1.5977354  1.4739131  1.3538209  1.23823559  1.12787913  1.02339182
+#>  [51,]  1.7403299  1.6049586  1.4740603  1.34846984  1.22894215  1.11612816
+#>  [52,]  1.8928199  1.7452761  1.6030550  1.46704360  1.33802158  1.21664036
+#>  [53,]  2.0564852  1.8961730  1.7421359  1.59530657  1.45648160  1.32630282
+#>  [54,]  2.2328445  2.0592021  1.8928814  1.73485583  1.58593074  1.44672907
+#>  [55,]  2.4236432  2.2361490  2.0571065  1.88752456  1.72821081  1.57976068
+#>  [56,]  2.6308268  2.4290070  2.2368372  2.05535814  1.88537361  1.72744438
+#>  [57,]  2.8565015  2.6399383  2.4342737  2.24057730  2.05964494  1.89199702
+#>  [58,]  3.1028818  2.8712224  2.6517392  2.44552870  2.25337646  2.07575864
+#>  [59,]  3.3722252  3.1251923  2.8916172  2.67262389  2.46898620  2.28113455
+#>  [60,]  3.6667584  3.4041607  3.1562800  2.92426846  2.70888940  2.51052803
+#>  [61,]  3.9885951  3.7103393  3.4480079  3.20278351  2.97542187  2.76626575
+#>  [62,]  4.3396501  4.0457527  3.7689046  3.51032243  3.27075855  3.05051843
+#>  [63,]  4.7215522  4.4121516  4.1208113  3.84878593  3.59683035  3.36521988
+#>  [64,]  5.1355606  4.8109284  4.5052222  4.21973876  3.95524248  3.71198745
+#>  [65,]  5.5824860  5.2430378  4.9232053  4.62433141  4.34719757  4.09204708
+#>  [66,]  6.0626228  5.7089274  5.3753323  5.06322985  4.77342647  4.50616598
+#>  [67,]  6.5756924  6.2084787  5.8616186  5.53655602  5.23412955  4.95459547
+#>  [68,]  7.1208007  6.7409628  6.3814776  6.04384096  5.72893024  5.43702584
+#>  [69,]  7.6964112  7.3050098  6.9336881  6.58399200  6.25684227  5.95255460
+#>  [70,]  8.3003331  7.8985946  7.5163779  7.15527422  6.81625077  6.49966817
+#>  [71,]  8.9297243  8.5190360  8.1270202  7.75530575  7.40490682  7.07623676
+#>  [72,]  9.5811075  9.1630095  8.7624435  8.38106552  8.01993404  7.67952064
+#>  [73,] 10.2503973  9.8265710  9.4188524  9.02891143  8.65784517  8.30618610
+#>  [74,] 10.9329350 10.5051882 10.0918564  9.69460652  9.31456622  8.95232828
+#>  [75,] 11.6235292 11.1937787 10.7765039 10.37335068  9.98546564  9.61349828
+#>  [76,] 12.3164999 11.8867506 11.4673209 11.05981554 10.66538624 10.28473246
+#>  [77,] 13.0057227 12.5780454 12.1583506 11.74818114 11.34867832 10.96058191
+#>  [78,] 13.6846756 13.2611822 12.8431948 12.43217385 12.02923350 11.63514188
+#>  [79,] 14.3464862 13.9293043 13.5150579 13.10510646 12.70052015 12.30208182
+#>  [80,] 14.9839839 14.5752296 14.1667950 13.75992261 13.35562271 12.95467840
+#>  [81,] 15.5897587 15.1915097 14.7909686 14.38924941 13.98728866 13.58585543
+#>  [82,] 16.1562337 15.7705012 15.3799180 14.98546288 14.58798812 14.18823559
+#>  [83,] 16.6757542 16.3044553 15.9258468 15.54077159 15.14999137 14.75420992
+#>  [84,] 17.1406990 16.7856298 16.4209335 16.04732355 15.66546992 15.27603058
+#>  [85,] 17.5436190 17.2064273 16.8574686 16.49734029 16.12662517 15.74593175
+#>  [86,] 17.8774015 17.5595612 17.2280203 16.88328011 16.52584710 16.15628135
+#>  [87,] 18.1354620 17.8382484 17.5256269 17.19802938 16.85590242 16.49976373
+#>  [88,] 18.3119551 18.0364225 17.7440116 17.43511717 17.11014759 16.76958936
+#>  [89,] 18.4019973 18.1489586 17.8778100 17.58894445 17.28275880 16.95972396
+#>  [90,] 18.4018868 18.1718972 17.9227971 17.65501516 17.36896622 17.06512520
+#>  [91,] 18.3093051 18.1026501 17.8760988 17.63015327 17.36527710 17.08197163
+#>  [92,] 18.1234797 17.9401692 17.7363684 17.51268752 17.26966963 17.00786617
+#>  [93,] 17.8452916 17.6850613 17.5039096 17.30258526 17.08173879 16.84199539
+#>  [94,] 17.4773075 17.3396297 17.1807297 17.00151808 16.80277695 16.58522690
+#>  [95,] 17.0237267 16.9078311 16.7705082 16.61284561 16.43577484 16.24013025
+#>  [96,] 16.4902347 16.3951408 16.2784757 16.14150987 15.98533475 15.81091191
+#>  [97,] 15.8837685 15.8083286 15.7112030 15.59384041 15.45749474 15.30326208
+#>  [98,]         NA         NA 15.0763122 14.97728024 14.85947240 14.72411990
+#>  [99,]         NA         NA         NA          NA          NA          NA
+#> [100,]         NA         NA         NA          NA          NA          NA
+#>              [,41]       [,42]       [,43]       [,44]       [,45]       [,46]
+#>   [1,]          NA          NA          NA          NA          NA          NA
+#>   [2,]  0.13995427  0.12226900  0.10631718  0.09202454  0.07930074  0.06804371
+#>   [3,]  0.14231798  0.12394115  0.10742919  0.09269150  0.07962172  0.06810254
+#>   [4,]  0.14357139  0.12462810  0.10767582  0.09260567  0.07929392  0.06760724
+#>   [5,]  0.14362929  0.12426764  0.10701347  0.09173815  0.07829977  0.06654873
+#>   [6,]  0.14245883  0.12284390  0.10543905  0.09009507  0.07665170  0.06494336
+#>   [7,]  0.14008008  0.12038674  0.10298855  0.08771564  0.07438988  0.06283060
+#>   [8,]  0.13656254  0.11696777  0.09973291  0.08466804  0.07157826  0.06026925
+#>   [9,]  0.13201849  0.11269393  0.09577190  0.08104376  0.06829947  0.05733294
+#>  [10,]  0.12659426  0.10769946  0.09122693  0.07695119  0.06464919  0.05410522
+#>  [11,]  0.12046056  0.10213735  0.08623354  0.07250916  0.06073058  0.05067487
+#>  [12,]  0.11380274  0.09617087  0.08093419  0.06784086  0.05664926  0.04713170
+#>  [13,]  0.10681178  0.08996611  0.07547204  0.06306866  0.05250902  0.04356313
+#>  [14,]  0.09967672  0.08368566  0.06998581  0.05831004  0.04840866  0.04005164
+#>  [15,]  0.09257873  0.07748397  0.06460620  0.05367481  0.04443978  0.03667320
+#>  [16,]  0.08568717  0.07150436  0.05945367  0.04926353  0.04068582  0.03349659
+#>  [17,]  0.07915749  0.06587774  0.05463772  0.04516723  0.03722199  0.03058361
+#>  [18,]  0.07313097  0.06072272  0.05025734  0.04146807  0.03411610  0.02798993
+#>  [19,]  0.06773599  0.05614715  0.04640265  0.03824092  0.03143009  0.02576653
+#>  [20,]  0.06309052  0.05225052  0.04315715  0.03555559  0.02922202  0.02396154
+#>  [21,]  0.05930549  0.04912712  0.04060068  0.03347937  0.02754840  0.02262223
+#>  [22,]  0.05648870  0.04686959  0.03881250  0.03207985  0.02646662  0.02179715
+#>  [23,]  0.05474893  0.04557249  0.03787449  0.03142757  0.02603724  0.02153808
+#>  [24,]  0.05419975  0.04533564  0.03787394  0.03159854  0.02632611  0.02190184
+#>  [25,]  0.05496301  0.04626705  0.03890608  0.03267625  0.02740605  0.02295163
+#>  [26,]  0.05717137  0.04848502  0.04107578  0.03475311  0.02935804  0.02475808
+#>  [27,]  0.06097003  0.05211946  0.04449852  0.03793116  0.03227173  0.02739956
+#>  [28,]  0.06651712  0.05731205  0.04930044  0.04232201  0.03624534  0.03096212
+#>  [29,]  0.07398289  0.06421536  0.05561736  0.04804588  0.04138476  0.03553863
+#>  [30,]  0.08354762  0.07299073  0.06359286  0.05522987  0.04780197  0.04122745
+#>  [31,]  0.09539811  0.08380510  0.07337535  0.06400532  0.05561282  0.04813054
+#>  [32,]  0.10972318  0.09682688  0.08511439  0.07450461  0.06493424  0.05635112
+#>  [33,]  0.12670816  0.11222101  0.09895638  0.08685746  0.07588112  0.06599112
+#>  [34,]  0.14652888  0.13014367  0.11503994  0.10118700  0.08856311  0.07714860
+#>  [35,]  0.16934554  0.15073697  0.13349142  0.11760606  0.10308157  0.08991540
+#>  [36,]  0.19529703  0.17412409  0.15442092  0.13621396  0.11952720  0.10437546
+#>  [37,]  0.22449633  0.20040562  0.17791938  0.15709445  0.13797860  0.12060400
+#>  [38,]  0.25702763  0.22965740  0.20405726  0.18031505  0.15850234  0.13866821
+#>  [39,]  0.29294586  0.26193088  0.23288548  0.20592854  0.18115490  0.15862960
+#>  [40,]  0.33227941  0.29725617  0.26443898  0.23397696  0.20598700  0.18054855
+#>  [41,]  0.37503631  0.33564867  0.29874348  0.26449845  0.23305052  0.20449128
+#>  [42,]  0.42121461  0.37711937  0.33582573  0.29753740  0.26240841  0.23053954
+#>  [43,]  0.47081695  0.42168907  0.37572738  0.33315782  0.29414765  0.25880294
+#>  [44,]  0.52386932  0.46940661  0.41852244  0.37146007  0.32839506  0.28943405
+#>  [45,]  0.58044384  0.52037057  0.46433795  0.41260043  0.36533586  0.32264579
+#>  [46,]  0.64068462  0.57475403  0.51337745  0.45681321  0.40523437  0.35873077
+#>  [47,]  0.70483608  0.63283129  0.56594613  0.50443432  0.44845598  0.39808176
+#>  [48,]  0.77327215  0.69500552  0.62247680  0.55592549  0.49548968  0.44121244
+#>  [49,]  0.84652508  0.76183583  0.68355515  0.61189775  0.54696967  0.48877727
+#>  [50,]  0.92531193  0.83406211  0.74994282  0.67313263  0.60369483  0.54158924
+#>  [51,]  1.01055706  0.91262592  0.82259665  0.74059979  0.66664458  0.60063403
+#>  [52,]  1.10340858  0.99868561  0.90268238  0.81546921  0.73698968  0.66707934
+#>  [53,]  1.20524711  1.09362404  0.99158122  0.89911654  0.81609628  0.74227781
+#>  [54,]  1.31768520  1.19904735  1.09088786  0.99312032  0.90552233  0.82776244
+#>  [55,]  1.44255619  1.31677357  1.20239875  1.09924984  1.00700491  0.92523354
+#>  [56,]  1.58189167  1.44881029  1.32808984  1.21944288  1.12243799  1.03653634
+#>  [57,]  1.73788717  1.59732106  1.47008366  1.35577327  1.25384036  1.16362932
+#>  [58,]  1.91285647  1.76458083  1.63060567  1.51040824  1.40331387  1.30854321
+#>  [59,]  2.10917526  1.95292111  1.81193100  1.68555651  1.57299282  1.47333160
+#>  [60,]  2.32921576  2.16466655  2.01632285  1.88340848  1.76498582  1.66001454
+#>  [61,]  2.57527424  2.40206464  2.24596440  2.10607036  1.98131215  1.87051683
+#>  [62,]  2.84949412  2.66721127  2.50288694  2.35549480  2.22383478  2.10660353
+#>  [63,]  3.15378737  2.96197486  2.78889668  2.63341053  2.49419289  2.36981536
+#>  [64,]  3.48975754  3.28792204  3.10550356  2.94125427  2.79373697  2.66140682
+#>  [65,]  3.85862722  3.64624815  3.45385476  3.28010766  3.12346915  2.98229020
+#>  [66,]  4.26117321  4.03771517  3.83467606  3.65064210  3.48399190  3.33298799
+#>  [67,]  4.69767159  4.46259979  4.24822317  4.05307391  3.87546711  3.71359626
+#>  [68,]  5.16785473  4.92065316  4.69424499  4.48713144  4.29758748  4.12376043
+#>  [69,]  5.67088138  5.41107373  5.17195977  4.95203516  4.74956100  4.56266443
+#>  [70,]  6.20532003  5.93249304  5.68004417  5.44649068  5.23010832  5.02903287
+#>  [71,]  6.76914491  6.48297391  6.21663447  5.96869364  5.73747204  5.52114509
+#>  [72,]  7.35974316  7.06001934  6.77933803  6.51634456  6.26943557  6.03685855
+#>  [73,]  7.97393091  7.66058964  7.36525250  7.08667094  6.82334874  6.57363854
+#>  [74,]  8.60797558  8.28112521  7.97098978  7.67645314  7.39615643  7.12859010
+#>  [75,]  9.25762181  8.91757179  8.59270143  8.28205078  7.98442653  7.69848821
+#>  [76,]  9.91811826  9.56540555  9.22610262  8.89942616  8.58437358  8.27980211
+#>  [77,] 10.58424385 10.21965617  9.86649257  9.52416252  9.19187527  8.86871065
+#>  [78,] 11.25033246 10.87492697 10.50877013 10.15147543  9.80248008  9.46110659
+#>  [79,] 11.91029705 11.52541277 11.14744533 10.77621796 10.41140620 10.05258949
+#>  [80,] 12.55765552 12.16491777 11.77664880 11.39288144 11.01353352 10.63844903
+#>  [81,] 13.18556214 12.78687753 12.39014335 11.99559597 11.60339272 11.21364254
+#>  [82,] 13.78684991 13.38439029 12.98134309 12.57813636 12.17515734 11.77277270
+#>  [83,] 14.35408975 13.95026423 13.54334699 13.13394069 12.72264623 12.31007321
+#>  [84,] 14.87967286 14.47708698 14.06899381 13.65614888 13.23934445 12.81941107
+#>  [85,] 15.35592121 14.95732361 14.55094517 14.13766892 13.71845100 13.29431439
+#>  [86,] 15.77522998 15.38344705 14.98180161 14.57127646 14.15296004 13.72803375
+#>  [87,] 16.13024228 15.74810249 15.35425432 14.94975149 14.53578047 14.11364303
+#>  [88,] 16.41405332 16.04430375 15.66127135 15.26605216 14.85989535 14.44418253
+#>  [89,] 16.62043708 16.26565551 15.89631326 15.51352190 15.11855840 14.71284315
+#>  [90,] 16.74408417 16.40659084 16.05356885 15.68612144 15.30552078 14.91318614
+#>  [91,] 16.78083612 16.46261012 16.12819751 15.77867349 15.41527653 15.03938814
+#>  [92,] 16.72789876 16.43050418 16.11656178 15.78710406 15.44331194 15.08649748
+#>  [93,] 16.58401590 16.30854309 16.01643170 15.70866241 15.38634092 15.05068455
+#>  [94,] 16.34958538 16.09661248 15.82714256 15.54210111 15.24250780 14.92946750
+#>  [95,] 16.02670233 15.79628139 15.54968935 15.28779876 15.01153953 14.72189468
+#>  [96,] 15.61911913 15.41079018 15.18674530 14.94781142 14.69483199 14.42866721
+#>  [97,] 15.13211828 14.94495293 14.74259716 14.52584380 14.29545943 14.05218881
+#>  [98,] 14.57230288 14.40497709 14.22299767 14.02713789 13.81810253 13.59653554
+#>  [99,] 13.94731853 13.79821147 13.63494357 13.45828488 13.26889735 13.06734499
+#> [100,]          NA          NA          NA          NA          NA          NA
+#>              [,47]       [,48]       [,49]        [,50]        [,51]
+#>   [1,]          NA          NA          NA           NA           NA
+#>   [2,]  0.05814374  0.04948713  0.04195933  0.035447634  0.029843265
+#>   [3,]  0.05801016  0.04921811  0.04160057  0.035035033  0.029404399
+#>   [4,]  0.05740739  0.04855520  0.04091390  0.034351732  0.028743926
+#>   [5,]  0.05633251  0.04749975  0.03990344  0.033403478  0.027868389
+#>   [6,]  0.05480398  0.04607093  0.03858812  0.032208240  0.026794358
+#>   [7,]  0.05285935  0.04430360  0.03699959  0.030794297  0.025546708
+#>   [8,]  0.05055178  0.04224511  0.03517950  0.029197843  0.024156554
+#>   [9,]  0.04794608  0.03995190  0.03317651  0.027460422  0.022659069
+#>  [10,]  0.04511453  0.03748589  0.03104324  0.025626416  0.021091406
+#>  [11,]  0.04213286  0.03491124  0.02883360  0.023740818  0.019490871
+#>  [12,]  0.03907691  0.03229148  0.02660049  0.021847388  0.017893459
+#>  [13,]  0.03601976  0.02968734  0.02439405  0.019987296  0.016332790
+#>  [14,]  0.03302984  0.02715524  0.02226054  0.018198260  0.014839474
+#>  [15,]  0.03016976  0.02474648  0.02024176  0.016514173  0.013440886
+#>  [16,]  0.02749591  0.02250701  0.01837500  0.014965173  0.012161291
+#>  [17,]  0.02505877  0.02047792  0.01669351  0.013578083  0.011022282
+#>  [18,]  0.02290384  0.01869620  0.01522728  0.012377151  0.010043451
+#>  [19,]  0.02107292  0.01719599  0.01400413  0.011385003  0.009243229
+#>  [20,]  0.01960572  0.01600999  0.01305092  0.010623728  0.008639820
+#>  [21,]  0.01854169  0.01517101  0.01239493  0.010116014  0.008252183
+#>  [22,]  0.01792176  0.01471350  0.01206513  0.009886268  0.008100981
+#>  [23,]  0.01779006  0.01467500  0.01209340  0.009961646  0.008209466
+#>  [24,]  0.01819542  0.01509735  0.01251563  0.010372953  0.008604247
+#>  [25,]  0.01919252  0.01602774  0.01337249  0.011155344  0.009315901
+#>  [26,]  0.02084268  0.01751930  0.01471001  0.012348811  0.010379413
+#>  [27,]  0.02321420  0.01963140  0.01657982  0.013998412  0.011834410
+#>  [28,]  0.02638218  0.02242952  0.01903906  0.016154245  0.013725200
+#>  [29,]  0.03042788  0.02598470  0.02214999  0.018871166  0.016100613
+#>  [30,]  0.03543756  0.03037264  0.02597926  0.022208279  0.019013681
+#>  [31,]  0.04150092  0.03567242  0.03059694  0.026228258  0.022521201
+#>  [32,]  0.04870921  0.04196504  0.03607547  0.030996570  0.026683254
+#>  [33,]  0.05715321  0.04933186  0.04248847  0.036580730  0.031562789
+#>  [34,]  0.06692120  0.05785313  0.04990979  0.043049714  0.037225394
+#>  [35,]  0.07809730  0.06760686  0.05841282  0.050473729  0.043739412
+#>  [36,]  0.09076032  0.07866821  0.06807044  0.058924536  0.051176593
+#>  [37,]  0.10498361  0.09110992  0.07895577  0.068476556  0.059613470
+#>  [38,]  0.12083619  0.10500375  0.09114403  0.079209005  0.069133687
+#>  [39,]  0.13838547  0.12042356  0.10471581  0.091209294  0.079831465
+#>  [40,]  0.15770201  0.13745016  0.11976196  0.104577907  0.091816411
+#>  [41,]  0.17886641  0.15617813  0.13639029  0.119434933  0.105219818
+#>  [42,]  0.20197873  0.17672490  0.15473430  0.135928368  0.120202536
+#>  [43,]  0.22717028  0.19924199  0.17496379  0.154244187  0.136964440
+#>  [44,]  0.25461789  0.22392839  0.19729749  0.174618109  0.155755378
+#>  [45,]  0.28456019  0.25104586  0.22201727  0.197348811  0.176887413
+#>  [46,]  0.31731561  0.28093562  0.24948360  0.222812220  0.200747965
+#>  [47,]  0.35330140  0.31403587  0.28015169  0.251476315  0.227813373
+#>  [48,]  0.39305267  0.35089929  0.31458751  0.283915763  0.258662204
+#>  [49,]  0.43724056  0.39220962  0.35348284  0.320825494  0.293987498
+#>  [50,]  0.48668835  0.43879609  0.39766815  0.363032247  0.334607031
+#>  [51,]  0.54238398  0.49164450  0.44812236  0.411502993  0.381470564
+#>  [52,]  0.60548798  0.55190379  0.50597811  0.467349103  0.435663018
+#>  [53,]  0.67733526  0.62088675  0.57252148  0.531825173  0.498402527
+#>  [54,]  0.75942964  0.70006376  0.64918504  0.606321485  0.571032410
+#>  [55,]  0.85343035  0.79104880  0.73753348  0.692349303  0.655006304
+#>  [56,]  0.96112953  0.89557698  0.83924108  0.791518464  0.751865925
+#>  [57,]  1.08442089  1.01547341  0.95606104  0.905507089  0.863211312
+#>  [58,]  1.22525946  1.15261380  1.08978672  1.036023690  0.990663840
+#>  [59,]  1.38561342  1.30887736  1.24220577  1.184762453  1.135822756
+#>  [60,]  1.56740922  1.48609349  1.41504835  1.353353003  1.300216560
+#>  [61,]  1.77247189  1.68598403  1.60993126  1.543306496  1.485251038
+#>  [62,]  2.00246293  1.91010350  1.82830049  1.755960359  1.692156269
+#>  [63,]  2.25881846  2.15977990  2.07137462  1.992424378  1.921935293
+#>  [64,]  2.54269049  2.43605911  2.34009232  2.253531052  2.175317353
+#>  [65,]  2.85489444  2.73965583  2.63506657  2.539793201  2.452718686
+#>  [66,]  3.19586543  3.07091373  2.95654868  2.851371550  2.754213603
+#>  [67,]  3.56562587  3.42977731  3.30440418  3.188054619  3.079518170
+#>  [68,]  3.96376585  3.81577675  3.67810222  3.549252463  3.427988031
+#>  [69,]  4.38943705  4.22802680  4.07671920  3.934004890  3.798630977
+#>  [70,]  4.84136002  4.66523905  4.49895609  4.341003620  4.190133638
+#>  [71,]  5.31784316  5.12574613  4.94316775  4.768626564  4.600900432
+#>  [72,]  5.81681110  5.60753511  5.40740140  5.214981195  5.029101540
+#>  [73,]  6.33583878  6.10828631  5.88944017  5.677952770  5.472725514
+#>  [74,]  6.87218721  6.62541309  6.38684705  6.155252353  5.929631177
+#>  [75,]  7.42283630  7.15609765  6.89700391  6.644459030  6.397592891
+#>  [76,]  7.98451037  7.69731820  7.41714040  7.143050771  6.874333283
+#>  [77,]  8.55369287  8.24586330  7.94434840  7.648418991  7.357538067
+#>  [78,]  9.12662762  8.79833060  8.47557846  8.157863112  7.844848834
+#>  [79,]  9.69930619  9.35110892  9.00761705  8.668563267  8.333831582
+#>  [80,] 10.26744263  9.90034482  9.53704530  9.177531683  8.821921150
+#>  [81,] 10.82643949 10.44189729 10.06018276  9.681545909  9.306344532
+#>  [82,] 11.37135105 10.97128657 10.57302207 10.177069919  9.784028995
+#>  [83,] 11.89685180 11.48364536 11.07116312 10.660171629 10.251503706
+#>  [84,] 12.39721935 11.97368211 11.54975679 11.126447497 10.704805878
+#>  [85,] 12.86634155 12.43566690 12.00346951 11.570966090 11.139403992
+#>  [86,] 13.29775680 12.86345003 12.42647980 11.988242694 11.550151065
+#>  [87,] 13.68473477 13.25052165 12.81251643 12.372255952 11.931280158
+#>  [88,] 14.02040173 13.59011834 13.15494546 12.716515176 12.276452149
+#>  [89,] 14.29791097 13.87537841 13.44690965 13.014183429 12.578862441
+#>  [90,] 14.51065399 14.09954337 13.68151930 13.258257011 12.831408818
+#>  [91,] 14.65250380 14.25619827 13.85208851 13.441796952 13.026917571
+#>  [92,] 14.71807713 14.33953884 13.95240626 13.558203035 13.158419697
+#>  [93,] 14.70299917 14.34464964 13.97702715 13.601516158 13.219463890
+#>  [94,] 14.60415191 14.26777476 13.92156358 13.566731100 13.204448762
+#>  [95,] 14.41988728 14.10656132 13.78295930 13.450099234 13.108953584
+#>  [96,] 14.15018673 13.86025671 13.55972401 13.249399841 12.930045191
+#>  [97,] 13.79675296 13.52984280 13.25211032 12.964159478 12.666538749
+#>  [98,] 13.36302329 13.11809436 12.86221780 12.595801430 12.319191894
+#>  [99,] 12.85410126 12.62955465 12.39401350 12.147711572 11.890815374
+#> [100,]          NA          NA          NA           NA           NA
+#>               [,52]        [,53]        [,54]        [,55]        [,56]
+#>   [1,]           NA           NA           NA           NA           NA
+#>   [2,]  0.025043001  0.020950319  0.017476133  0.014539176  0.012066098
+#>   [3,]  0.024598478  0.020515032  0.017060371  0.014149594  0.011706544
+#>   [4,]  0.023974085  0.019935041  0.016529282  0.013669025  0.011276006
+#>   [5,]  0.023176557  0.019216857  0.015888887  0.013102843  0.010779144
+#>   [6,]  0.022220814  0.018373651  0.015150608  0.012460799  0.010224157
+#>   [7,]  0.021128445  0.017423927  0.014330127  0.011756042  0.009621957
+#>   [8,]  0.019925932  0.016390016  0.013446112  0.011004047  0.008985277
+#>   [9,]  0.018642814  0.015296543  0.012518943  0.010221574  0.008327814
+#>  [10,]  0.017309979  0.014169019  0.011569570  0.009425733  0.007663475
+#>  [11,]  0.015958177  0.013032650  0.010618550  0.008633217  0.007005769
+#>  [12,]  0.014616854  0.011911411  0.009685322  0.007859739  0.006367374
+#>  [13,]  0.013313335  0.010827420  0.008787739  0.007119684  0.005759882
+#>  [14,]  0.012072363  0.009800619  0.007941843  0.006425960  0.005193712
+#>  [15,]  0.010915976  0.008848718  0.007161871  0.005790048  0.004678183
+#>  [16,]  0.009863675  0.007987387  0.006460452  0.005222198  0.004221722
+#>  [17,]  0.008932837  0.007230649  0.005848977  0.004731773  0.003832172
+#>  [18,]  0.008139323  0.006591417  0.005338075  0.004327683  0.003517195
+#>  [19,]  0.007498212  0.006082141  0.004938187  0.004018887  0.003284725
+#>  [20,]  0.007024610  0.005715513  0.004660183  0.003814950  0.003143469
+#>  [21,]  0.006734496  0.005505197  0.004515999  0.003726604  0.003103424
+#>  [22,]  0.006645537  0.005466534  0.004519265  0.003766320  0.003176402
+#>  [23,]  0.006777848  0.005617215  0.004685899  0.003948849  0.003376550
+#>  [24,]  0.007154663  0.005977870  0.005034651  0.004291739  0.003720848
+#>  [25,]  0.007802882  0.006572575  0.005587585  0.004815808  0.004229593
+#>  [26,]  0.008753477  0.007429247  0.006370476  0.005545560  0.004926845
+#>  [27,]  0.010041752  0.008579934  0.007413138  0.006509557  0.005840856
+#>  [28,]  0.011707446  0.010060986  0.008749672  0.007740744  0.007004463
+#>  [29,]  0.013794696  0.011913135  0.010418647  0.009276727  0.008455471
+#>  [30,]  0.016351886  0.014181495  0.012463244  0.011160046  0.010237036
+#>  [31,]  0.019431425  0.016915536  0.014931390  0.013438451  0.012398064
+#>  [32,]  0.023089529  0.020169074  0.017875940  0.016165239  0.014993672
+#>  [33,]  0.027386079  0.024000377  0.021354969  0.019399696  0.018085756
+#>  [34,]  0.032384689  0.028472467  0.025432264  0.023207727  0.021743709
+#>  [35,]  0.038153109  0.033653743  0.030178110  0.027662760  0.026045384
+#>  [36,]  0.044764134  0.039619076  0.035670507  0.032847011  0.031078368
+#>  [37,]  0.052297171  0.046451510  0.041996927  0.038853244  0.036941668
+#>  [38,]  0.060840686  0.054244742  0.049256768  0.045787126  0.043747915
+#>  [39,]  0.070495671  0.063106527  0.057564630  0.053770309  0.051626181
+#>  [40,]  0.081380321  0.073163165  0.067054543  0.062944339  0.060725507
+#>  [41,]  0.093636048  0.084565171  0.077885245  0.073475485  0.071219225
+#>  [42,]  0.107434894  0.097494192  0.090246560  0.085560532  0.083310114
+#>  [43,]  0.122988361  0.112171185  0.104366892  0.099433550  0.097236402
+#>  [44,]  0.140557564  0.128865755  0.120521736  0.115373564  0.113278565
+#>  [45,]  0.160464500  0.147906475  0.139043056  0.133712977  0.131766779
+#>  [46,]  0.183104100  0.169691878  0.160329235  0.154846501  0.153088826
+#>  [47,]  0.208956603  0.194701690  0.184855216  0.179240220  0.177698114
+#>  [48,]  0.238599614  0.223507726  0.213182288  0.207440332  0.206121395
+#>  [49,]  0.272719127  0.256783758  0.245966889  0.240080951  0.238965638
+#>  [50,]  0.312118605  0.295313529  0.283967653  0.277890277  0.276923398
+#>  [51,]  0.357725179  0.339996027  0.328049866  0.321694344  0.320775968
+#>  [52,]  0.410591956  0.391847049  0.379186425  0.372417510  0.371393515
+#>  [53,]  0.471895439  0.451996130  0.438454421  0.431078836  0.429731420
+#>  [54,]  0.542927150  0.521677965  0.507026519  0.498783597  0.496822067
+#>  [55,]  0.625078721  0.602217627  0.586156465  0.576709245  0.573761479
+#>  [56,]  0.719819974  0.695009100  0.677158259  0.666085429  0.661690362
+#>  [57,]  0.828669828  0.801487015  0.781378892  0.768167913  0.761769443
+#>  [58,]  0.953160323  0.923091845  0.900164883  0.884206672  0.875149316
+#>  [59,]  1.094794537  1.061229319  1.034823370  1.015408841  1.002935485
+#>  [60,]  1.254999652  1.217225317  1.186578974  1.162897733  1.146149721
+#>  [61,]  1.435077003  1.392278022  1.356528186  1.327669606  1.305689393
+#>  [62,]  1.636151389  1.587409591  1.545593491  1.510550359  1.482286861
+#>  [63,]  1.859122310  1.803419993  1.754479840  1.712154694  1.676471414
+#>  [64,]  2.104620047  2.040845884  1.983636303  1.932850557  1.888536506
+#>  [65,]  2.372969536  2.299927468  2.233225836  2.172731713  2.118515066
+#>  [66,]  2.664164786  2.580586079  2.503105845  2.431601137  2.366165556
+#>  [67,]  2.977856121  2.882414751  2.792821832  2.708967462  2.630970935
+#>  [68,]  3.313351816  3.204683335  3.101615639  3.004055976  2.912152042
+#>  [69,]  3.669634661  3.546358673  3.428448797  3.315834684  3.208695857
+#>  [70,]  4.045392828  3.906139174  3.772040290  3.643054681  3.519397899
+#>  [71,]  4.439063055  4.282501728  4.130916613  3.984302727  3.842916617
+#>  [72,]  4.848882814  4.673757534  4.503470641  4.338062438  4.177836156
+#>  [73,]  5.272946894  5.078112120  4.888024431  4.702779167  4.522732524
+#>  [74,]  5.709262800  5.493723746  5.282890035  5.076922496  4.876236995
+#>  [75,]  6.155798793  5.918753781  5.686421646  5.459039525  5.237089805
+#>  [76,]  6.610518284  6.351402437  6.097052248  5.847791896  5.604176959
+#>  [77,]  7.071394850  6.789923818  6.513308408  6.241969959  5.976543325
+#>  [78,]  7.536403362  7.232615382  6.933797997  6.640478606  6.353376379
+#>  [79,]  8.003484602  7.677778853  7.357167563  7.042291207  6.733956782
+#>  [80,]  8.470483202  8.123652119  7.782028601  7.446370669  7.117574616
+#>  [81,]  8.935061665  8.568314625  8.206855020  7.851559698  7.503413187
+#>  [82,]  9.394596287  9.009571982  8.629857422  8.256445786  7.890405822
+#>  [83,]  9.846063790  9.444828684  9.048843118  8.659209863  8.277074578
+#>  [84,] 10.285929998  9.870960540  9.461073719  9.057470637  8.661363046
+#>  [85,] 10.710053705 10.284200458  9.863134404  9.448139084  9.040477990
+#>  [86,] 11.113619544 10.680052215 10.250830148  9.827298973  9.410756193
+#>  [87,] 11.491113171 11.053246488 10.619124127 10.190129436  9.767573199
+#>  [88,] 11.836350119 11.397751792 10.962132058 10.530884326 10.105309541
+#>  [89,] 12.142566470 11.706849825 11.273183276 10.842940336 10.417387444
+#>  [90,] 12.402575123 11.973280498 11.544955150 11.118921718 10.696386945
+#>  [91,] 12.608986236 12.189456638 11.769682239 11.350904244 10.934245187
+#>  [92,] 12.754484951 12.347742739 11.939435689 11.530695028 11.122536552
+#>  [93,] 12.832154039 12.440786303 12.046462385 11.650178624 11.252824861
+#>  [94,] 12.835824332 12.461885145 12.083567685 11.701713701 11.317072458
+#>  [95,] 12.760432045 12.405369612 12.044520663 11.678559245 11.308085164
+#>  [96,] 12.602359742 12.266975692 11.924457103 11.575304922 11.219967267
+#>  [97,] 12.359736963 12.044183481 11.720253348 11.388277456 11.048557252
+#>  [98,] 12.032677645 11.736495873 11.430843735 11.115893821 10.791813358
+#>  [99,] 11.623434374 11.345634620 11.057456021 10.758933081 10.450118449
+#> [100,]           NA           NA           NA           NA           NA
+#>               [,57]        [,58]        [,59]       [,60]       [,61]
+#>   [1,]           NA           NA           NA          NA          NA
+#>   [2,]  0.009991331  0.008256780  0.006811387 0.005610620          NA
+#>   [3,]  0.009663535  0.007960924  0.006546560 0.005375179 0.004407753
+#>   [4,]  0.009281069  0.007623596  0.006250859 0.005117305 0.004183841
+#>   [5,]  0.008847861  0.007248026  0.005926865 0.004839000 0.003945659
+#>   [6,]  0.008370711  0.006839770  0.005579054 0.004543814 0.003695979
+#>   [7,]  0.007858585  0.006406127  0.005213311 0.004236449 0.003438523
+#>   [8,]  0.007321883  0.005955531  0.004836436 0.003922354 0.003177636
+#>   [9,]  0.006771737  0.005496989  0.004455684 0.003607359 0.002917998
+#>  [10,]  0.006219407  0.005039589  0.004078381 0.003297371 0.002664386
+#>  [11,]  0.005675800  0.004592133  0.003711641 0.002998162 0.002421519
+#>  [12,]  0.005151145  0.004162889  0.003362179 0.002715240 0.002193976
+#>  [13,]  0.004654805  0.003759468  0.003036248 0.002453818 0.001986195
+#>  [14,]  0.004195246  0.003388826  0.002739661 0.002218868 0.001802555
+#>  [15,]  0.003780128  0.003057375  0.002477921 0.002015264 0.001647527
+#>  [16,]  0.003416509  0.002771185  0.002256424 0.001847990 0.001525897
+#>  [17,]  0.003111138  0.002536267  0.002080742 0.001722419 0.001443045
+#>  [18,]  0.002870830  0.002358927  0.001956955 0.001644652 0.001405294
+#>  [19,]  0.002702882  0.002246159  0.001892043 0.001621903 0.001420309
+#>  [20,]  0.002615539  0.002206093  0.001894325 0.001662947 0.001497555
+#>  [21,]  0.002618478  0.002248459  0.001973921 0.001778596 0.001648804
+#>  [22,]  0.002723314  0.002385092  0.002143268 0.001982236 0.001888709
+#>  [23,]  0.002944103  0.002630440  0.002417649 0.002290396 0.002235418
+#>  [24,]  0.003297854  0.003002094  0.002815760 0.002723360 0.002711256
+#>  [25,]  0.003805028  0.003521329  0.003360297 0.003305824 0.003343445
+#>  [26,]  0.004490031  0.004213647  0.004078571 0.004067572 0.004164882
+#>  [27,]  0.005381701  0.005109330  0.005003129 0.005044203 0.005214947
+#>  [28,]  0.006513781  0.006244002  0.006172411 0.006277862 0.006540341
+#>  [29,]  0.007925397  0.007659195  0.007631401 0.007818000 0.008195948
+#>  [30,]  0.009661542  0.009402928  0.009432311 0.009722143 0.010245688
+#>  [31,]  0.011773583  0.011530317  0.011635262 0.012056654 0.012763360
+#>  [32,]  0.014319831  0.014104220  0.014309006 0.014897502 0.015833451
+#>  [33,]  0.017366184  0.017195943  0.017531663 0.018331027 0.019551905
+#>  [34,]  0.020986912  0.020886047  0.021391523 0.022454701 0.024026826
+#>  [35,]  0.025265628  0.025265289  0.025987920 0.027377906 0.029379131
+#>  [36,]  0.030296514  0.030435753  0.031432223 0.033222743 0.035743139
+#>  [37,]  0.036185885  0.036512232  0.037848991 0.040124909 0.043267127
+#>  [38,]  0.043054169  0.043623941  0.045377343 0.048234680 0.052113875
+#>  [39,]  0.051038403  0.051916609  0.054172613 0.057718056 0.062461238
+#>  [40,]  0.060295318  0.061555068  0.064408353 0.068758129 0.074502820
+#>  [41,]  0.071005086  0.072726359  0.076278754 0.081556735 0.088448792
+#>  [42,]  0.083375784  0.085643451  0.090001534 0.096336458 0.104526939
+#>  [43,]  0.097648590  0.100549557  0.105821333 0.113343030 0.122984004
+#>  [44,]  0.114103656  0.117723056  0.124013615 0.132848163 0.144087379
+#>  [45,]  0.133066578  0.137482925  0.144889032 0.155152786 0.168127166
+#>  [46,]  0.154915252  0.160194549  0.168798142 0.180590637 0.195418601
+#>  [47,]  0.180086870  0.186275658  0.196136294 0.209532076 0.226304762
+#>  [48,]  0.209084639  0.216202090  0.227348417 0.242387900 0.261159414
+#>  [49,]  0.242483766  0.250512915  0.262933340 0.279612872 0.300389755
+#>  [50,]  0.280936110  0.289814436  0.303447174 0.321708555 0.344438748
+#>  [51,]  0.325172827  0.334782417  0.349505228 0.369224973 0.393786610
+#>  [52,]  0.376004282  0.386161895  0.401781823 0.422760549 0.448950974
+#>  [53,]  0.434316490  0.444763865  0.461007369 0.482959719 0.510485182
+#>  [54,]  0.501063371  0.511458173  0.527962073 0.550507624 0.578974123
+#>  [55,]  0.577254235  0.587162052  0.603465729 0.626121346 0.655027132
+#>  [56,]  0.663936077  0.672823889  0.688363169 0.710537286 0.739267491
+#>  [57,]  0.762170549  0.769402063  0.783505219 0.804494461 0.832318324
+#>  [58,]  0.873005805  0.877839035  0.889725272 0.908713812 0.934784878
+#>  [59,]  0.997443851  0.999031238  1.007811972 1.023873942 1.047233539
+#>  [60,]  1.136404469  1.133795800  1.138478968 1.150584104 1.170168307
+#>  [61,]  1.290687292  1.282835567  1.282333075 1.289355733 1.304005860
+#>  [62,]  1.460934047  1.446704347  1.439842700 1.440574186 1.449050769
+#>  [63,]  1.647593366  1.625774695  1.611308690 1.604472761 1.605472770
+#>  [64,]  1.850890826  1.820210790  1.796840076 1.781111322 1.773288273
+#>  [65,]  2.070806949  2.029949051  1.996337239 1.970361947 1.952348401
+#>  [66,]  2.307065736  2.254688994  2.209484918 2.171903910 2.142335762
+#>  [67,]  2.559135892  2.493896426  2.435757093 2.385229952 2.342771804
+#>  [68,]  2.826246185  2.746820387  2.674435098 2.609665155 2.553036033
+#>  [69,]  3.107415404  3.012524277  2.924639387 2.844398823 2.772397467
+#>  [70,]  3.401496157  3.289930415  3.185374214 3.088528623 3.000057608
+#>  [71,]  3.707230351  3.577875878  3.455583081 3.341114912 3.235202914
+#>  [72,]  4.023312752  3.875176032  3.734211422 3.601241755 3.477063369
+#>  [73,]  4.348457600  4.180690746  4.020271554 3.868079776 3.724972416
+#>  [74,]  4.681462094  4.493387108  4.312903774 4.140944792 3.978422335
+#>  [75,]  5.021259741  4.812391622  4.611426611 4.419345354 4.237108350
+#>  [76,]  5.366956264  5.137024561  4.915368941 4.703011978 4.500954390
+#>  [77,]  5.717841177  5.466809497  5.224476989 4.991901167 4.770113738
+#>  [78,]  6.073369171  5.801452102  5.538690303 5.286168353 5.044938795
+#>  [79,]  6.433107404  6.140784183  5.858082605 5.586105671 5.325915948
+#>  [80,]  6.796647298  6.484671454  6.182765963 5.892043004 5.613564004
+#>  [81,]  7.163482654  6.832886746  6.512759915 6.204213862 5.908297727
+#>  [82,]  7.532859391  7.184953871  6.847830669 6.522591179 6.210261493
+#>  [83,]  7.903605824  7.539971020  7.187309226 6.846701770 6.519141719
+#>  [84,]  8.273955738  7.896425999  7.529900696 7.175431674 6.833970155
+#>  [85,]  8.641379226  8.252018395  7.873499975 7.506837518 7.152933098
+#>  [86,]  9.002438033  8.603505691  8.215030937 7.837981113 7.473203628
+#>  [87,]  9.352682639  8.946590953  8.550327060 8.164805299 7.790814927
+#>  [88,]  9.686607371  9.275868962  8.874070718 8.482068553 8.100592244
+#>  [89,]  9.997677399  9.584845299  9.179806202 8.783353749 8.396159126
+#>  [90,] 10.278437501  9.866039080  9.460037788 9.061162885 8.670030039
+#>  [91,] 10.520707337 10.111174934  9.706419141 9.307104607 8.913796625
+#>  [92,] 10.715861838 10.311463629  9.910034167 9.512175241 9.118408804
+#>  [93,] 10.855188700 10.457964048 10.061762643 9.667127216 9.274545067
+#>  [94,] 10.930308287 10.542012294 10.152716854 9.762911517 9.373059015
+#>  [95,] 10.933635038 10.555697131 10.174728606 9.791173770 9.405481970
+#>  [96,] 10.858854121 10.492355235 10.120859891 9.744777074 9.364554719
+#>  [97,] 10.701383109 10.347055199  9.985905471 9.618319349 9.244755803
+#>  [98,] 10.458786199 10.117036457  9.766852398 9.408609244 9.042789568
+#>  [99,] 10.131108337  9.802068625  9.463260318 9.115063024          NA
+#> [100,]           NA           NA           NA          NA          NA
+#>              [,62]       [,63]        [,64]        [,65]        [,66]
+#>   [1,]          NA          NA           NA           NA           NA
+#>   [2,]          NA          NA           NA           NA           NA
+#>   [3,] 0.003610844 0.002955969 0.0024189988           NA           NA
+#>   [4,] 0.003417112 0.002788823 0.0022750979 0.0018558856 0.0015144279
+#>   [5,] 0.003213901 0.002615893 0.0021282338 0.0017313448 0.0014089169
+#>   [6,] 0.003003336 0.002438770 0.0019795669 0.0016067890 0.0013047115
+#>   [7,] 0.002788335 0.002259723 0.0018308458 0.0014835546 0.0012028263
+#>   [8,] 0.002572352 0.002081491 0.0016842440 0.0013633721 0.0011046489
+#>   [9,] 0.002359147 0.001907107 0.0015422251 0.0012482669 0.0010118712
+#>  [10,] 0.002152606 0.001739765 0.0014074516 0.0011404996 0.0009264568
+#>  [11,] 0.001956634 0.001582748 0.0012827444 0.0010425548 0.0008506538
+#>  [12,] 0.001775108 0.001439419 0.0011711003 0.0009571824 0.0007870576
+#>  [13,] 0.001611908 0.001313275 0.0010757696 0.0008874958 0.0007387293
+#>  [14,] 0.001471020 0.001208064 0.0010003954 0.0008371313 0.0007093740
+#>  [15,] 0.001356698 0.001127975 0.0009492158 0.0008104694 0.0007035834
+#>  [16,] 0.001273700 0.001077880 0.0009273314 0.0008129245 0.0007271489
+#>  [17,] 0.001227584 0.001063654 0.0009410413 0.0008513062 0.0007874530
+#>  [18,] 0.001225070 0.001092550 0.0009982501 0.0009342594 0.0008939451
+#>  [19,] 0.001274451 0.001173650 0.0011089517 0.0010727892 0.0010587134
+#>  [20,] 0.001386089 0.001318386 0.0012857950 0.0012808786 0.0012971594
+#>  [21,] 0.001572956 0.001541133 0.0015447373 0.0015762050 0.0016287843
+#>  [22,] 0.001851252 0.001859892 0.0019057879 0.0019809618 0.0020780947
+#>  [23,] 0.002241088 0.002297037 0.0023938465 0.0025227874 0.0026756292
+#>  [24,] 0.002767235 0.002880155 0.0030396339 0.0032358006 0.0034591065
+#>  [25,] 0.003459938 0.003642954 0.0038807108 0.0041617367 0.0044746851
+#>  [26,] 0.004355785 0.004626244 0.0049625730 0.0053511693 0.0057783206
+#>  [27,] 0.005498624 0.005878965 0.0063398066 0.0068647984 0.0074371933
+#>  [28,] 0.006940509 0.007459252 0.0080772773 0.0087747717 0.0095311688
+#>  [29,] 0.008742663 0.009435509 0.0102513197 0.0111659987 0.0121542431
+#>  [30,] 0.010976428 0.011887453 0.0129508864 0.0141374057 0.0154159075
+#>  [31,] 0.013724180 0.014907102 0.0162786063 0.0178030695 0.0194423611
+#>  [32,] 0.017080174 0.018599658 0.0203516974 0.0222931600 0.0243774833
+#>  [33,] 0.021151301 0.023084236 0.0253026738 0.0277546158 0.0303834749
+#>  [34,] 0.026057724 0.028494415 0.0312797889 0.0343514759 0.0376410710
+#>  [35,] 0.031933365 0.034978551 0.0384471583 0.0422647922 0.0463492327
+#>  [36,] 0.038926257 0.042699843 0.0469845163 0.0516920603 0.0567242350
+#>  [37,] 0.047198727 0.051836121 0.0570865760 0.0628461191 0.0689980855
+#>  [38,] 0.056927455 0.062579371 0.0689619802 0.0759534972 0.0834162371
+#>  [39,] 0.068303429 0.075135019 0.0828318626 0.0912522116 0.1002345950
+#>  [40,] 0.081531852 0.089721012 0.0989280612 0.1089890649 0.1197158587
+#>  [41,] 0.096832064 0.106566785 0.1174910653 0.1294165240 0.1421252943
+#>  [42,] 0.114437565 0.125912199 0.1387678042 0.1527893086 0.1677260802
+#>  [43,] 0.134596236 0.148006559 0.1630094152 0.1793608531 0.1967744226
+#>  [44,] 0.157570823 0.173107842 0.1904691469 0.2093798388 0.2295146785
+#>  [45,] 0.183639765 0.201482238 0.2214005605 0.2430870112 0.2661747574
+#>  [46,] 0.213098411 0.233404099 0.2560561798 0.2807124972 0.3069620817
+#>  [47,] 0.246260587 0.269156351 0.2946867140 0.3224738178 0.3520603805
+#>  [48,] 0.283460458 0.309031361 0.3375409217 0.3685747476 0.4016275482
+#>  [49,] 0.325054518 0.353332174 0.3848661147 0.4192051015 0.4557947378
+#>  [50,] 0.371423449 0.402373950 0.4369092079 0.4745414385 0.5146667620
+#>  [51,] 0.422973515 0.456485328 0.4939181183 0.5347485643 0.5783237613
+#>  [52,] 0.480137056 0.516009344 0.5561432134 0.5999815938 0.6468239668
+#>  [53,] 0.543371579 0.581303471 0.6238384070 0.6703882249 0.7202072533
+#>  [54,] 0.613156935 0.652738263 0.6972614360 0.7461107786 0.7984990610
+#>  [55,] 0.689990039 0.730694113 0.7766728135 0.8272874996 0.8817141722
+#>  [56,] 0.774376741 0.815555668 0.8623329779 0.9140526060 0.9698597924
+#>  [57,] 0.866820523 0.907703556 0.9544972482 1.0065346293 1.0629374031
+#>  [58,] 0.967807995 1.007503312 1.0534083581 1.1048527203 1.1609429537
+#>  [59,] 1.077791420 1.115291612 1.1592865830 1.2091108037 1.2638651334
+#>  [60,] 1.197168868 1.231360292 1.2723177777 1.3193897401 1.3716817155
+#>  [61,] 1.326263003 1.355939003 1.3926399988 1.4357379905 1.4843542775
+#>  [62,] 1.465299888 1.489177704 1.5203297554 1.5581616327 1.6018219447
+#>  [63,] 1.614389569 1.631130591 1.6553892783 1.6866149235 1.7239951467
+#>  [64,] 1.773510459 1.781743312 1.7977364798 1.8209928880 1.8507506724
+#>  [65,] 1.942499662 1.940845440 1.9471994252 1.9611275874 1.9819295017
+#>  [66,] 2.121051318 2.108150174 2.1035171252 2.1067897326 2.1173389420
+#>  [67,] 2.308724740 2.283262915 2.2663482205 2.2576971195 2.2567604513
+#>  [68,] 2.504963543 2.465699887 2.4352886563 2.4135309334 2.3999641596
+#>  [69,] 2.709126142 2.654917154 2.6098987152 2.5739603076 2.5467304992
+#>  [70,] 2.920526933 2.850349401 2.7897388208 2.7386746245 2.6968785303
+#>  [71,] 3.138486201 3.051456623 2.9744123912 2.9074219805 2.8502995503
+#>  [72,] 3.362385498 3.257775599 3.1636127896 3.0800510712 3.0069934787
+#>  [73,] 3.591723887 3.468971764 3.3571702091 3.2565525954 3.1671044094
+#>  [74,] 3.826169338 3.684885976 3.5550932677 3.4370952608 3.3309507575
+#>  [75,] 4.065598755 3.905569899 3.7575993296 3.6220507442 3.4990447179
+#>  [76,] 4.310119756 4.131303413 3.9651272476 3.8120016409 3.6720954483
+#>  [77,] 4.560067636 4.362587683 4.1783264732 4.0077266753 3.8509905954
+#>  [78,] 4.815971901 4.600108506 4.3980173843 4.2101583018 4.0367515950
+#>  [79,] 5.078488475 4.844666200 4.6251192811 4.4203093565 4.2304596244
+#>  [80,] 5.348296105 5.097070626 4.8605447676 4.6391675919 4.4331511521
+#>  [81,] 5.625958491 5.358002905 5.1050620686 4.8675596484 4.6456846236
+#>  [82,] 5.911757100 5.627848686 5.3591300590 5.1059891198 4.8685827931
+#>  [83,] 6.205503177 5.906511337 5.6227141699 5.3544566373 5.1018583371
+#>  [84,] 6.506340890 6.193216756 5.8950945873 5.6122730418 5.3448334200
+#>  [85,] 6.812556455 6.486324384 6.1746809731 5.8778794499 5.5959665199
+#>  [86,] 7.121410188 6.783161079 6.4588499917 6.1486900310 5.8527017930
+#>  [87,] 7.429009392 7.079895519 6.7438229401 6.4209743364 6.1113572835
+#>  [88,] 7.730239608 7.371470458 7.0246005305 6.6897958340 6.3670681506
+#>  [89,] 8.018769896 7.651608460 7.2949702198 6.9490217500 6.6137996510
+#>  [90,] 8.287144449 7.912903429 7.5475983828 7.1914163632 6.8444418026
+#>  [91,] 8.526968087 8.147005683 7.7742151354 7.4088255703 7.0509934956
+#>  [92,] 8.729187213 8.344902442 7.9658939130 7.5924549836 7.2248384278
+#>  [93,] 8.884461002 8.497288865 8.1134212434 7.7332372751 7.3571088208
+#>  [94,] 8.983610251 8.595017429 8.2077448573 7.8222772430 7.4391257073
+#>  [95,] 9.018123977 8.629606000 8.2404807761 7.8513555431 7.4628970472
+#>  [96,] 8.980696860 8.593777802 8.2044527461 7.8134646564 7.4216474697
+#>  [97,] 8.865764658 8.482000253 8.0942309145 7.7033440028 7.3103466279
+#>  [98,] 8.670000205 8.290984811 7.9066315679           NA           NA
+#>  [99,]          NA          NA           NA           NA           NA
+#> [100,]          NA          NA           NA           NA           NA
+#>               [,67]        [,68]        [,69]        [,70]        [,71]
+#>   [1,]           NA           NA           NA           NA           NA
+#>   [2,]           NA           NA           NA           NA           NA
+#>   [3,]           NA           NA           NA           NA           NA
+#>   [4,] 0.0012367804           NA           NA           NA           NA
+#>   [5,] 0.0011474233 0.0009356919 0.0007645338           NA           NA
+#>   [6,] 0.0010603332 0.0008629471 0.0007037715 0.0005756346 0.0004727072
+#>   [7,] 0.0009762760 0.0007937330 0.0006468772 0.0005289305 0.0004343976
+#>   [8,] 0.0008963780 0.0007289789 0.0005946335 0.0004869876 0.0004009010
+#>   [9,] 0.0008220813 0.0006699432 0.0005481660 0.0004508366 0.0003731813
+#>  [10,] 0.0007551347 0.0006182237 0.0005089700 0.0004219054 0.0003526231
+#>  [11,] 0.0006976275 0.0005758099 0.0004789785 0.0004021007 0.0003411259
+#>  [12,] 0.0006520716 0.0005451828 0.0004606781 0.0003939382 0.0003412465
+#>  [13,] 0.0006215389 0.0005294696 0.0004572804 0.0004007295 0.0003564001
+#>  [14,] 0.0006098584 0.0005326602 0.0004729572 0.0004268346 0.0003911293
+#>  [15,] 0.0006218807 0.0005598938 0.0005131487 0.0004779920 0.0004514541
+#>  [16,] 0.0006638171 0.0006178243 0.0005849562 0.0005617380 0.0005453165
+#>  [17,] 0.0007436623 0.0007150768 0.0006976326 0.0006879297 0.0006831357
+#>  [18,] 0.0008717103 0.0008628053 0.0008631820 0.0008693878 0.0008784903
+#>  [19,] 0.0010611760 0.0010753656 0.0010970859 0.0011226734 0.0011489460
+#>  [20,] 0.0013289306 0.0013711150 0.0014191673 0.0014690172 0.0015170446
+#>  [21,] 0.0016963630 0.0017733507 0.0018546073 0.0019354125 0.0020114723
+#>  [22,] 0.0021903735 0.0023113957 0.0024351232 0.0025558844 0.0026684152
+#>  [23,] 0.0028445047 0.0030218348 0.0032003126 0.0033729398 0.0035331117
+#>  [24,] 0.0037002056 0.0039499012 0.0041991607 0.0044391949 0.0046615946
+#>  [25,] 0.0048082232 0.0051510006 0.0054917001 0.0058191673 0.0061226119
+#>  [26,] 0.0062300990 0.0066923525 0.0071507964 0.0075912050 0.0079996925
+#>  [27,] 0.0080397430 0.0086547129 0.0092640216 0.0098495080 0.0103933117
+#>  [28,] 0.0103250390 0.0111341285 0.0119355579 0.0127061796 0.0134230848
+#>  [29,] 0.0131894246 0.0142436553 0.0152880552 0.0162932231 0.0172298979
+#>  [30,] 0.0167533716 0.0181149561 0.0194643486 0.0207643756 0.0219778566
+#>  [31,] 0.0211556787 0.0228996767 0.0246289177 0.0262966525 0.0278559116
+#>  [32,] 0.0265544755 0.0287704817 0.0309689564 0.0330914511 0.0350789974
+#>  [33,] 0.0331278274 0.0359216236 0.0386949064 0.0413750510 0.0438885030
+#>  [34,] 0.0410738255 0.0445689086 0.0480403006 0.0513983381 0.0545518818
+#>  [35,] 0.0506100503 0.0549489277 0.0592607628 0.0634355794 0.0673612123
+#>  [36,] 0.0619723053 0.0673174321 0.0726320250 0.0777820898 0.0826305306
+#>  [37,] 0.0754125399 0.0819467522 0.0884468453 0.0947506597 0.1006917873
+#>  [38,] 0.0911959107 0.0991221989 0.1070107500 0.1146666526 0.1218893286
+#>  [39,] 0.1095969728 0.1191374288 0.1286365768 0.1378617435 0.1465728642
+#>  [40,] 0.1308950432 0.1422888177 0.1536378619 0.1646663428 0.1750889694
+#>  [41,] 0.1553688389 0.1688689526 0.1823211938 0.1954008381 0.2077712645
+#>  [42,] 0.1832905530 0.1991594285 0.2149777394 0.2303658832 0.2449295228
+#>  [43,] 0.2149195970 0.2334232099 0.2518742390 0.2698320635 0.2868380702
+#>  [44,] 0.2504962928 0.2718968871 0.2932438460 0.3140293617 0.3337239483
+#>  [45,] 0.2902358410 0.3147832145 0.3392772575 0.3631369311 0.3857554030
+#>  [46,] 0.3343229175 0.3622443518 0.3901146316 0.4172737398 0.4430313345
+#>  [47,] 0.3829072495 0.4143962407 0.4458388006 0.4764906781 0.5055723749
+#>  [48,] 0.4361004898 0.4713045230 0.5064702753 0.5407647062 0.5733142538
+#>  [49,] 0.4939746460 0.5329823444 0.5719644712 0.6099955604 0.6461040492
+#>  [50,] 0.5565622250 0.5993902907 0.6422114882 0.6840054286 0.7236998129
+#>  [51,] 0.6238581280 0.6704385682 0.7170386284 0.7625418513 0.8057738901
+#>  [52,] 0.6958231889 0.7459913818 0.7962156646 0.8452839143 0.8919200477
+#>  [53,] 0.7723890944 0.8258732904 0.8794626761 0.9318515795 0.9816642842
+#>  [54,] 0.8534642824 0.9098771494 0.9664600676 1.0218177749 1.0744789389
+#>  [55,] 0.9389402930 0.9977730960 1.0568602065 1.1147226491 1.1697994733
+#>  [56,] 1.0286979744 1.0893179290 1.1502999692 1.2100892187 1.2670430848
+#>  [57,] 1.1226129312 1.1842641795 1.2464134022 1.3074395134 1.3656281583
+#>  [58,] 1.2205596636 1.2823682004 1.3448436920 1.4063102848 1.4649934861
+#>  [59,] 1.3224139919 1.3833967094 1.4452537225 1.5062673905 1.5646162099
+#>  [60,] 1.4280535785 1.4871314193 1.5473346641 1.6069181143 1.6640275626
+#>  [61,] 1.5373566569 1.5933716570 1.6508122946 1.7079209228 1.7628257147
+#>  [62,] 1.6501994031 1.7019352011 1.7554510694 1.8089924659 1.8606853413
+#>  [63,] 1.7664527333 1.8126579070 1.8610563035 1.9099119912 1.9573638907
+#>  [64,] 1.8859796128 1.9253930125 1.9674751717 2.0105236952 2.0527049173
+#>  [65,] 2.0086341847 2.0400112639 2.0745975057 2.1107378512 2.1466391929
+#>  [66,] 2.1342641106 2.1564031283 2.1823575440 2.2105317695 2.2391845746
+#>  [67,] 2.2627174193 2.2744843169 2.2907377990 2.3099517164 2.3304457381
+#>  [68,] 2.3938548531 2.3942055984 2.3997760317 2.4091168113 2.4206148453
+#>  [69,] 2.5275681639 2.5155674180 2.5095759309 2.5082256030 2.5099739688
+#>  [70,] 2.6638040640 2.6386391660 2.6203215018 2.6075655078 2.5988996542
+#>  [71,] 2.8025926126 2.7635820917 2.7322943949 2.7075245943 2.6878693688
+#>  [72,] 2.9440777891 2.8906738997 2.8458925184 2.8086043789 2.7774688268
+#>  [73,] 3.0885469720 3.0203320931 2.9616473618 2.9114314293 2.8683983604
+#>  [74,] 3.2364551155 3.1531322468 3.0802366155 3.0167647667 2.9614757218
+#>  [75,] 3.3884387389 3.2898167372 3.2024880304 3.1254954227 3.0576320671
+#>  [76,] 3.5453145351 3.4312891388 3.3293701338 3.2386341580 3.1578974925
+#>  [77,] 3.7080575832 3.5785896452 3.4619655183 3.3572833957 3.2633724796
+#>  [78,] 3.8777549028 3.7328475506 3.6014230215 3.4825899422 3.3751820314
+#>  [79,] 4.0555314439 3.8952080870 3.7488862672 3.6156761009 3.4944101993
+#>  [80,] 4.2424475558 4.0667327342 3.9053977244 3.7575483350 3.6220141103
+#>  [81,] 4.4393694341 4.2482744296 4.0717796003 3.9089846427 3.7587184616
+#>  [82,] 4.6468168689 4.4403317732 4.2484953922 4.0704041621 3.9048936574
+#>  [83,] 4.8647956006 4.6428891574 4.4354986134 4.2417250642 4.0604231726
+#>  [84,] 5.0926244921 4.8552525265 4.6320778488 4.4222193272 4.2245681519
+#>  [85,] 5.3287702764 5.0758929214 4.8367096694 4.6103752650 4.3958394767
+#>  [86,] 5.5707045548 5.3023118423 5.0469327590 4.8037804927 4.5718893205
+#>  [87,] 5.8147987533 5.5309434965 5.2592576713 4.9990390909 4.7494353287
+#>  [88,] 6.0562726783 5.7571090022 5.4691267007 5.1917368835 4.9242308018
+#>  [89,] 6.2892109843 5.9750364129 5.6709372750 5.3764677907 5.0910934233
+#>  [90,] 6.5066592171 6.1779579291 5.8581399384 5.5469320341 5.2440030424
+#>  [91,] 6.7008071060 6.3582918612 6.0234183622 5.6961135074 5.3762757039
+#>  [92,] 6.8632615625 6.5079118543 6.1589539343 5.8165388913 5.4808165131
+#>  [93,] 6.9854055583 6.6184997437 6.2567714690 5.9006151923 5.5504481207
+#>  [94,] 7.0588319745 6.6819714096 6.3091556505 5.9410355286 5.5783047977
+#>  [95,] 7.0758339851 6.6909574882 6.3091203298 5.9312354944 5.5582745845
+#>  [96,] 7.0299260174 6.6393132174 6.2509051729           NA           NA
+#>  [97,] 6.9163623886           NA           NA           NA           NA
+#>  [98,]           NA           NA           NA           NA           NA
+#>  [99,]           NA           NA           NA           NA           NA
+#> [100,]           NA           NA           NA           NA           NA
+#>               [,72]        [,73]        [,74]        [,75]        [,76]
+#>   [1,]           NA           NA           NA           NA           NA
+#>   [2,]           NA           NA           NA           NA           NA
+#>   [3,]           NA           NA           NA           NA           NA
+#>   [4,]           NA           NA           NA           NA           NA
+#>   [5,]           NA           NA           NA           NA           NA
+#>   [6,] 0.0003902797           NA           NA           NA           NA
+#>   [7,] 0.0003588491 0.0002987429 0.0002512797           NA           NA
+#>   [8,] 0.0003322404 0.0002777089 0.0002347088 0.0002012320           NA
+#>   [9,] 0.0003113697 0.0002623547 0.0002237428 0.0001936932 0.0001708395
+#>  [10,] 0.0002975939 0.0002540171 0.0002197009 0.0001929689 0.0001725891
+#>  [11,] 0.0002928148 0.0002546028 0.0002244901 0.0002009578 0.0001829035
+#>  [12,] 0.0002996330 0.0002667504 0.0002407756 0.0002203345 0.0002044461
+#>  [13,] 0.0003215609 0.0002940547 0.0002722126 0.0002547875 0.0002409070
+#>  [14,] 0.0003633066 0.0003413631 0.0003237530 0.0003093328 0.0002973215
+#>  [15,] 0.0004311422 0.0004151594 0.0004020431 0.0003907213 0.0003804825
+#>  [16,] 0.0005333719 0.0005240524 0.0005159272 0.0005079554 0.0004994655
+#>  [17,] 0.0006809158 0.0006793856 0.0006770804 0.0006729372 0.0006662866
+#>  [18,] 0.0008880296 0.0008959897 0.0009007870 0.0009012685 0.0008967173
+#>  [19,] 0.0011731783 0.0011930970 0.0012068906 0.0012132274 0.0012112781
+#>  [20,] 0.0015600823 0.0015954385 0.0016209333 0.0016349414 0.0016364354
+#>  [21,] 0.0020789536 0.0021345410 0.0021755053 0.0021997779 0.0022060212
+#>  [22,] 0.0027679338 0.0028502384 0.0029118182 0.0029499677 0.0029628915
+#>  [23,] 0.0036747398 0.0037924026 0.0038815098 0.0039384679 0.0039608320
+#>  [24,] 0.0048585150 0.0050228916 0.0051486748 0.0052310614 0.0052667072
+#>  [25,] 0.0063918684 0.0066176971 0.0067921069 0.0069086742 0.0069628337
+#>  [26,] 0.0083630704 0.0086692567 0.0089077123 0.0090698724 0.0091495400
+#>  [27,] 0.0108783522 0.0112888761 0.0116110385 0.0118334790 0.0119478489
+#>  [28,] 0.0140642341 0.0146091799 0.0150398323 0.0153412208 0.0155021927
+#>  [29,] 0.0180697825 0.0187864836 0.0193565139 0.0197602872 0.0199830366
+#>  [30,] 0.0230686666 0.0240029511 0.0247504221 0.0252856496 0.0255892570
+#>  [31,] 0.0292608635 0.0304683715 0.0314396565 0.0321419588 0.0325500824
+#>  [32,] 0.0368738300 0.0384213640 0.0396723126 0.0405848081 0.0411263795
+#>  [33,] 0.0461629470 0.0481298002 0.0497268869 0.0509011252 0.0516110397
+#>  [34,] 0.0574110256 0.0598902171 0.0619116109 0.0634084448 0.0643282057
+#>  [35,] 0.0709266679 0.0740259992 0.0765624790 0.0784528097 0.0796310811
+#>  [36,] 0.0870412880 0.0908841177 0.0940397439 0.0964050680 0.0978980778
+#>  [37,] 0.1061046307 0.1108302530 0.1147226947 0.1176553683 0.1195270984
+#>  [38,] 0.1284786760 0.1342421780 0.1390025873 0.1426057169 0.1449278117
+#>  [39,] 0.1545298885 0.1615013560 0.1672736758 0.1716605436 0.1745118658
+#>  [40,] 0.1846198586 0.1929828047 0.1999224007 0.2052153329 0.2086810986
+#>  [41,] 0.2190944924 0.2290433910 0.2373149064 0.2436435040 0.2478139352
+#>  [42,] 0.2582720207 0.2700088492 0.2797832017 0.2872818674 0.2922503145
+#>  [43,] 0.3024302246 0.3161599500 0.3276104161 0.3364151357 0.3422756426
+#>  [44,] 0.3517933917 0.3677183767 0.3810157457 0.3912601152 0.3981044227
+#>  [45,] 0.4065196238 0.4248329780 0.4401398068 0.4519503328 0.4598643478
+#>  [46,] 0.4666891933 0.4875671587 0.5050312057 0.5185219540 0.5275817477
+#>  [47,] 0.5322946897 0.5558882110 0.5756351927 0.5909019060 0.6011693404
+#>  [48,] 0.6032336906 0.6296593941 0.6517852609 0.6688991179 0.6804172365
+#>  [49,] 0.6793046318 0.7086355008 0.7331984913 0.7521997245 0.7649880794
+#>  [50,] 0.7602064328 0.7924625313 0.8194753148 0.8403669457 0.8544170589
+#>  [51,] 0.8455422582 0.8806819030 0.9101041593 0.9328461408 0.9481173199
+#>  [52,] 0.9348275697 0.9727393862 1.0044711998 1.0289752705 1.0453910027
+#>  [53,] 1.0275023607 1.0679986700 1.1018751184 1.1280006737 1.1454458182
+#>  [54,] 1.1229471843 1.1657591554 1.2015464575 1.2290977210 1.2474166936
+#>  [55,] 1.2205023097 1.2652772722 1.3026708170 1.3313955528 1.3503916572
+#>  [56,] 1.3194890978 1.3657903380 1.4044148477 1.4340047917 1.4534407957
+#>  [57,] 1.4192324999 1.4665417665 1.5059537558 1.5360468583 1.5556468394
+#>  [58,] 1.5190834806 1.5668063016 1.6064988778 1.6366833512 1.6561357566
+#>  [59,] 1.6184401623 1.6659139283 1.7053238490 1.7351439009 1.7541056752
+#>  [60,] 1.7167665972 1.7632712084 1.8017879705 1.8307509847 1.8488525294
+#>  [61,] 1.8136082886 1.8583789972 1.8953555892 1.9229404025 1.9397910486
+#>  [62,] 1.9086038988 1.9508458177 1.9856106318 2.0112764490 2.0264700507
+#>  [63,] 2.0014929549 2.0403965618 2.0722658469 2.0954612512 2.1085814599
+#>  [64,] 2.0921197765 2.1268766226 2.1551667711 2.1753382304 2.1859629822
+#>  [65,] 2.1804342344 2.2102519925 2.2342909005 2.2508901496 2.2585949101
+#>  [66,] 2.2664902634 2.2906062164 2.3097429587 2.3222326572 2.3265920090
+#>  [67,] 2.3504432445 2.3681353468 2.3817474506 2.3896045857 2.3901918296
+#>  [68,] 2.4325473934 2.4431421219 2.4506398318 2.4533564501 2.4497410100
+#>  [69,] 2.5131541186 2.5160304872 2.5168575736 2.5139385862 2.5056811639
+#>  [70,] 2.5927119379 2.5873012598 2.5809321333 2.5718901447 2.5585357494
+#>  [71,] 2.6717679723 2.6575492252 2.6434823797 2.6278297183 2.6088989009
+#>  [72,] 2.7509703325 2.7274612915 2.7052093811 2.6824477677 2.6574265892
+#>  [73,] 2.8310699246 2.7978145641 2.7668917250 2.7365002637 2.7048297283
+#>  [74,] 2.9129194369 2.8694724439 2.8293797624 2.7908021814 2.7518680338
+#>  [75,] 2.9974666200 2.9433761810 2.8935864794 2.8462187469 2.7993426641
+#>  [76,] 3.0857385569 3.0205288557 2.9604721778 2.9036517684 2.8480850537
+#>  [77,] 3.1788135358 3.1019685998 3.0310199205 2.9640180780 2.8989389724
+#>  [78,] 3.2777774686 3.1887281062 3.1061988317 3.0282171663 2.9527328281
+#>  [79,] 3.3836625974 3.2817781591 3.1869129277 3.0970855744 3.0102396384
+#>  [80,] 3.4973675050 3.3819540658 3.2739341813 3.1713365527 3.0721229678
+#>  [81,] 3.6195591655 3.4898654593 3.3678200115 3.2514848876 3.1388684604
+#>  [82,] 3.7505598389 3.6057918983 3.4688172430 3.3377585860 3.2107023419
+#>  [83,] 3.8902239098 3.7295688837 3.5767567036 3.4300011792 3.2875003161
+#>  [84,] 4.0378121065 3.8604711825 3.6909448542 3.5275706133 3.3686924798
+#>  [85,] 4.1918727124 3.9971024988 3.8100609821 3.6292428341 3.4531720457
+#>  [86,] 4.3501411674 4.1373023256 3.9320703095 3.7331300287 3.5392175445
+#>  [87,] 4.5094706228 4.2780820323 4.0541646413 3.8366248064 3.6244395419
+#>  [88,] 4.6658063337 4.4156026451 4.1727426548 3.9363821428 3.7057634815
+#>  [89,] 4.8142160607 4.5452061698 4.2834414108 4.0283504395 3.7794598168
+#>  [90,] 4.9489867480 4.6615105084 4.3812289459 4.1078613782 3.8412309150
+#>  [91,] 5.0637945525 4.7585749275 4.4605647665 4.1697852219 3.8863611686
+#>  [92,] 5.1519508000 4.8301386009 4.5156306659 4.2087538064 3.9099322807
+#>  [93,] 5.2067207024 4.8699290463 4.5406285795 4.2194477264           NA
+#>  [94,] 5.2217048853 4.8720304892 4.5301353891           NA           NA
+#>  [95,] 5.1912662768           NA           NA           NA           NA
+#>  [96,]           NA           NA           NA           NA           NA
+#>  [97,]           NA           NA           NA           NA           NA
+#>  [98,]           NA           NA           NA           NA           NA
+#>  [99,]           NA           NA           NA           NA           NA
+#> [100,]           NA           NA           NA           NA           NA
+#>               [,77]        [,78]        [,79]        [,80]        [,81]
+#>   [1,]           NA           NA           NA           NA           NA
+#>   [2,]           NA           NA           NA           NA           NA
+#>   [3,]           NA           NA           NA           NA           NA
+#>   [4,]           NA           NA           NA           NA           NA
+#>   [5,]           NA           NA           NA           NA           NA
+#>   [6,]           NA           NA           NA           NA           NA
+#>   [7,]           NA           NA           NA           NA           NA
+#>   [8,]           NA           NA           NA           NA           NA
+#>   [9,] 0.0001542337           NA           NA           NA           NA
+#>  [10,] 0.0001577234 0.0001478955           NA           NA           NA
+#>  [11,] 0.0001695970 0.0001606528 0.0001560190 0.0001559824           NA
+#>  [12,] 0.0001924835 0.0001841518 0.0001794801 0.0001788302 0.0001829198
+#>  [13,] 0.0002300409 0.0002219833 0.0002168489 0.0002150833 0.0002174885
+#>  [14,] 0.0002872758 0.0002790767 0.0002729294 0.0002693756 0.0002693195
+#>  [15,] 0.0003709573 0.0003621107 0.0003542449 0.0003480129 0.0003444453
+#>  [16,] 0.0004901452 0.0004800393 0.0004695552 0.0004594780 0.0004509959
+#>  [17,] 0.0006568516 0.0006447508 0.0006305078 0.0006150662 0.0005998125
+#>  [18,] 0.0008868620 0.0008718872 0.0008524464 0.0008296755 0.0008052130
+#>  [19,] 0.0012007378 0.0011818457 0.0011554011 0.0011227765 0.0010859308
+#>  [20,] 0.0016250249 0.0016009867 0.0015652854 0.0015195849 0.0014662531
+#>  [21,] 0.0021936890 0.0021630709 0.0021153195 0.0020524586 0.0019773770
+#>  [22,] 0.0029497937 0.0029109415 0.0028476997 0.0027625370 0.0026590041
+#>  [23,] 0.0039474316 0.0038984600 0.0038155213 0.0037016317 0.0035611805
+#>  [24,] 0.0052539020 0.0051926939 0.0050849523 0.0049343665 0.0047463822
+#>  [25,] 0.0069521197 0.0068763359 0.0067376420 0.0065405496 0.0062918293
+#>  [26,] 0.0091432132 0.0090503173 0.0088733227 0.0086177403 0.0082919927
+#>  [27,] 0.0119492504 0.0118365506 0.0116125438 0.0112839481 0.0108612336
+#>  [28,] 0.0155159973 0.0153807079 0.0150994441 0.0146803729 0.0141364870
+#>  [29,] 0.0200155856 0.0198549093 0.0195044366 0.0189740632 0.0182798692
+#>  [30,] 0.0256489307 0.0254601602 0.0250266463 0.0243603330 0.0234810550
+#>  [31,] 0.0326477040 0.0324283429 0.0318959052 0.0310647468 0.0299592381
+#>  [32,] 0.0412756379 0.0410235341 0.0403740779 0.0393444463 0.0379644535
+#>  [33,] 0.0518289115 0.0515423961 0.0507554638 0.0494885708 0.0477780206
+#>  [34,] 0.0646353520 0.0643133734 0.0633660096 0.0618175048 0.0597118461
+#>  [35,] 0.0800521870 0.0796944257 0.0785610613 0.0766806877 0.0741063273
+#>  [36,] 0.0984620980 0.0980690447 0.0967214041 0.0944527354 0.0913266119
+#>  [37,] 0.1202673660 0.1198403444 0.1182473793 0.1155276662 0.1117570118
+#>  [38,] 0.1458819647 0.1454230766 0.1435509312 0.1403110853 0.1357934278
+#>  [39,] 0.1757215451 0.1752335178 0.1730455287 0.1692102746 0.1638337340
+#>  [40,] 0.2101913718 0.2096772873 0.2071340256 0.2026222512 0.1962661845
+#>  [41,] 0.2496724085 0.2491352995 0.2461946594 0.2409199932 0.2334560375
+#>  [42,] 0.2945059033 0.2939482042 0.2905655495 0.2844371911 0.2757307448
+#>  [43,] 0.3449769851 0.3443998376 0.3405282129 0.3334520367 0.3233642114
+#>  [44,] 0.4012979397 0.4007003592 0.3962907793 0.3881707250 0.3765607784
+#>  [45,] 0.4635919730 0.4629698956 0.4579717235 0.4487114764 0.4354397201
+#>  [46,] 0.5318783770 0.5312236175 0.5255850426 0.5150899914 0.5000211393
+#>  [47,] 0.6060600716 0.6053592351 0.5990278596 0.5872073065 0.5702142002
+#>  [48,] 0.6859144972 0.6851478951 0.6780714330 0.6648410089 0.6458086241
+#>  [49,] 0.7710887599 0.7702293898 0.7623564735 0.7476406896 0.7264702910
+#>  [50,] 0.8610997820 0.8601124309 0.8513935109 0.8351283558 0.8117416345
+#>  [51,] 0.9553399891 0.9541805164 0.9445688227 0.9267042872 0.9010472816
+#>  [52,] 1.0530887660 1.0517036132 1.0411561317 1.0216585223 0.9937050919
+#>  [53,] 1.1535295742 1.1518555296 1.1403339245 1.1191878012 1.0889424059
+#>  [54,] 1.2557722399 1.2537364631 1.2412078555 1.2184174151 1.1859169372
+#>  [55,] 1.3588795463 1.3563998268 1.3428373174 1.3184270314 1.2837413803
+#>  [56,] 1.4618969142 1.4588821050 1.4442649093 1.4182792216 1.3815104796
+#>  [57,] 1.5638836742 1.5602342013 1.5445472508 1.5170491522 1.4783290508
+#>  [58,] 1.6639442463 1.6595525636 1.6427854187 1.6138537336 1.5733393029
+#>  [59,] 1.7612574873 1.7560083104 1.7381532308 1.7078784890 1.6657457937
+#>  [60,] 1.8551025426 1.8488726754 1.8299217083 1.7984005247 1.7548364844
+#>  [61,] 1.9448797713 1.9375373244 1.9174782971 1.8848062457 1.8399986391
+#>  [62,] 2.0301256735 2.0215284787 2.0003398224 1.9666028695 1.9207287312
+#>  [63,] 2.1105212221 2.1005142680 2.0781586562 2.0434233041 1.9966360371
+#>  [64,] 2.1858935449 2.1743052975 2.1507221526 2.1150245387 2.0674401748
+#>  [65,] 2.2562114599 2.2428489967 2.2179459960 2.1812802858 2.1329634297
+#>  [66,] 2.3215758863 2.3062188466 2.2798626506 2.2421691529 2.1931192255
+#>  [67,] 2.3822065629 2.3646000175 2.3366065310 2.2977600415 2.2478984935
+#>  [68,] 2.4384267600 2.4182732076 2.3883977742 2.3481967122 2.2973559036
+#>  [69,] 2.4906477159 2.4675985288 2.4355265371 2.3936834745 2.3415978987
+#>  [70,] 2.5393543486 2.5130011003 2.4783395413 2.4344737304 2.3807742020
+#>  [71,] 2.5850933768 2.5549595867 2.5172301419 2.4708626166 2.4150739456
+#>  [72,] 2.6284643666 2.5939982787 2.5526325305 2.5031842923 2.4447268257
+#>  [73,] 2.6701134496 2.6306825193 2.5850198504 2.5318135540 2.4700087976
+#>  [74,] 2.7107286163 2.6656163983 2.6149050943 2.5571705180 2.4912508601
+#>  [75,] 2.7510346732 2.6994407863 2.6428427659 2.5797262023 2.5088485630
+#>  [76,] 2.7917852748 2.7328290594 2.6694285385 2.6000060817 2.5232691251
+#>  [77,] 2.8337490172 2.7664773972 2.6952936559 2.6185882010 2.5350525898
+#>  [78,] 2.8776865015 2.8010864279 2.7210906983 2.6360923291 2.5448033875
+#>  [79,] 2.9243156300 2.8373313175 2.7474676644 2.6531569930 2.5531690934
+#>  [80,] 2.9742632284 2.8758182163 2.7750281463 2.6704021045 2.5608041127
+#>  [81,] 3.0280023846 2.9170262712 2.8042767025 2.6883762686 2.5683174742
+#>  [82,] 3.0857766272 2.9612361559 2.8355503060 2.7074896907 2.5762058068
+#>  [83,] 3.1475141135 3.0084481399 2.8689388537 2.7279357527 2.5847747717
+#>  [84,] 3.2127372179 3.0582949631 2.9042000013 2.7496066365 2.5940545488
+#>  [85,] 3.2804750959 3.1099569965 2.9406758176 2.7720106008 2.6037171735
+#>  [86,] 3.3491887149 3.1620890967 2.9772206726 2.7942004018 2.6130053356
+#>  [87,] 3.4167192239 3.2127699396 3.0121511136 2.8147236069 2.6206833767
+#>  [88,] 3.4802711169 3.2594851695 3.0432289518 2.8316058927 2.6250213944
+#>  [89,] 3.5364411784 3.2991551614 3.0676881350 2.8423776065 2.6238223345
+#>  [90,] 3.5813024672 3.3282163726 3.0823140080 2.8441517067           NA
+#>  [91,] 3.6105494748 3.3427620121           NA           NA           NA
+#>  [92,] 3.6197060323           NA           NA           NA           NA
+#>  [93,]           NA           NA           NA           NA           NA
+#>  [94,]           NA           NA           NA           NA           NA
+#>  [95,]           NA           NA           NA           NA           NA
+#>  [96,]           NA           NA           NA           NA           NA
+#>  [97,]           NA           NA           NA           NA           NA
+#>  [98,]           NA           NA           NA           NA           NA
+#>  [99,]           NA           NA           NA           NA           NA
+#> [100,]           NA           NA           NA           NA           NA
+#>               [,82]        [,83]        [,84]        [,85]        [,86]
+#>   [1,]           NA           NA           NA           NA           NA
+#>   [2,]           NA           NA           NA           NA           NA
+#>   [3,]           NA           NA           NA           NA           NA
+#>   [4,]           NA           NA           NA           NA           NA
+#>   [5,]           NA           NA           NA           NA           NA
+#>   [6,]           NA           NA           NA           NA           NA
+#>   [7,]           NA           NA           NA           NA           NA
+#>   [8,]           NA           NA           NA           NA           NA
+#>   [9,]           NA           NA           NA           NA           NA
+#>  [10,]           NA           NA           NA           NA           NA
+#>  [11,]           NA           NA           NA           NA           NA
+#>  [12,]           NA           NA           NA           NA           NA
+#>  [13,] 0.0002252650           NA           NA           NA           NA
+#>  [14,] 0.0002740708 0.0002854048           NA           NA           NA
+#>  [15,] 0.0003449919 0.0003515806 0.0003666990           NA           NA
+#>  [16,] 0.0004457392 0.0004458372 0.0004539962 0.0004736020           NA
+#>  [17,] 0.0005866115 0.0005778570 0.0005765453 0.0005863732 0.0006118668
+#>  [18,] 0.0007812277 0.0007604619 0.0007462947 0.0007428329 0.0007550346
+#>  [19,] 0.0010474282 0.0010104679 0.0009789338 0.0009574727 0.0009516070
+#>  [20,] 0.0014083665 0.0013497228 0.0012948694 0.0012491623 0.0012188609
+#>  [21,] 0.0018938142 0.0018063480 0.0017203948 0.0016422390 0.0015791019
+#>  [22,] 0.0025416948 0.0024161996 0.0022890676 0.0021677944 0.0020608528
+#>  [23,] 0.0033998570 0.0032245601 0.0030433075 0.0028651675 0.0027002361
+#>  [24,] 0.0045280866 0.0042880594 0.0040362123 0.0037836455 0.0035425502
+#>  [25,] 0.0060003417 0.0056768130 0.0053335829 0.0049843618 0.0046440329
+#>  [26,] 0.0079071770 0.0074767434 0.0070161252 0.0065423653 0.0060737861
+#>  [27,] 0.0103583002 0.0097920329 0.0091817807 0.0085488140 0.0079158228
+#>  [28,] 0.0134851757 0.0127476261 0.0119481100 0.0111132256 0.0102711725
+#>  [29,] 0.0174435596 0.0164916732 0.0154546277 0.0143656884 0.0132599587
+#>  [30,] 0.0224158189 0.0211977738 0.0198649555 0.0184589123 0.0170233370
+#>  [31,] 0.0286128532 0.0270668480 0.0253686321 0.0235699684 0.0217251563
+#>  [32,] 0.0362754078 0.0343284346 0.0321823909 0.0299015400 0.0275531803
+#>  [33,] 0.0456745441 0.0432411916 0.0405506932 0.0376824912 0.0347196883
+#>  [34,] 0.0571110143 0.0540923598 0.0507452927 0.0471675395 0.0434612633
+#>  [35,] 0.0709132930 0.0671959501 0.0630636038 0.0586358242 0.0540375705
+#>  [36,] 0.0874340274 0.0828894309 0.0778256629 0.0723881706 0.0667289451
+#>  [37,] 0.1070447105 0.1015287252 0.0953695035 0.0887428844 0.0818326321
+#>  [38,] 0.1301284413 0.1234813890 0.1160448226 0.1080299591 0.0996575730
+#>  [39,] 0.1570707208 0.1491179219 0.1402048912 0.1305836531 0.1205176919
+#>  [40,] 0.1882483443 0.1788012667 0.1681967616 0.1567334810 0.1447237242
+#>  [41,] 0.2240165798 0.2128746779 0.2003499389 0.1867937744 0.1725737235
+#>  [42,] 0.2646949665 0.2516482773 0.2369638152 0.2210520848 0.2043424924
+#>  [43,] 0.3105522203 0.2953847582 0.2782942948 0.2597568237 0.2402702953
+#>  [44,] 0.3617908749 0.3442848335 0.3245401707 0.3031046512 0.2805513132
+#>  [45,] 0.4185324165 0.3984731461 0.3758299157 0.3512282248 0.3253223915
+#>  [46,] 0.4808037601 0.4579854401 0.4322096352 0.4041849887 0.3746526921
+#>  [47,] 0.5485259640 0.5227578367 0.4936329592 0.4619477108 0.4285348830
+#>  [48,] 0.6215060614 0.5926190374 0.5599536320 0.5243974575 0.4868784786
+#>  [49,] 0.6994328073 0.6672861964 0.6309214778 0.5913196104 0.5495058647
+#>  [50,] 0.7818769810 0.7463650485 0.7061822699 0.6624033965 0.6161514156
+#>  [51,] 0.8682966574 0.8293546631 0.7852818272 0.7372452035 0.6864639329
+#>  [52,] 0.9580475704 0.9156569134 0.8676743955 0.8153557150 0.7600124150
+#>  [53,] 1.0503983570 1.0045904361 0.9527350814 0.8961706260 0.8362949259
+#>  [54,] 1.1445501161 1.0954085204 1.0397757917 0.9790644244 0.9147500860
+#>  [55,] 1.2396593670 1.1873200424 1.1280638431 1.0633664600 0.9947704837
+#>  [56,] 1.3348631914 1.2795122858 1.2168421568 1.1483783140 1.0757171274
+#>  [57,] 1.4293051085 1.3711742827 1.3053497823 1.2333913376 1.1569339555
+#>  [58,] 1.5221601142 1.4615192152 1.3928414247 1.3177031940 1.2377614071
+#>  [59,] 1.6126573188 1.5498044461 1.4786047025 1.4006323068 1.3175481502
+#>  [60,] 1.7000987703 1.6353479131 1.5619740429 1.4815293124 1.3956602644
+#>  [61,] 1.7838733393 1.7175399236 1.6423404311 1.5597849234 1.4714874757
+#>  [62,] 1.8634649666 1.7958498065 1.7191566400 1.6348340027 1.5444464154
+#>  [63,] 1.9384550862 1.8698273817 1.7919380510 1.7061561059 1.6139812918
+#>  [64,] 2.0085196042 1.9390997513 1.8602596855 1.7732732120 1.6795627705
+#>  [65,] 2.0734213721 2.0033644371 1.9237505441 1.8357457809 1.7406862159
+#>  [66,] 2.1329995819 2.0623803365 1.9820867326 1.8931685942 1.7968706791
+#>  [67,] 2.1871578593 2.1159582610 2.0349850896 1.9451679915 1.8476601040
+#>  [68,] 2.2358529991 2.1639529304 2.0821990627 1.9914020771 1.8926280988
+#>  [69,] 2.2790862107 2.2062581608 2.1235183842 2.0315652022 1.9313872911
+#>  [70,] 2.3168984210 2.2428066048 2.1587736564 2.0653975360 1.9636037363
+#>  [71,] 2.3493706128 2.2735747873 2.1878462977 2.0926998366 1.9890161305
+#>  [72,] 2.3766293965 2.2985933661 2.2106834627 2.1133526931 2.0074587363
+#>  [73,] 2.3988570946 2.3179616141 2.2273166189 2.1273385893 2.0188860589
+#>  [74,] 2.4163046482 2.3318641606 2.2378815319 2.1347642706 2.0233965063
+#>  [75,] 2.4293047533 2.3405871607 2.2426366033 2.1358801647 2.0212516544
+#>  [76,] 2.4382819191 2.3445304091 2.2419759406 2.1310931581 2.0128874173
+#>  [77,] 2.4437557409 2.3442115985 2.2364333295 2.1209689550 1.9989134982
+#>  [78,] 2.4463336940 2.3402590396 2.2266735247 2.1062206288 1.9800980340
+#>  [79,] 2.4466902662 2.3333897778 2.2134680188 2.0876808612 1.9573353668
+#>  [80,] 2.4455302774 2.3243711884 2.1976537115 2.0662567381 1.9315963548
+#>  [81,] 2.4435357762 2.3139657590 2.1800746197 2.0428677707 1.9038624908
+#>  [82,] 2.4412978622 2.3028607937 2.1615088427 2.0183699028 1.8750471755
+#>  [83,] 2.4392370200 2.2915870301 2.1425852407 1.9934704689 1.8459096183
+#>  [84,] 2.4375178666 2.2804324353 2.1236964921 1.9686411553 1.8169687550
+#>  [85,] 2.4359663576 2.2693594935 2.1049170875 1.9440377167           NA
+#>  [86,] 2.4339991876 2.2579358203 2.0859361332           NA           NA
+#>  [87,] 2.4305760747 2.2452886693           NA           NA           NA
+#>  [88,] 2.4241855639           NA           NA           NA           NA
+#>  [89,]           NA           NA           NA           NA           NA
+#>  [90,]           NA           NA           NA           NA           NA
+#>  [91,]           NA           NA           NA           NA           NA
+#>  [92,]           NA           NA           NA           NA           NA
+#>  [93,]           NA           NA           NA           NA           NA
+#>  [94,]           NA           NA           NA           NA           NA
+#>  [95,]           NA           NA           NA           NA           NA
+#>  [96,]           NA           NA           NA           NA           NA
+#>  [97,]           NA           NA           NA           NA           NA
+#>  [98,]           NA           NA           NA           NA           NA
+#>  [99,]           NA           NA           NA           NA           NA
+#> [100,]           NA           NA           NA           NA           NA
+#>               [,87]       [,88]       [,89]       [,90]       [,91]       [,92]
+#>   [1,]           NA          NA          NA          NA          NA          NA
+#>   [2,]           NA          NA          NA          NA          NA          NA
+#>   [3,]           NA          NA          NA          NA          NA          NA
+#>   [4,]           NA          NA          NA          NA          NA          NA
+#>   [5,]           NA          NA          NA          NA          NA          NA
+#>   [6,]           NA          NA          NA          NA          NA          NA
+#>   [7,]           NA          NA          NA          NA          NA          NA
+#>   [8,]           NA          NA          NA          NA          NA          NA
+#>   [9,]           NA          NA          NA          NA          NA          NA
+#>  [10,]           NA          NA          NA          NA          NA          NA
+#>  [11,]           NA          NA          NA          NA          NA          NA
+#>  [12,]           NA          NA          NA          NA          NA          NA
+#>  [13,]           NA          NA          NA          NA          NA          NA
+#>  [14,]           NA          NA          NA          NA          NA          NA
+#>  [15,]           NA          NA          NA          NA          NA          NA
+#>  [16,]           NA          NA          NA          NA          NA          NA
+#>  [17,]           NA          NA          NA          NA          NA          NA
+#>  [18,] 0.0007888680          NA          NA          NA          NA          NA
+#>  [19,] 0.0009678889 0.001014096          NA          NA          NA          NA
+#>  [20,] 0.0012112715 0.001234939 0.001299883          NA          NA          NA
+#>  [21,] 0.0015392643 0.001532248 0.001569054 0.001662450          NA          NA
+#>  [22,] 0.0019777836 0.001929356 0.001927800 0.001987106          NA          NA
+#>  [23,] 0.0025596800 0.002455863 0.002402564 0.002415275 0.002511565          NA
+#>  [24,] 0.0033261860 0.003148955 0.003026589 0.002976441 0.003017872 0.003172663
+#>  [25,] 0.0043285384 0.004054880 0.003841254 0.003707330 0.003674642 0.003767062
+#>  [26,] 0.0056297528 0.005230570 0.004897547 0.004653231 0.004521816 0.004529649
+#>  [27,] 0.0073065160 0.006745380 0.006257636 0.005869421 0.005608181 0.005503223
+#>  [28,] 0.0094511392 0.008682876 0.007996512 0.007422644 0.006992705 0.006739557
+#>  [29,] 0.0121734944 0.011142636 0.010203633 0.009392614 0.008745899 0.008300625
+#>  [30,] 0.0156028328 0.014241936 0.012984493 0.011873458 0.010951131 0.010259796
+#>  [31,] 0.0198893615 0.018117244 0.016462015 0.014975015 0.013705833 0.012702950
+#>  [32,] 0.0252054297 0.022925362 0.020777660 0.018823897 0.017122513 0.015729432
+#>  [33,] 0.0317461622 0.028844092 0.026092102 0.023564186 0.021329461 0.019452760
+#>  [34,] 0.0397293615 0.036072245 0.032585361 0.029357650 0.026471046 0.024000992
+#>  [35,] 0.0493945030 0.044828857 0.040456204 0.036383350 0.032707494 0.029516652
+#>  [36,] 0.0610006540 0.055351431 0.049920726 0.044836513 0.040214043 0.036156135
+#>  [37,] 0.0748231747 0.067893107 0.061209954 0.054926566 0.049179366 0.044088476
+#>  [38,] 0.0911491002 0.082718634 0.074566413 0.066874251 0.059803197 0.053493446
+#>  [39,] 0.1102711612 0.100099131 0.090239594 0.080907781 0.072293122 0.064558910
+#>  [40,] 0.1324804741 0.120305638 0.108480357 0.097258037 0.086860518 0.077477446
+#>  [41,] 0.1580580229 0.143601574 0.129534328 0.116152871 0.103715697 0.092442245
+#>  [42,] 0.1872651459 0.170234276 0.153634471 0.137810653 0.123062348 0.109642377
+#>  [43,] 0.2203333464 0.200425903 0.180993047 0.162433224 0.145091428 0.129257523
+#>  [44,] 0.2574538330 0.234364051 0.211793268 0.190198536 0.169974700 0.151452330
+#>  [45,] 0.2987672780 0.272192506 0.246180999 0.221253249 0.197858157 0.176370589
+#>  [46,] 0.3443543319 0.314002595 0.284256914 0.255705629 0.228855600 0.204129435
+#>  [47,] 0.3942274524 0.359825628 0.326069502 0.293619074 0.263042649 0.234813779
+#>  [48,] 0.4483245809 0.409626873 0.371609313 0.335006602 0.300451430 0.268471206
+#>  [49,] 0.5065051319 0.463301476 0.420804772 0.379826547 0.341066171 0.305107479
+#>  [50,] 0.5685486416 0.520672601 0.473519807 0.427979689 0.384819875 0.344682825
+#>  [51,] 0.6341562629 0.581491955 0.529553410 0.479307901 0.431592135 0.387109044
+#>  [52,] 0.7029551012 0.645442674 0.588641114 0.533594306 0.481208118 0.432247484
+#>  [53,] 0.7745051737 0.712144379 0.650458218 0.590564818 0.533438605 0.479907830
+#>  [54,] 0.8483085630 0.781160029 0.714624470 0.649890833 0.588000949 0.529847612
+#>  [55,] 0.9238201511 0.852004062 0.780709766 0.711192751 0.644560726 0.581772339
+#>  [56,] 1.0004591771 0.924151181 0.848240406 0.774043990 0.702733861 0.635336118
+#>  [57,] 1.0776207915 0.997045140 0.916705378 0.837975123 0.762089020 0.690142723
+#>  [58,] 1.1546867910 1.070106883 0.985562236 0.902477881 0.822150156 0.745747101
+#>  [59,] 1.2310348308 1.142741540 1.054242243 0.967008861 0.882399197 0.801657442
+#>  [60,] 1.3060456083 1.214343959 1.122154653 1.030992959 0.942279032 0.857338055
+#>  [61,] 1.3791078052 1.284302741 1.188690232 1.093826765 1.001197107 0.912213432
+#>  [62,] 1.4496209155 1.352003030 1.253224391 1.154882361 1.058530128 0.965673987
+#>  [63,] 1.5169964577 1.416828652 1.315120568 1.213512168 1.113630490 1.017084042
+#>  [64,] 1.5806584165 1.478164448 1.373734680 1.269055614 1.165835099 1.065792606
+#>  [65,] 1.6400440368 1.535399871 1.428421611 1.320848442 1.214477256 1.111147418
+#>  [66,] 1.6946062520 1.587934965 1.478544682 1.368235394 1.258902098 1.152512527
+#>  [67,] 1.7438190239 1.635189799 1.523488892 1.410586782 1.298485827 1.189289344
+#>  [68,] 1.7871866791 1.676618113 1.562678398 1.447319092 1.332658546 1.220940710
+#>  [69,] 1.8242579315 1.711725543 1.595598226 1.477919257 1.360930038 1.247017016
+#>  [70,] 1.8546446978 1.740092142 1.621819565 1.501971642 1.382917219 1.267182914
+#>  [71,] 1.8780450805 1.761398219 1.641027352 1.519186118 1.398371449 1.281242616
+#>  [72,] 1.8942690801 1.775451721 1.653048084 1.529425020 1.407203344 1.289161440
+#>  [73,] 1.9032647852 1.782214700 1.657875244 1.532726234 1.409502385 1.291080962
+#>  [74,] 1.9051420877 1.781825770 1.655689211 1.529319402 1.405548436 1.287325182
+#>  [75,] 1.9001904827 1.774615153 1.646868391 1.519632168 1.395812444 1.278395363
+#>  [76,] 1.8888873453 1.761108901 1.631988431 1.504283742 1.380944056 1.264951801
+#>  [77,] 1.8718933121 1.742019272 1.611806954 1.484063724 1.361744687 1.247781710
+#>  [78,] 1.8500320847 1.718219068 1.587232204 1.459895238 1.339125748          NA
+#>  [79,] 1.8242531227 1.690699037 1.559275348 1.432782787          NA          NA
+#>  [80,] 1.7955772561 1.660509001 1.528987809 1.403746888          NA          NA
+#>  [81,] 1.7650271284 1.628685311 1.497386833          NA          NA          NA
+#>  [82,] 1.7335464137 1.596169112          NA          NA          NA          NA
+#>  [83,] 1.7019137440          NA          NA          NA          NA          NA
+#>  [84,]           NA          NA          NA          NA          NA          NA
+#>  [85,]           NA          NA          NA          NA          NA          NA
+#>  [86,]           NA          NA          NA          NA          NA          NA
+#>  [87,]           NA          NA          NA          NA          NA          NA
+#>  [88,]           NA          NA          NA          NA          NA          NA
+#>  [89,]           NA          NA          NA          NA          NA          NA
+#>  [90,]           NA          NA          NA          NA          NA          NA
+#>  [91,]           NA          NA          NA          NA          NA          NA
+#>  [92,]           NA          NA          NA          NA          NA          NA
+#>  [93,]           NA          NA          NA          NA          NA          NA
+#>  [94,]           NA          NA          NA          NA          NA          NA
+#>  [95,]           NA          NA          NA          NA          NA          NA
+#>  [96,]           NA          NA          NA          NA          NA          NA
+#>  [97,]           NA          NA          NA          NA          NA          NA
+#>  [98,]           NA          NA          NA          NA          NA          NA
+#>  [99,]           NA          NA          NA          NA          NA          NA
+#> [100,]           NA          NA          NA          NA          NA          NA
+#>              [,93]       [,94]       [,95]      [,96]      [,97]      [,98]
+#>   [1,]          NA          NA          NA         NA         NA         NA
+#>   [2,]          NA          NA          NA         NA         NA         NA
+#>   [3,]          NA          NA          NA         NA         NA         NA
+#>   [4,]          NA          NA          NA         NA         NA         NA
+#>   [5,]          NA          NA          NA         NA         NA         NA
+#>   [6,]          NA          NA          NA         NA         NA         NA
+#>   [7,]          NA          NA          NA         NA         NA         NA
+#>   [8,]          NA          NA          NA         NA         NA         NA
+#>   [9,]          NA          NA          NA         NA         NA         NA
+#>  [10,]          NA          NA          NA         NA         NA         NA
+#>  [11,]          NA          NA          NA         NA         NA         NA
+#>  [12,]          NA          NA          NA         NA         NA         NA
+#>  [13,]          NA          NA          NA         NA         NA         NA
+#>  [14,]          NA          NA          NA         NA         NA         NA
+#>  [15,]          NA          NA          NA         NA         NA         NA
+#>  [16,]          NA          NA          NA         NA         NA         NA
+#>  [17,]          NA          NA          NA         NA         NA         NA
+#>  [18,]          NA          NA          NA         NA         NA         NA
+#>  [19,]          NA          NA          NA         NA         NA         NA
+#>  [20,]          NA          NA          NA         NA         NA         NA
+#>  [21,]          NA          NA          NA         NA         NA         NA
+#>  [22,]          NA          NA          NA         NA         NA         NA
+#>  [23,]          NA          NA          NA         NA         NA         NA
+#>  [24,]          NA          NA          NA         NA         NA         NA
+#>  [25,]          NA          NA          NA         NA         NA         NA
+#>  [26,] 0.004705768          NA          NA         NA         NA         NA
+#>  [27,] 0.005586344 0.005892373          NA         NA         NA         NA
+#>  [28,] 0.006698208 0.006906504          NA         NA         NA         NA
+#>  [29,] 0.008095562 0.008171966 0.008574201         NA         NA         NA
+#>  [30,] 0.009842649 0.009744824 0.010014251         NA         NA         NA
+#>  [31,] 0.012014777 0.011690883 0.011783118         NA         NA         NA
+#>  [32,] 0.014699217 0.014086527 0.013947544 0.01434091         NA         NA
+#>  [33,] 0.017995901 0.017019399 0.016584247 0.01675325         NA         NA
+#>  [34,] 0.022017841 0.020588860 0.019780400 0.01965970 0.02029562         NA
+#>  [35,] 0.026891190 0.024906143 0.023633865 0.02314635 0.02351650         NA
+#>  [36,] 0.032754842 0.030094146 0.028253128 0.02730892 0.02733852         NA
+#>  [37,] 0.039759529 0.036286773 0.033756855 0.03225246 0.03185487 0.03264423
+#>  [38,] 0.048066309 0.043627787 0.040273039 0.03809083 0.03716685 0.03758468
+#>  [39,] 0.057844442 0.052269114 0.047937672 0.04494557 0.04338316 0.04333742
+#>  [40,] 0.069268600 0.062368579 0.056892929 0.05294452 0.05061872 0.05000593
+#>  [41,] 0.082515448 0.074087075 0.067284837 0.06221989 0.05899312 0.05769851
+#>  [42,] 0.097759640 0.087585198 0.079260459 0.07290593 0.06862867 0.06652662
+#>  [43,] 0.115169299 0.103019382 0.092964605 0.08513609 0.07964801 0.07660283
+#>  [44,] 0.134901109 0.120537647 0.108536137 0.09903987 0.09217134 0.08803843
+#>  [45,] 0.157095162 0.140275032 0.126103937 0.11473922 0.10631326 0.10094067
+#>  [46,] 0.181869714 0.162348861 0.145782628 0.13234466 0.12217931 0.11540962
+#>  [47,] 0.209316021 0.186853948 0.167668129 0.15195125 0.13986218 0.13153473
+#>  [48,] 0.239493427 0.213857889 0.191833175 0.17363427 0.15943779 0.14939122
+#>  [49,] 0.272424828 0.243396538 0.218322868 0.19744499 0.18096117 0.16903620
+#>  [50,] 0.308092652 0.275469794 0.247150371 0.22340634 0.20446230 0.19050473
+#>  [51,] 0.346435412 0.310037744 0.278292830 0.25150879 0.22994206 0.21380595
+#>  [52,] 0.387344878 0.347017260 0.311687592 0.28170636 0.25736824 0.23891927
+#>  [53,] 0.430663868 0.386279060 0.347228812 0.31391306 0.28667195 0.26579085
+#>  [54,] 0.476184636 0.427645294 0.384764533 0.34799971 0.31774444 0.29433061
+#>  [55,] 0.523647831 0.470887693 0.424094354 0.38379138 0.35043455 0.32440982
+#>  [56,] 0.572742028 0.515726368 0.464967827 0.42106569 0.38454706 0.35585959
+#>  [57,] 0.623103861 0.561829392 0.507083794 0.45955211 0.41984212 0.38847055
+#>  [58,] 0.674318886 0.608813350 0.550090886 0.49893261 0.45603608 0.42199380
+#>  [59,] 0.725923383 0.656245140 0.593589513 0.53884387 0.49280402 0.45614364
+#>  [60,] 0.777407390 0.703645357 0.637135660 0.57888151 0.52978416 0.49060201
+#>  [61,] 0.828219398 0.750493658 0.680246866 0.61860648 0.56658453 0.52502504
+#>  [62,] 0.877773142 0.796236502 0.722410697 0.65755399 0.60279181 0.55905150
+#>  [63,] 0.925456986 0.840297658 0.763095978 0.69524493 0.63798261 0.59231334
+#>  [64,] 0.970646309 0.882091717 0.801766872 0.73119997 0.67173681 0.62444769
+#>  [65,] 1.012719162 0.921040705 0.837899712 0.76495581 0.70365266         NA
+#>  [66,] 1.051075226 0.956593583 0.871002193 0.79608329 0.73336289         NA
+#>  [67,] 1.085157763 0.988248121 0.900634212 0.82420627 0.76055115         NA
+#>  [68,] 1.114477835 1.015574209 0.926429285 0.84902037         NA         NA
+#>  [69,] 1.138639620 1.038237280 0.948115140 0.87030999         NA         NA
+#>  [70,] 1.157365195 1.056020138 0.965531779         NA         NA         NA
+#>  [71,] 1.170516745 1.068841188 0.978645117         NA         NA         NA
+#>  [72,] 1.178113894 1.076766903 0.987554281         NA         NA         NA
+#>  [73,] 1.180343738 1.080016412          NA         NA         NA         NA
+#>  [74,] 1.177561325 1.078956334          NA         NA         NA         NA
+#>  [75,] 1.170278697          NA          NA         NA         NA         NA
+#>  [76,]          NA          NA          NA         NA         NA         NA
+#>  [77,]          NA          NA          NA         NA         NA         NA
+#>  [78,]          NA          NA          NA         NA         NA         NA
+#>  [79,]          NA          NA          NA         NA         NA         NA
+#>  [80,]          NA          NA          NA         NA         NA         NA
+#>  [81,]          NA          NA          NA         NA         NA         NA
+#>  [82,]          NA          NA          NA         NA         NA         NA
+#>  [83,]          NA          NA          NA         NA         NA         NA
+#>  [84,]          NA          NA          NA         NA         NA         NA
+#>  [85,]          NA          NA          NA         NA         NA         NA
+#>  [86,]          NA          NA          NA         NA         NA         NA
+#>  [87,]          NA          NA          NA         NA         NA         NA
+#>  [88,]          NA          NA          NA         NA         NA         NA
+#>  [89,]          NA          NA          NA         NA         NA         NA
+#>  [90,]          NA          NA          NA         NA         NA         NA
+#>  [91,]          NA          NA          NA         NA         NA         NA
+#>  [92,]          NA          NA          NA         NA         NA         NA
+#>  [93,]          NA          NA          NA         NA         NA         NA
+#>  [94,]          NA          NA          NA         NA         NA         NA
+#>  [95,]          NA          NA          NA         NA         NA         NA
+#>  [96,]          NA          NA          NA         NA         NA         NA
+#>  [97,]          NA          NA          NA         NA         NA         NA
+#>  [98,]          NA          NA          NA         NA         NA         NA
+#>  [99,]          NA          NA          NA         NA         NA         NA
+#> [100,]          NA          NA          NA         NA         NA         NA
+#>             [,99] [,100]
+#>   [1,]         NA     NA
+#>   [2,]         NA     NA
+#>   [3,]         NA     NA
+#>   [4,]         NA     NA
+#>   [5,]         NA     NA
+#>   [6,]         NA     NA
+#>   [7,]         NA     NA
+#>   [8,]         NA     NA
+#>   [9,]         NA     NA
+#>  [10,]         NA     NA
+#>  [11,]         NA     NA
+#>  [12,]         NA     NA
+#>  [13,]         NA     NA
+#>  [14,]         NA     NA
+#>  [15,]         NA     NA
+#>  [16,]         NA     NA
+#>  [17,]         NA     NA
+#>  [18,]         NA     NA
+#>  [19,]         NA     NA
+#>  [20,]         NA     NA
+#>  [21,]         NA     NA
+#>  [22,]         NA     NA
+#>  [23,]         NA     NA
+#>  [24,]         NA     NA
+#>  [25,]         NA     NA
+#>  [26,]         NA     NA
+#>  [27,]         NA     NA
+#>  [28,]         NA     NA
+#>  [29,]         NA     NA
+#>  [30,]         NA     NA
+#>  [31,]         NA     NA
+#>  [32,]         NA     NA
+#>  [33,]         NA     NA
+#>  [34,]         NA     NA
+#>  [35,]         NA     NA
+#>  [36,]         NA     NA
+#>  [37,]         NA     NA
+#>  [38,]         NA     NA
+#>  [39,]         NA     NA
+#>  [40,]         NA     NA
+#>  [41,] 0.05842171     NA
+#>  [42,] 0.06668760     NA
+#>  [43,] 0.07609079     NA
+#>  [44,] 0.08673435     NA
+#>  [45,] 0.09871849     NA
+#>  [46,] 0.11213776     NA
+#>  [47,] 0.12707799     NA
+#>  [48,] 0.14361292     NA
+#>  [49,] 0.16180063     NA
+#>  [50,] 0.18167995     NA
+#>  [51,] 0.20326675     NA
+#>  [52,] 0.22655041     NA
+#>  [53,] 0.25149056     NA
+#>  [54,] 0.27801427     NA
+#>  [55,] 0.30601390     NA
+#>  [56,] 0.33534575     NA
+#>  [57,] 0.36582993     NA
+#>  [58,] 0.39725142     NA
+#>  [59,] 0.42936273     NA
+#>  [60,] 0.46188822     NA
+#>  [61,]         NA     NA
+#>  [62,]         NA     NA
+#>  [63,]         NA     NA
+#>  [64,]         NA     NA
+#>  [65,]         NA     NA
+#>  [66,]         NA     NA
+#>  [67,]         NA     NA
+#>  [68,]         NA     NA
+#>  [69,]         NA     NA
+#>  [70,]         NA     NA
+#>  [71,]         NA     NA
+#>  [72,]         NA     NA
+#>  [73,]         NA     NA
+#>  [74,]         NA     NA
+#>  [75,]         NA     NA
+#>  [76,]         NA     NA
+#>  [77,]         NA     NA
+#>  [78,]         NA     NA
+#>  [79,]         NA     NA
+#>  [80,]         NA     NA
+#>  [81,]         NA     NA
+#>  [82,]         NA     NA
+#>  [83,]         NA     NA
+#>  [84,]         NA     NA
+#>  [85,]         NA     NA
+#>  [86,]         NA     NA
+#>  [87,]         NA     NA
+#>  [88,]         NA     NA
+#>  [89,]         NA     NA
+#>  [90,]         NA     NA
+#>  [91,]         NA     NA
+#>  [92,]         NA     NA
+#>  [93,]         NA     NA
+#>  [94,]         NA     NA
+#>  [95,]         NA     NA
+#>  [96,]         NA     NA
+#>  [97,]         NA     NA
+#>  [98,]         NA     NA
+#>  [99,]         NA     NA
+#> [100,]         NA     NA
+#> 
+#> $kernel
+#> [1] "kamb"
+#> 
+#> $FUN
+#> [1] "exponential_kamb"
+#> 
+#> $sigma
+#> [1] 3
 #> 
 #> attr(,"class")
 #> [1] "list"        "sph_density"

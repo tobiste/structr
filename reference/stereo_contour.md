@@ -221,7 +221,7 @@ contourf(x, density.params = list(kernel = "poussin", halfwidth = 30))
 d <- contour(x, density.params = list(kernel = "poussin")); points(x, cex = 0.5)
 
 d$halfwidth
-#> [1] 39.10282
+#> [1] 39.10233
 
 
 # complete example:

@@ -1,53 +1,86 @@
 # structr
 
+**Structural geology in R: from field measurements to stereonets,
+statistics, stress, and strain, in one reproducible script.**
+
 [structr](https://tobiste.github.io/structr/) is a free and open-source
-package for R that provides tools for structural geology. The toolset
-includes
+R package for orientation, fault-slip, and strain data. It draws the
+plots you know from stereonet programs, tests what you see in them, and
+keeps every step in code that you can rerun, share, and publish.
 
-- Analysis and visualization of orientation data of structural geology
-  (including, **stereographic projections**, contouring, fabric plots,
-  and statistics),
+![Three stereonets made with structr: density contours of lines with the
+confidence region of their mean, principal stress axes inverted from
+fault-slip data, and lineations rotating during progressive
+deformation](reference/figures/README-overview-1.png)
 
-- Statistical analysis: spherical mean and variance, confidence regions,
-  hypothesis tests, **cluster analysis** of orientation data
-  ([`sph_cluster()`](https://tobiste.github.io/structr/reference/sph_cluster.md)),
-  and geodesic regression to find the **best-fitting great circle or
-  small circle** through orientation data
-  ([`regression_greatcircle()`](https://tobiste.github.io/structr/reference/best_fit.md)
-  and
-  [`regression_smallcircle()`](https://tobiste.github.io/structr/reference/best_fit.md)),
+Three stereonets made with structr: density contours of lines with the
+confidence region of their mean, principal stress axes inverted from
+fault-slip data, and lineations rotating during progressive deformation
 
-- Reconstruction of fabric orientations in **oriented drillcores** by
-  transforming the α, β, and γ angles
-  ([`drillcore_transformation()`](https://tobiste.github.io/structr/reference/drillcore.md)),
+## Why structr?
 
-- Deform orientation data using deformation and velocity gradient
-  tensors:
-  [`defgrad()`](https://tobiste.github.io/structr/reference/defgrad.md)
-  and
-  [`velgrad()`](https://tobiste.github.io/structr/reference/gradient.md)
+- **One workflow instead of several programs.** Stereonets, spherical
+  statistics, paleostress, finite strain, vorticity, and drill core data
+  share the same objects and functions.
 
-- **Stress analysis**: reconstruction of stress orientation and
-  magnitudes from fault-slip data (direct stress inversion based on
-  **Michael (1984)**, **Angelier (1990)**, **Yamaji & Sato (2006)**, or
-  **Hansen (2013)**:
-  [`slip_inversion()`](https://tobiste.github.io/structr/reference/slip_inversion.md)),
-  extracting the **maximum horizontal stress** of a 3D stress tensor
-  ([`SH()`](https://tobiste.github.io/structr/reference/SH.md)), and
-  visualization of magnitudes of stress in the **Mohr circle**
-  ([`Mohr_plot()`](https://tobiste.github.io/structr/reference/Mohr_plot.md)),
+- **The data type decides the math.**
+  [`Line()`](https://tobiste.github.io/structr/reference/classes.md) and
+  [`Plane()`](https://tobiste.github.io/structr/reference/classes.md)
+  are axes,
+  [`Ray()`](https://tobiste.github.io/structr/reference/classes.md) is a
+  direction, and
+  [`Pair()`](https://tobiste.github.io/structr/reference/classes.md) and
+  [`Fault()`](https://tobiste.github.io/structr/reference/classes.md)
+  keep a plane and its lineation together. Means, distances, densities,
+  and clusters then respect the symmetry of your data.
 
-- Calculation fault displacement components,
+- **Uncertainty is part of the result.** You get confidence regions for
+  mean directions, hypothesis tests, and bootstrap intervals for stress
+  axes and stress ratios, not only a best-fit point.
 
-- Strain analysis (**R**_(f)/φ), contouring on the unit hyperboloid,
-  **Fry plots** and **Hsu plots**
+- **Several methods for the same question.** Compare five fault-slip
+  inversions or three density methods on the same data, and see how much
+  your interpretation depends on the method.
 
-- Vorticity analysis using the **Rigid Grain Net** method
-  ([`RGN_plot()`](https://tobiste.github.io/structr/reference/RGN_plot.md)),
-  and
+- **Reproducible and scriptable.** Analyse one outcrop or a hundred with
+  the same code, document it with Quarto or R Markdown, and combine it
+  with any other R package.
 
-- Direct import of your field data from **StraboSpot** projects
-  ([`read_strabo_JSON()`](https://tobiste.github.io/structr/reference/strabo.md)).
+## What can it do?
+
+| Topic | Features | Main functions |
+|:---|:---|:---|
+| **Data import** | Field data from **StraboSpot** projects, right-hand rule and quadrant notation, rakes, geographical and astronomical coordinates | [`read_strabo_JSON()`](https://tobiste.github.io/structr/reference/strabo.md), [`rhr2dd()`](https://tobiste.github.io/structr/reference/rhr.md), [`Fault_from_rake()`](https://tobiste.github.io/structr/reference/fault-rake.md) |
+| **[Oriented drill cores](https://tobiste.github.io/structr/articles/drillcores.html)** | Orientations from the core angles α, β, and γ | [`drillcore_transformation()`](https://tobiste.github.io/structr/reference/drillcore.md) |
+| **[Stereonets](https://tobiste.github.io/structr/articles/orientation_plots.html)** | Equal-area and equal-angle projection, upper and lower hemisphere, rotated grids, great and small circles, contours, base R graphics or [ggplot2](https://tobiste.github.io/structr/articles/ggplot.html) | [`stereoplot()`](https://tobiste.github.io/structr/reference/stereoplot.md), [`contour()`](https://tobiste.github.io/structr/reference/stereo_contour.md), [`image()`](https://tobiste.github.io/structr/reference/stereo_contour.md), [`ggstereo()`](https://tobiste.github.io/structr/reference/ggstereo.md) |
+| **[Statistics](https://tobiste.github.io/structr/articles/statistics.html)** | Arithmetic, projected, and geodesic mean, confidence regions, tests for uniformity, symmetry, and equal populations | [`sph_mean()`](https://tobiste.github.io/structr/reference/stats.md), [`geodesic_mean()`](https://tobiste.github.io/structr/reference/geodesic-mean.md), [`confidence_ellipse()`](https://tobiste.github.io/structr/reference/confidence_ellipse.md), [`rotational_symmetry_test()`](https://tobiste.github.io/structr/reference/rotational_symmetry_test.md), [`wellner()`](https://tobiste.github.io/structr/reference/wellner.md) |
+| **Distributions** | Fitting and random samples for von Mises-Fisher, Watson, Bingham, and Kent distributions, Q-Q plots | [`vmf_MLE()`](https://tobiste.github.io/structr/reference/dist.mle.md), [`bingham_MLE()`](https://tobiste.github.io/structr/reference/bingham_MLE.md), [`rkent()`](https://tobiste.github.io/structr/reference/kent.md), [`qqplot()`](https://tobiste.github.io/structr/reference/qqplot.md) |
+| **Clusters** | Clusters of lines, planes, and faults, with a given or an automatic number of clusters | [`sph_cluster()`](https://tobiste.github.io/structr/reference/sph_cluster.md), [`sph_cluster_modes()`](https://tobiste.github.io/structr/reference/sph_cluster_modes.md) |
+| **[Regression](https://tobiste.github.io/structr/articles/regression.html)** | Best-fit great and small circles | [`regression_greatcircle()`](https://tobiste.github.io/structr/reference/best_fit.md), [`regression_smallcircle()`](https://tobiste.github.io/structr/reference/best_fit.md) |
+| **Fabrics** | Orientation tensor, Vollmer, Woodcock, Hsu, and Flinn diagrams | [`ortensor()`](https://tobiste.github.io/structr/reference/ortensor.md), [`vollmer_plot()`](https://tobiste.github.io/structr/reference/vollmer-plot.md), [`woodcock_plot()`](https://tobiste.github.io/structr/reference/woodcock_plot.md), [`hsu_plot()`](https://tobiste.github.io/structr/reference/hsu_plot.md), [`flinn_plot()`](https://tobiste.github.io/structr/reference/flinn_plot.md) |
+| **[Faults and paleostress](https://tobiste.github.io/structr/articles/paleostress.html)** | P and T axes, stress inversion after **Michael (1984)**, **Angelier (1990)**, **Yamaji & Sato (2006)**, **Hansen (2013)**, and WISSI, maximum horizontal stress, focal mechanisms | [`slip_inversion()`](https://tobiste.github.io/structr/reference/slip_inversion.md), [`Fault_PT()`](https://tobiste.github.io/structr/reference/Fault_PT.md), [`SH()`](https://tobiste.github.io/structr/reference/SH.md), [`stereo_fms()`](https://tobiste.github.io/structr/reference/stereo_fms.md) |
+| **[Stress](https://tobiste.github.io/structr/articles/mohr.html)** | Mohr circles, normal and shear stress, slip and dilatation tendency | [`Mohr_plot()`](https://tobiste.github.io/structr/reference/Mohr_plot.md), [`sigma2shearnorm()`](https://tobiste.github.io/structr/reference/sigma-comp.md), [`slip_tendency()`](https://tobiste.github.io/structr/reference/stress-comp.md) |
+| **[Fault offsets](https://tobiste.github.io/structr/articles/fault_offsets.html)** | Displacement tensors and their components | [`displacement_tensor()`](https://tobiste.github.io/structr/reference/fault-tensor.md) |
+| **[Strain and vorticity](https://tobiste.github.io/structr/articles/strain.html)** | R_(f)/φ and Elliott plots with contours on the unit hyperboloid, mean strain ellipse, **Rigid Grain Net** | [`Rphi_plot()`](https://tobiste.github.io/structr/reference/Rphi_plot.md), [`elliott_plot()`](https://tobiste.github.io/structr/reference/Rphi_polar_plot.md), [`mean_strain_ellipse()`](https://tobiste.github.io/structr/reference/mean_strain_ellipse.md), [`RGN_plot()`](https://tobiste.github.io/structr/reference/RGN_plot.md) |
+| **[Deformation](https://tobiste.github.io/structr/articles/deformation.html)** | Deformation and velocity gradient tensors, progressive deformation of orientation data, flow apophyses | [`defgrad()`](https://tobiste.github.io/structr/reference/defgrad.md), [`velgrad()`](https://tobiste.github.io/structr/reference/gradient.md), [`transform_linear()`](https://tobiste.github.io/structr/reference/vecmath.md), [`flow_apophyses()`](https://tobiste.github.io/structr/reference/vorticity.md) |
+
+## How does it compare?
+
+Established programs are excellent at what they were made for.
+[structr](https://tobiste.github.io/structr/) is made for analyses that
+go beyond a single plot, or that need to be repeated and documented.
+
+| Software | Made for | How [structr](https://tobiste.github.io/structr/) differs |
+|:---|:---|:---|
+| [Stereonet](https://www.rickallmendinger.net/programs) | Interactive stereonets with contours, rose diagrams, mean vectors, and Bingham axes | Scripted instead of interactive, with hypothesis tests, distribution fitting, paleostress, and strain analysis in the same package |
+| [Orient](https://vollmerf.github.io/orient) and [EllipseFit](https://vollmerf.github.io/ellipsefit) | Two interactive programs, for orientation data and for strain and fabric analysis | Orientation and strain data in one environment, with open source code (MIT license) that you can inspect, change, and share |
+| [FaultKin](https://www.rickallmendinger.net/faultkin) and [Win-Tensor](https://www.africamuseum.be/publication_docs/EGU2012-5899_Delvaux_Win-Tensor4.0.pdf) | Interactive kinematic analysis and stress reconstruction from fault-slip data | Five inversion methods with one syntax, plus clustering and averaging of whole faults (plane, slip, and sense) |
+| [MTEX](https://mtex-toolbox.github.io/) | Crystallographic textures and EBSD data | Field-scale structures: planes, lines, and faults in geological notation |
+| [APSG](https://pypi.org/project/apsg/) | Structural geology in Python | Structural geology in R |
+
+**When to use something else:** To digitize points or to explore a
+dataset by mouse, an interactive program is quicker. For EBSD maps and
+orientation distribution functions of crystals, use MTEX.
 
 > \[!CAUTION\]
 >
@@ -70,19 +103,50 @@ devtools::install_github("tobiste/structr")
 ## Documentation
 
 The detailed documentation can be found at
-<https://tobiste.github.io/structr/>
+<https://tobiste.github.io/structr/>. New to the package? Start with
+[Get started](https://tobiste.github.io/structr/articles/structr.html).
+Coming from a stereonet program? See [Orientation
+Plots](https://tobiste.github.io/structr/articles/orientation_plots.html).
 
 ## Examples
 
-These are some basic examples which show you what you can do with
-{structr}. First we load the package
+These basic examples show what you can do with
+[structr](https://tobiste.github.io/structr/). First, we load the
+package:
 
 ``` r
 
 library(structr)
 ```
 
-### Stereographic and Equal-Area Projection
+### Orientation Data
+
+Define your measurements with the type that fits them. Planes are given
+as dip direction and dip, lines as azimuth and plunge:
+
+``` r
+
+bedding_plane <- Plane(120, 50)
+striae <- Line(110, 48)
+
+# angle between the line and the pole to the plane
+angle(striae, bedding_plane)
+#> [1] 88.4464
+
+# a fault from its plane and rake
+Fault_from_rake(bedding_plane, rake = 80)
+#> Fault object (n = 1):
+#> dip_direction           dip       azimuth        plunge         sense 
+#>     120.00000      50.00000     104.66019      48.97354       1.00000
+
+# bedding and lineation measured in an oriented drill core (azimuth 225, inclination 45)
+drillcore_transformation(225, 45, alpha = 60, beta = 320, gamma = 20)
+#> Pair object (n = 1):
+#> dip_direction           dip       azimuth        plunge 
+#>      25.00392      70.02959      71.82534      62.02936
+```
+
+### Equal-Area and Stereographic Projection
 
 Plot orientation data in equal-area, lower hemisphere projection:
 
@@ -107,16 +171,19 @@ points(example_planes, col = "#000004", pch = 1, cex = .5)
 legend("topright", legend = c("Lines", "Planes"), col = c("#B63679", "#000004"), pch = c(19, 1), cex = 1)
 ```
 
-![](reference/figures/README-stereo-1.png)
+![Equal-area projection of the example lines and poles to
+planes](reference/figures/README-stereo-1.png)
+
+Equal-area projection of the example lines and poles to planes
 
 ### Manipulate projection and grid
 
-The default projection is the equal-area projection into the lower
-hemisphere. Grid lines are disabled by default. You can change these
-settings either directly in the
+By default,
 [`stereoplot()`](https://tobiste.github.io/structr/reference/stereoplot.md)
-function using the parameters `upper.hem`, `earea`, and `guides` or set
-global definitions.
+draws an equal-area projection into the lower hemisphere, without grid
+lines. You can change this for a single plot with the arguments
+`upper.hem`, `earea`, and `guides`, or for all plots with the global
+options, e.g. `options(structr.upper.hem = TRUE)`.
 
 > \[!TIP\]
 >
@@ -137,11 +204,16 @@ points(example_lines, col = "#B63679", pch = 19, cex = .5)
 points(example_planes, col = "#000004", pch = 1, cex = .5)
 ```
 
-![](reference/figures/README-stereo_grid-1.png)
+![Equal-area projection with the grid rotated into the mean of the
+lines](reference/figures/README-stereo_grid-1.png)
+
+Equal-area projection with the grid rotated into the mean of the lines
 
 ### Density on a Sphere
 
-Density shown by contour lines:
+Density shown by contour lines. By default, this is a kernel density
+estimate with a von Mises-Fisher kernel, in multiples of the uniform
+density. Its bandwidth adapts to your data by cross-validation:
 
 ``` r
 
@@ -155,7 +227,10 @@ points(example_lines, col = "grey", cex = .5)
 title(main = "Lines")
 ```
 
-![](reference/figures/README-stereo_density_lines-1.png)
+![Contour lines of the density of planes and
+lines](reference/figures/README-stereo_density_lines-1.png)
+
+Contour lines of the density of planes and lines
 
 or as filled contours:
 
@@ -171,12 +246,37 @@ points(example_lines, col = "grey", cex = .5)
 title(main = "Lines")
 ```
 
-![](reference/figures/README-stereo_density_img-1.png)
+![Filled density contours of planes and
+lines](reference/figures/README-stereo_density_img-1.png)
+
+Filled density contours of planes and lines
+
+You can also use a de la Vallée Poussin kernel (Schaeben, 1997), or the
+classical method of Kamb (1959):
+
+``` r
+
+par(mfrow = c(1, 3), mar = c(1, 1, 3, 1))
+image(example_planes)
+title(main = "von Mises-Fisher (default)")
+
+image(example_planes, density.params = list(kernel = "poussin"))
+title(main = "de la Vallée Poussin")
+
+image(example_planes, density.params = list(kamb = TRUE))
+title(main = "Kamb")
+```
+
+![Density of the planes with three different
+methods](reference/figures/README-stereo_density_kernels-1.png)
+
+Density of the planes with three different methods
 
 ### Spherical Statistics
 
-Calculation of arithmetic mean, geodesic mean, confidence cones and
-eigenvectors… and plotting them in the equal-area projection:
+Calculate the arithmetic mean, the geodesic mean, the confidence region
+of the mean, and the eigenvectors, and plot them in the equal-area
+projection:
 
 ``` r
 
@@ -212,18 +312,60 @@ stereo_confidence(lines_confangle, col = "#E651644C", border = "#E65164FF", fill
 legend(
   0, -1.1,
   xjust = .5,
-  legend = c("Arithmetic mean", "95% confidence cone", "63% data cone"),
+  legend = c("Arithmetic mean", "95% confidence region", "63% data cone"),
   col = c("#B63679", "#E65164FF", "#FB8861FF"),
   pch = c(19, NA, NA), lty = c(NA, 1, 1), cex = .75
 )
 ```
 
-![](reference/figures/README-stats-1.png)
+![Stereonets with means, eigenvectors, the confidence region, and the
+63% data cone](reference/figures/README-stats-1.png)
+
+Stereonets with means, eigenvectors, the confidence region, and the 63%
+data cone
+
+### Hypothesis Tests
+
+Is the fabric a cluster or a girdle?
+[`rotational_symmetry_test()`](https://tobiste.github.io/structr/reference/rotational_symmetry_test.md)
+tests both against the data (Bachmann et al., 2010):
+
+``` r
+
+rotational_symmetry_test(example_planes)
+#> $bipolar
+#> 
+#>  Test of bipolar symmetry (large-sample)
+#> 
+#> statistic = 73.655, df = 2, p-value < 2.2e-16
+#> critical value (95% confidence level) = 5.9915
+#> null hypothesis rejected at the 95% confidence level: yes
+#> further statistics:
+#>    lambda1    lambda2    lambda3 
+#> 0.62975929 0.28812045 0.08212026 
+#> source: Bachmann et al. (2010) 
+#> 
+#> 
+#> $girdle
+#> 
+#>  Test of girdle symmetry (large-sample)
+#> 
+#> statistic = 54.541, df = 2, p-value = 1.434e-12
+#> critical value (95% confidence level) = 5.9915
+#> null hypothesis rejected at the 95% confidence level: yes
+#> further statistics:
+#>    lambda1    lambda2    lambda3 
+#> 0.62975929 0.28812045 0.08212026 
+#> source: Bachmann et al. (2010)
+```
+
+Both are rejected here: the poles to the planes form neither a
+rotationally symmetric cluster nor a rotationally symmetric girdle.
 
 ### Orientation Tensor and Fabric Plots
 
-The shape parameters of the orientation tensor of the above examples
-planes and lines can be visualized in two ways:
+The shape of the orientation tensor of the example planes and lines can
+be visualized in a Vollmer and a Hsu diagram:
 
 ``` r
 
@@ -241,12 +383,15 @@ legend(
 )
 ```
 
-![](reference/figures/README-stereo_ortensor-1.png)
+![Vollmer and Hsu diagrams of the example planes and
+lines](reference/figures/README-stereo_ortensor-1.png)
+
+Vollmer and Hsu diagrams of the example planes and lines
 
 ### Best-fit Great- and Small-Circles (Geodesic Regression)
 
-Finds the best-fit great or small-circle for a given set of vectors by
-applying geodesic regression:
+Find the best-fit great or small circle for a set of vectors with
+geodesic regression:
 
 ``` r
 
@@ -262,7 +407,7 @@ cleavage_sc <- regression_smallcircle(cleavage)
 bedding_sc <- regression_smallcircle(bedding)
 
 par(mfrow = c(1, 2), xpd = NA)
-stereoplot(title = "Best greatcircle", guides = FALSE)
+stereoplot(title = "Best great circle", guides = FALSE)
 lines(cleavage_gc$vec, col = "#000004FF")
 lines(bedding_gc$vec, col = "#B63679")
 points(cleavage, col = "#1D1147")
@@ -272,10 +417,10 @@ legend(
   0, -1.1,
   xjust = .5,
   col = c("#000004FF", "#B63679"),
-  lty = c(1, 1), legend = c("Cleavage greatcircle", "Bedding greatcircle"), bg = "white"
+  lty = c(1, 1), legend = c("Cleavage great circle", "Bedding great circle"), bg = "white"
 )
 
-stereoplot(title = "Best smallcircle", guides = FALSE)
+stereoplot(title = "Best small circle", guides = FALSE)
 lines(cleavage_sc$vec, cleavage_sc$cone, col = "#000004FF")
 lines(bedding_sc$vec, bedding_sc$cone, col = "#B63679")
 points(cleavage, col = "#1D1147")
@@ -283,17 +428,20 @@ points(bedding, col = "#E65164", pch = 4)
 
 legend(0, -1.1,
   xjust = .5,
-  col = c("#000004FF", "#B63679"), lty = c(1, 1), legend = c("Cleavage smallcircle", "Bedding smallcircle"), bg = "white"
+  col = c("#000004FF", "#B63679"), lty = c(1, 1), legend = c("Cleavage small circle", "Bedding small circle"), bg = "white"
 )
 ```
 
-![](reference/figures/README-bestfit-1.png)
+![Best-fit great and small circles of cleavage and
+bedding](reference/figures/README-bestfit-1.png)
+
+Best-fit great and small circles of cleavage and bedding
 
 ### Fault Plots
 
-Graphical representation of fault-slip data using Angelier plot (slip
-vector on fault plane great circle) and Hoeppener plot (fault slip
-vector projected on pole to fault plane):
+Graphical representation of fault-slip data using the Angelier plot
+(slip vector on fault plane great circle) and the Hoeppener plot (fault
+slip vector projected on pole to fault plane):
 
 ``` r
 
@@ -308,28 +456,72 @@ stereoplot(title = "Hoeppener plot", guides = FALSE)
 hoeppener(faults, points = FALSE, col = "grey20")
 ```
 
-![](reference/figures/README-stereo_faults-1.png)
+![Angelier plot and Hoeppener plot of the same
+faults](reference/figures/README-stereo_faults-1.png)
+
+Angelier plot and Hoeppener plot of the same faults
+
+### Clusters and Means of Faults
+
+Because a fault is a single object, its plane, slip direction, and sense
+are averaged and clustered together. Here,
+[`sph_cluster()`](https://tobiste.github.io/structr/reference/sph_cluster.md)
+finds two sets in the 80 faults of the example data `simongomez`, and
+[`geodesic_mean()`](https://tobiste.github.io/structr/reference/geodesic-mean.md)
+gives the mean fault of each set:
+
+``` r
+
+data("simongomez")
+fault_sets <- sph_cluster(simongomez, k = 2)$cluster
+
+# the two sets separate the sinistral from the dextral faults
+table(sense = Fault_sense(simongomez), set = fault_sets)
+#>                    set
+#> sense                1  2
+#>   Sinistral         54  0
+#>   Normal-sinistral   1  0
+#>   Normal             4  2
+#>   Normal-dextral     0  6
+#>   Dextral            0 13
+#>   Reverse-dextral    0  0
+#>   Reverse            0  0
+#>   Reverse-sinistral  0  0
+
+set_cols <- c("#000004", "#B63679")
+par(mfrow = c(1, 2))
+for (i in 1:2) {
+  faults_i <- simongomez[fault_sets == i, ]
+  stereoplot(title = paste("Set", i), guides = FALSE)
+  stereo_pair(faults_i, col = "grey80", cex = .5, lwd = .5)
+  stereo_pair(geodesic_mean(faults_i), col = set_cols[i], lwd = 2, cex = 1.5)
+}
+```
+
+![Two sets of faults with their mean
+faults](reference/figures/README-fault_clusters-1.png)
+
+Two sets of faults with their mean faults
 
 ### Fault-Slip Inversion
 
-> structr can calculate the reduced deviatoric stress tensor from
-> fault-slip data using the direct inversion methods after Michael
-> (1984), Angelier (1990), Yamaji & Sato (2006), and Hansen (2013). This
-> allows to extract the orientation and relative magnitudes of the
-> principal stress axes.
+[structr](https://tobiste.github.io/structr/) calculates the reduced
+stress tensor from fault-slip data with the inversion methods after
+Michael (1984), Angelier (1990), Yamaji & Sato (2006), Hansen (2013),
+and WISSI. The reduced tensor gives the orientation and the relative
+magnitudes of the principal stresses.
 
-Here, we compute the reduced stress tensor using direct fault-slip
-inversion after Michael (1984) and calculate 95% confidence intervals
-using bootstrap replicates:
+Here, we use the method after Michael (1984) and calculate 95%
+confidence intervals from 1000 bootstrap replicates:
 
 ``` r
 
 set.seed(20250411)
-faults_stress <- slip_inversion(faults, n_iter = 10, method = "michael")
+faults_stress <- slip_inversion(faults, n_iter = 1000, method = "michael")
 ```
 
-Now we can visualize the slip inversion results, that are the
-orientation of principal stresses:
+Now we can plot the principal stress axes with their confidence regions.
+The stress ratio is *R* = (σ₁ − σ₂)/(σ₁ − σ₃):
 
 ``` r
 
@@ -339,7 +531,7 @@ R_CI <- round(faults_stress$R_CI, 2)
 
 stereoplot(
   title = "Principal stress axes",
-  sub = paste0("Relative stress magnitudes R = ", R_val, " | ", "95% CI: [", R_CI[1], ", ", R_CI[2], "]"),
+  sub = paste0("Stress ratio R = ", R_val, " | ", "95% CI: [", R_CI[1], ", ", R_CI[2], "]"),
   guides = FALSE
 )
 angelier(faults, col = "grey80")
@@ -352,11 +544,13 @@ text(faults_stress$principal_axes,
 )
 ```
 
-![](reference/figures/README-stereo_inversion_plot-1.png)
+![Principal stress axes with confidence
+regions](reference/figures/README-stereo_inversion_plot-1.png)
 
-You can visualize the accuracy of the slip inversion by showing the
-deviation angle (α) between the theoretical slip and the actual slip
-vector:
+Principal stress axes with confidence regions
+
+The deviation angle (α) between the predicted and the measured slip
+shows how well the stress tensor explains each fault:
 
 ``` r
 
@@ -365,8 +559,8 @@ alpha_mean <- round(faults_stress$misfit$alpha_mean)
 alpha_CI <- round(faults_stress$alpha_CI)
 
 stereoplot(
-  title = "Stress inversion accuracy",
-  sub = bquote("Average deviation" ~ bar(alpha) == .(alpha_mean) * degree ~ "\U00B1" ~ .(alpha_CI) * degree),
+  title = "Misfit of the stress inversion",
+  sub = bquote("Average deviation" ~ bar(alpha) == .(alpha_mean) * degree ~ "| 95% CI: [" * .(alpha_CI[1]) * degree * "," ~ .(alpha_CI[2]) * degree * "]"),
   guides = FALSE
 )
 angelier(faults, col = assign_col(alpha))
@@ -376,7 +570,10 @@ legend_col(
 )
 ```
 
-![](reference/figures/README-stereo_inversion_deviation-1.png)
+![Faults colored by the deviation
+angle](reference/figures/README-stereo_inversion_deviation-1.png)
+
+Faults colored by the deviation angle
 
 The azimuth of the maximum horizontal stress (in degrees) for the slip
 inversion result is:
@@ -395,6 +592,32 @@ SH(
 # faults_stress$SHmax
 # faults_stress$SHmax_CI # confidence interval
 ```
+
+How much does the result depend on the method? Run three of the
+inversions on the same faults:
+
+``` r
+
+methods <- c("Michael (1984)" = "michael", "Angelier (1990)" = "angelier", "Yamaji & Sato (2006)" = "yamaji")
+
+comparison <- sapply(methods, function(m) {
+  res <- slip_inversion(faults, method = m)
+  c(
+    R = res$stress_shape$R,
+    SHmax = res$SHmax,
+    "mean misfit (deg)" = res$misfit$alpha_mean
+  )
+})
+round(t(comparison), 2)
+#>                         R SHmax mean misfit (deg)
+#> Michael (1984)       0.90 60.81             12.25
+#> Angelier (1990)      0.94 61.67             12.55
+#> Yamaji & Sato (2006) 0.93 50.83             13.30
+```
+
+The [paleostress
+article](https://tobiste.github.io/structr/articles/paleostress.html)
+compares all methods in detail.
 
 ### Mohr Circle
 
@@ -418,14 +641,17 @@ points(stress_components[, "normal"], abs(stress_components[, "shear"]),
 )
 ```
 
-![](reference/figures/README-stereo_inversion_mohr-1.png)
+![Mohr circle with the stress on each
+fault](reference/figures/README-stereo_inversion_mohr-1.png)
+
+Mohr circle with the stress on each fault
 
 ### Strain Analysis
 
 #### 2D Strain
 
-Aspect ratio of finite strain ellipses vs orientation of long-axis
-(R_(f)/φ)
+Aspect ratio of finite strain ellipses vs orientation of their long axis
+(R_(f)/φ):
 
 ``` r
 
@@ -436,7 +662,10 @@ Rphi_plot(r = ramsay[, 1], phi = ramsay[, 2])
 elliott_plot(ramsay[, 1], ramsay[, 2], proj = "eqd")
 ```
 
-![](reference/figures/README-strain-1.png)
+![Rf/phi plot and Elliott plot with density
+contours](reference/figures/README-strain-1.png)
+
+Rf/phi plot and Elliott plot with density contours
 
 #### 3D Strain
 
@@ -453,13 +682,16 @@ flinn_plot(cbind(R_XY, R_YZ), log = TRUE, col = "#B63679", pch = 16)
 hsu_plot(cbind(R_XY, R_YZ), col = "#B63679", pch = 16)
 ```
 
-![](reference/figures/README-strain3D-1.png)
+![Flinn and Hsu diagrams of finite strain
+ellipsoids](reference/figures/README-strain3D-1.png)
+
+Flinn and Hsu diagrams of finite strain ellipsoids
 
 ### Vorticity Analysis
 
-Aspect ratio of finite strain ellipses of porphyroclasts vs orientation
-of long-axis with respect to foliation plotted in the **Rigid Grain
-Net**
+Shape factor of rigid porphyroclasts vs orientation of their long axis
+with respect to the foliation, plotted in the **Rigid Grain Net**. The
+grey band is the estimated mean kinematic vorticity number (W_(m)):
 
 ``` r
 
@@ -470,16 +702,19 @@ set.seed(20250411)
 RGN_plot(shebandowan$r, shebandowan$phi, col = assign_col(log(shebandowan$area)), pch = 16, guides = TRUE)
 ```
 
-![](reference/figures/README-rgn-1.png)
+![Rigid Grain Net with porphyroclasts colored by
+size](reference/figures/README-rgn-1.png)
+
+Rigid Grain Net with porphyroclasts colored by size
 
 ### Deformation and Velocity Gradient Tensors
 
 Define a deformation gradient tensor and deform some orientation data
-over time `t` in `i` increments:
+over the time `t`, in time steps of `i`:
 
 ``` r
 
-# Define deformation time and increments
+# Define deformation time and time step
 t <- 10
 i <- 2
 
@@ -527,7 +762,10 @@ legend(0, -1.1,
 legend_col(increments, title = "Time")
 ```
 
-![](reference/figures/README-defgrad1-1.png)
+![Stereonet with the paths of lineations during progressive
+deformation](reference/figures/README-defgrad1-1.png)
+
+Stereonet with the paths of lineations during progressive deformation
 
 Show how the orientation tensor changes during progressive deformation:
 
@@ -538,7 +776,16 @@ vollmer_plot(xl_steps, type = "b", col = assign_col(increments), pch = 16)
 hsu_plot(xl_steps, type = "b", col = assign_col(increments), pch = 16)
 ```
 
-![](reference/figures/README-defgrad2-1.png)
+![Vollmer and Hsu diagrams with the path of the orientation
+tensor](reference/figures/README-defgrad2-1.png)
+
+Vollmer and Hsu diagrams with the path of the orientation tensor
+
+## Citation
+
+If you use [structr](https://tobiste.github.io/structr/) in a
+publication, please cite the package. `citation("structr")` gives the
+reference for your installed version.
 
 ## Author
 
@@ -553,4 +800,5 @@ reproduce the issue.
 
 ## License
 
-MIT License
+MIT License. You can use, change, and share
+[structr](https://tobiste.github.io/structr/) freely, also commercially.

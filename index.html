@@ -89,22 +89,182 @@
 <!-- badges: start -->
 
 <!-- badges: end -->
-<p><a href="https://tobiste.github.io/structr/">structr</a> is a free and open-source package for R that provides tools for structural geology. The toolset includes</p>
+<p><strong>Structural geology in R: from field measurements to stereonets, statistics, stress, and strain, in one reproducible script.</strong></p>
+<p><a href="https://tobiste.github.io/structr/">structr</a> is a free and open-source R package for orientation, fault-slip, and strain data. It draws the plots you know from stereonet programs, tests what you see in them, and keeps every step in code that you can rerun, share, and publish.</p>
+<div class="float">
+<img src="reference/figures/README-overview-1.png" alt="Three stereonets made with structr: density contours of lines with the confidence region of their mean, principal stress axes inverted from fault-slip data, and lineations rotating during progressive deformation"><div class="figcaption">Three stereonets made with structr: density contours of lines with the confidence region of their mean, principal stress axes inverted from fault-slip data, and lineations rotating during progressive deformation</div>
+</div>
+<div class="section level2">
+<h2 id="why-structr">Why structr?<a class="anchor" aria-label="anchor" href="#why-structr"></a>
+</h2>
 <ul>
-<li><p>Analysis and visualization of orientation data of structural geology (including, <strong>stereographic projections</strong>, contouring, fabric plots, and statistics),</p></li>
-<li><p>Statistical analysis: spherical mean and variance, confidence regions, hypothesis tests, <strong>cluster analysis</strong> of orientation data (<code><a href="reference/sph_cluster.html">sph_cluster()</a></code>), and geodesic regression to find the <strong>best-fitting great circle or small circle</strong> through orientation data (<code><a href="reference/best_fit.html">regression_greatcircle()</a></code> and <code><a href="reference/best_fit.html">regression_smallcircle()</a></code>),</p></li>
-<li><p>Reconstruction of fabric orientations in <strong>oriented drillcores</strong> by transforming the α, β, and γ angles (<code><a href="reference/drillcore.html">drillcore_transformation()</a></code>),</p></li>
-<li><p>Deform orientation data using deformation and velocity gradient tensors: <code><a href="reference/defgrad.html">defgrad()</a></code> and <code><a href="reference/gradient.html">velgrad()</a></code></p></li>
-<li><p><strong>Stress analysis</strong>: reconstruction of stress orientation and magnitudes from fault-slip data (direct stress inversion based on <strong>Michael (1984)</strong>, <strong>Angelier (1990)</strong>, <strong>Yamaji &amp; Sato (2006)</strong>, or <strong>Hansen (2013)</strong>: <code><a href="reference/slip_inversion.html">slip_inversion()</a></code>), extracting the <strong>maximum horizontal stress</strong> of a 3D stress tensor (<code><a href="reference/SH.html">SH()</a></code>), and visualization of magnitudes of stress in the <strong>Mohr circle</strong> (<code><a href="reference/Mohr_plot.html">Mohr_plot()</a></code>),</p></li>
-<li><p>Calculation fault displacement components,</p></li>
-<li><p>Strain analysis (<strong>R</strong><sub>f</sub>/φ), contouring on the unit hyperboloid, <strong>Fry plots</strong> and <strong>Hsu plots</strong></p></li>
-<li><p>Vorticity analysis using the <strong>Rigid Grain Net</strong> method (<code><a href="reference/RGN_plot.html">RGN_plot()</a></code>), and</p></li>
-<li><p>Direct import of your field data from <strong>StraboSpot</strong> projects (<code><a href="reference/strabo.html">read_strabo_JSON()</a></code>).</p></li>
+<li><p><strong>One workflow instead of several programs.</strong> Stereonets, spherical statistics, paleostress, finite strain, vorticity, and drill core data share the same objects and functions.</p></li>
+<li><p><strong>The data type decides the math.</strong> <code><a href="reference/classes.html">Line()</a></code> and <code><a href="reference/classes.html">Plane()</a></code> are axes, <code><a href="reference/classes.html">Ray()</a></code> is a direction, and <code><a href="reference/classes.html">Pair()</a></code> and <code><a href="reference/classes.html">Fault()</a></code> keep a plane and its lineation together. Means, distances, densities, and clusters then respect the symmetry of your data.</p></li>
+<li><p><strong>Uncertainty is part of the result.</strong> You get confidence regions for mean directions, hypothesis tests, and bootstrap intervals for stress axes and stress ratios, not only a best-fit point.</p></li>
+<li><p><strong>Several methods for the same question.</strong> Compare five fault-slip inversions or three density methods on the same data, and see how much your interpretation depends on the method.</p></li>
+<li><p><strong>Reproducible and scriptable.</strong> Analyse one outcrop or a hundred with the same code, document it with Quarto or R Markdown, and combine it with any other R package.</p></li>
 </ul>
+</div>
+<div class="section level2">
+<h2 id="what-can-it-do">What can it do?<a class="anchor" aria-label="anchor" href="#what-can-it-do"></a>
+</h2>
+<table class="table">
+<colgroup>
+<col width="33%">
+<col width="33%">
+<col width="33%">
+</colgroup>
+<thead><tr>
+<th align="left">Topic</th>
+<th align="left">Features</th>
+<th align="left">Main functions</th>
+</tr></thead>
+<tbody>
+<tr>
+<td align="left"><strong>Data import</strong></td>
+<td align="left">Field data from <strong>StraboSpot</strong> projects, right-hand rule and quadrant notation, rakes, geographical and astronomical coordinates</td>
+<td align="left">
+<code><a href="reference/strabo.html">read_strabo_JSON()</a></code>, <code><a href="reference/rhr.html">rhr2dd()</a></code>, <code><a href="reference/fault-rake.html">Fault_from_rake()</a></code>
+</td>
+</tr>
+<tr>
+<td align="left"><strong><a href="https://tobiste.github.io/structr/articles/drillcores.html">Oriented drill cores</a></strong></td>
+<td align="left">Orientations from the core angles α, β, and γ</td>
+<td align="left"><code><a href="reference/drillcore.html">drillcore_transformation()</a></code></td>
+</tr>
+<tr>
+<td align="left"><strong><a href="https://tobiste.github.io/structr/articles/orientation_plots.html">Stereonets</a></strong></td>
+<td align="left">Equal-area and equal-angle projection, upper and lower hemisphere, rotated grids, great and small circles, contours, base R graphics or <a href="https://tobiste.github.io/structr/articles/ggplot.html">ggplot2</a>
+</td>
+<td align="left">
+<code><a href="reference/stereoplot.html">stereoplot()</a></code>, <code><a href="reference/stereo_contour.html">contour()</a></code>, <code><a href="reference/stereo_contour.html">image()</a></code>, <code><a href="reference/ggstereo.html">ggstereo()</a></code>
+</td>
+</tr>
+<tr>
+<td align="left"><strong><a href="https://tobiste.github.io/structr/articles/statistics.html">Statistics</a></strong></td>
+<td align="left">Arithmetic, projected, and geodesic mean, confidence regions, tests for uniformity, symmetry, and equal populations</td>
+<td align="left">
+<code><a href="reference/stats.html">sph_mean()</a></code>, <code><a href="reference/geodesic-mean.html">geodesic_mean()</a></code>, <code><a href="reference/confidence_ellipse.html">confidence_ellipse()</a></code>, <code><a href="reference/rotational_symmetry_test.html">rotational_symmetry_test()</a></code>, <code><a href="reference/wellner.html">wellner()</a></code>
+</td>
+</tr>
+<tr>
+<td align="left"><strong>Distributions</strong></td>
+<td align="left">Fitting and random samples for von Mises-Fisher, Watson, Bingham, and Kent distributions, Q-Q plots</td>
+<td align="left">
+<code><a href="reference/dist.mle.html">vmf_MLE()</a></code>, <code><a href="reference/bingham_MLE.html">bingham_MLE()</a></code>, <code><a href="reference/kent.html">rkent()</a></code>, <code><a href="reference/qqplot.html">qqplot()</a></code>
+</td>
+</tr>
+<tr>
+<td align="left"><strong>Clusters</strong></td>
+<td align="left">Clusters of lines, planes, and faults, with a given or an automatic number of clusters</td>
+<td align="left">
+<code><a href="reference/sph_cluster.html">sph_cluster()</a></code>, <code><a href="reference/sph_cluster_modes.html">sph_cluster_modes()</a></code>
+</td>
+</tr>
+<tr>
+<td align="left"><strong><a href="https://tobiste.github.io/structr/articles/regression.html">Regression</a></strong></td>
+<td align="left">Best-fit great and small circles</td>
+<td align="left">
+<code><a href="reference/best_fit.html">regression_greatcircle()</a></code>, <code><a href="reference/best_fit.html">regression_smallcircle()</a></code>
+</td>
+</tr>
+<tr>
+<td align="left"><strong>Fabrics</strong></td>
+<td align="left">Orientation tensor, Vollmer, Woodcock, Hsu, and Flinn diagrams</td>
+<td align="left">
+<code><a href="reference/ortensor.html">ortensor()</a></code>, <code><a href="reference/vollmer-plot.html">vollmer_plot()</a></code>, <code><a href="reference/woodcock_plot.html">woodcock_plot()</a></code>, <code><a href="reference/hsu_plot.html">hsu_plot()</a></code>, <code><a href="reference/flinn_plot.html">flinn_plot()</a></code>
+</td>
+</tr>
+<tr>
+<td align="left"><strong><a href="https://tobiste.github.io/structr/articles/paleostress.html">Faults and paleostress</a></strong></td>
+<td align="left">P and T axes, stress inversion after <strong>Michael (1984)</strong>, <strong>Angelier (1990)</strong>, <strong>Yamaji &amp; Sato (2006)</strong>, <strong>Hansen (2013)</strong>, and WISSI, maximum horizontal stress, focal mechanisms</td>
+<td align="left">
+<code><a href="reference/slip_inversion.html">slip_inversion()</a></code>, <code><a href="reference/Fault_PT.html">Fault_PT()</a></code>, <code><a href="reference/SH.html">SH()</a></code>, <code><a href="reference/stereo_fms.html">stereo_fms()</a></code>
+</td>
+</tr>
+<tr>
+<td align="left"><strong><a href="https://tobiste.github.io/structr/articles/mohr.html">Stress</a></strong></td>
+<td align="left">Mohr circles, normal and shear stress, slip and dilatation tendency</td>
+<td align="left">
+<code><a href="reference/Mohr_plot.html">Mohr_plot()</a></code>, <code><a href="reference/sigma-comp.html">sigma2shearnorm()</a></code>, <code><a href="reference/stress-comp.html">slip_tendency()</a></code>
+</td>
+</tr>
+<tr>
+<td align="left"><strong><a href="https://tobiste.github.io/structr/articles/fault_offsets.html">Fault offsets</a></strong></td>
+<td align="left">Displacement tensors and their components</td>
+<td align="left"><code><a href="reference/fault-tensor.html">displacement_tensor()</a></code></td>
+</tr>
+<tr>
+<td align="left"><strong><a href="https://tobiste.github.io/structr/articles/strain.html">Strain and vorticity</a></strong></td>
+<td align="left">R<sub>f</sub>/φ and Elliott plots with contours on the unit hyperboloid, mean strain ellipse, <strong>Rigid Grain Net</strong>
+</td>
+<td align="left">
+<code><a href="reference/Rphi_plot.html">Rphi_plot()</a></code>, <code><a href="reference/Rphi_polar_plot.html">elliott_plot()</a></code>, <code><a href="reference/mean_strain_ellipse.html">mean_strain_ellipse()</a></code>, <code><a href="reference/RGN_plot.html">RGN_plot()</a></code>
+</td>
+</tr>
+<tr>
+<td align="left"><strong><a href="https://tobiste.github.io/structr/articles/deformation.html">Deformation</a></strong></td>
+<td align="left">Deformation and velocity gradient tensors, progressive deformation of orientation data, flow apophyses</td>
+<td align="left">
+<code><a href="reference/defgrad.html">defgrad()</a></code>, <code><a href="reference/gradient.html">velgrad()</a></code>, <code><a href="reference/vecmath.html">transform_linear()</a></code>, <code><a href="reference/vorticity.html">flow_apophyses()</a></code>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="section level2">
+<h2 id="how-does-it-compare">How does it compare?<a class="anchor" aria-label="anchor" href="#how-does-it-compare"></a>
+</h2>
+<p>Established programs are excellent at what they were made for. <a href="https://tobiste.github.io/structr/">structr</a> is made for analyses that go beyond a single plot, or that need to be repeated and documented.</p>
+<table class="table">
+<colgroup>
+<col width="33%">
+<col width="33%">
+<col width="33%">
+</colgroup>
+<thead><tr>
+<th align="left">Software</th>
+<th align="left">Made for</th>
+<th align="left">How <a href="https://tobiste.github.io/structr/">structr</a> differs</th>
+</tr></thead>
+<tbody>
+<tr>
+<td align="left"><a href="https://www.rickallmendinger.net/programs" class="external-link">Stereonet</a></td>
+<td align="left">Interactive stereonets with contours, rose diagrams, mean vectors, and Bingham axes</td>
+<td align="left">Scripted instead of interactive, with hypothesis tests, distribution fitting, paleostress, and strain analysis in the same package</td>
+</tr>
+<tr>
+<td align="left">
+<a href="https://vollmerf.github.io/orient" class="external-link">Orient</a> and <a href="https://vollmerf.github.io/ellipsefit" class="external-link">EllipseFit</a>
+</td>
+<td align="left">Two interactive programs, for orientation data and for strain and fabric analysis</td>
+<td align="left">Orientation and strain data in one environment, with open source code (MIT license) that you can inspect, change, and share</td>
+</tr>
+<tr>
+<td align="left">
+<a href="https://www.rickallmendinger.net/faultkin" class="external-link">FaultKin</a> and <a href="https://www.africamuseum.be/publication_docs/EGU2012-5899_Delvaux_Win-Tensor4.0.pdf" class="external-link">Win-Tensor</a>
+</td>
+<td align="left">Interactive kinematic analysis and stress reconstruction from fault-slip data</td>
+<td align="left">Five inversion methods with one syntax, plus clustering and averaging of whole faults (plane, slip, and sense)</td>
+</tr>
+<tr>
+<td align="left"><a href="https://mtex-toolbox.github.io/" class="external-link">MTEX</a></td>
+<td align="left">Crystallographic textures and EBSD data</td>
+<td align="left">Field-scale structures: planes, lines, and faults in geological notation</td>
+</tr>
+<tr>
+<td align="left"><a href="https://pypi.org/project/apsg/" class="external-link">APSG</a></td>
+<td align="left">Structural geology in Python</td>
+<td align="left">Structural geology in R</td>
+</tr>
+</tbody>
+</table>
+<p><strong>When to use something else:</strong> To digitize points or to explore a dataset by mouse, an interactive program is quicker. For EBSD maps and orientation distribution functions of crystals, use MTEX.</p>
 <blockquote>
 <p>[!CAUTION]</p>
 <p>The {structr} package is all about structures in 3D. For analyzing orientations in 2D (statistics, rose diagrams, etc.), check out the <a href="https://github.com/tobiste/tectonicr" class="external-link">tectonicr</a> package!</p>
 </blockquote>
+</div>
 <div class="section level2">
 <h2 id="installation">Installation<a class="anchor" aria-label="anchor" href="#installation"></a>
 </h2>
@@ -116,19 +276,43 @@
 <div class="section level2">
 <h2 id="documentation">Documentation<a class="anchor" aria-label="anchor" href="#documentation"></a>
 </h2>
-<p>The detailed documentation can be found at <a href="https://tobiste.github.io/structr/" class="uri">https://tobiste.github.io/structr/</a></p>
+<p>The detailed documentation can be found at <a href="https://tobiste.github.io/structr/" class="uri">https://tobiste.github.io/structr/</a>. New to the package? Start with <a href="https://tobiste.github.io/structr/articles/structr.html">Get started</a>. Coming from a stereonet program? See <a href="https://tobiste.github.io/structr/articles/orientation_plots.html">Orientation Plots</a>.</p>
 </div>
 <div class="section level2">
 <h2 id="examples">Examples<a class="anchor" aria-label="anchor" href="#examples"></a>
 </h2>
-<p>These are some basic examples which show you what you can do with {structr}. First we load the package</p>
+<p>These basic examples show what you can do with <a href="https://tobiste.github.io/structr/">structr</a>. First, we load the package:</p>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://tobiste.github.io/structr/">structr</a></span><span class="op">)</span></span></code></pre></div>
 <div class="section level3">
-<h3 id="stereographic-and-equal-area-projection">Stereographic and Equal-Area Projection<a class="anchor" aria-label="anchor" href="#stereographic-and-equal-area-projection"></a>
+<h3 id="orientation-data">Orientation Data<a class="anchor" aria-label="anchor" href="#orientation-data"></a>
+</h3>
+<p>Define your measurements with the type that fits them. Planes are given as dip direction and dip, lines as azimuth and plunge:</p>
+<div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">bedding_plane</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/classes.html">Plane</a></span><span class="op">(</span><span class="fl">120</span>, <span class="fl">50</span><span class="op">)</span></span>
+<span><span class="va">striae</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/classes.html">Line</a></span><span class="op">(</span><span class="fl">110</span>, <span class="fl">48</span><span class="op">)</span></span>
+<span></span>
+<span><span class="co"># angle between the line and the pole to the plane</span></span>
+<span><span class="fu"><a href="reference/vector-angle.html">angle</a></span><span class="op">(</span><span class="va">striae</span>, <span class="va">bedding_plane</span><span class="op">)</span></span>
+<span><span class="co">#&gt; [1] 88.4464</span></span>
+<span></span>
+<span><span class="co"># a fault from its plane and rake</span></span>
+<span><span class="fu"><a href="reference/fault-rake.html">Fault_from_rake</a></span><span class="op">(</span><span class="va">bedding_plane</span>, rake <span class="op">=</span> <span class="fl">80</span><span class="op">)</span></span>
+<span><span class="co">#&gt; Fault object (n = 1):</span></span>
+<span><span class="co">#&gt; dip_direction           dip       azimuth        plunge         sense </span></span>
+<span><span class="co">#&gt;     120.00000      50.00000     104.66019      48.97354       1.00000</span></span>
+<span></span>
+<span><span class="co"># bedding and lineation measured in an oriented drill core (azimuth 225, inclination 45)</span></span>
+<span><span class="fu"><a href="reference/drillcore.html">drillcore_transformation</a></span><span class="op">(</span><span class="fl">225</span>, <span class="fl">45</span>, alpha <span class="op">=</span> <span class="fl">60</span>, beta <span class="op">=</span> <span class="fl">320</span>, gamma <span class="op">=</span> <span class="fl">20</span><span class="op">)</span></span>
+<span><span class="co">#&gt; Pair object (n = 1):</span></span>
+<span><span class="co">#&gt; dip_direction           dip       azimuth        plunge </span></span>
+<span><span class="co">#&gt;      25.00392      70.02959      71.82534      62.02936</span></span></code></pre></div>
+</div>
+<div class="section level3">
+<h3 id="equal-area-and-stereographic-projection">Equal-Area and Stereographic Projection<a class="anchor" aria-label="anchor" href="#equal-area-and-stereographic-projection"></a>
 </h3>
 <p>Plot orientation data in equal-area, lower hemisphere projection:</p>
-<div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># load some example data</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/utils/data.html" class="external-link">data</a></span><span class="op">(</span><span class="st">"example_planes"</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/utils/data.html" class="external-link">data</a></span><span class="op">(</span><span class="st">"example_lines"</span><span class="op">)</span></span>
@@ -146,17 +330,19 @@
 <span></span>
 <span><span class="co"># add a legend</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/graphics/legend.html" class="external-link">legend</a></span><span class="op">(</span><span class="st">"topright"</span>, legend <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Lines"</span>, <span class="st">"Planes"</span><span class="op">)</span>, col <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"#B63679"</span>, <span class="st">"#000004"</span><span class="op">)</span>, pch <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">19</span>, <span class="fl">1</span><span class="op">)</span>, cex <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span></code></pre></div>
-<p><img src="reference/figures/README-stereo-1.png"></p>
+<div class="float">
+<img src="reference/figures/README-stereo-1.png" alt="Equal-area projection of the example lines and poles to planes"><div class="figcaption">Equal-area projection of the example lines and poles to planes</div>
+</div>
 </div>
 <div class="section level3">
 <h3 id="manipulate-projection-and-grid">Manipulate projection and grid<a class="anchor" aria-label="anchor" href="#manipulate-projection-and-grid"></a>
 </h3>
-<p>The default projection is the equal-area projection into the lower hemisphere. Grid lines are disabled by default. You can change these settings either directly in the <code><a href="reference/stereoplot.html">stereoplot()</a></code> function using the parameters <code>upper.hem</code>, <code>earea</code>, and <code>guides</code> or set global definitions.</p>
+<p>By default, <code><a href="reference/stereoplot.html">stereoplot()</a></code> draws an equal-area projection into the lower hemisphere, without grid lines. You can change this for a single plot with the arguments <code>upper.hem</code>, <code>earea</code>, and <code>guides</code>, or for all plots with the global options, e.g. <code>options(structr.upper.hem = TRUE)</code>.</p>
 <blockquote>
 <p>[!TIP]</p>
 <p>The grid can also be rotated to a specified orientation by setting the parameter <code>center</code>. In the example below, we fix the grid in the mean of the example line data:</p>
 </blockquote>
-<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">ml</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/stats.html">sph_mean</a></span><span class="op">(</span><span class="va">example_lines</span><span class="op">)</span></span>
 <span></span>
 <span><span class="fu"><a href="reference/stereoplot.html">stereoplot</a></span><span class="op">(</span></span>
@@ -166,13 +352,15 @@
 <span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/graphics/points.html" class="external-link">points</a></span><span class="op">(</span><span class="va">example_lines</span>, col <span class="op">=</span> <span class="st">"#B63679"</span>, pch <span class="op">=</span> <span class="fl">19</span>, cex <span class="op">=</span> <span class="fl">.5</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/graphics/points.html" class="external-link">points</a></span><span class="op">(</span><span class="va">example_planes</span>, col <span class="op">=</span> <span class="st">"#000004"</span>, pch <span class="op">=</span> <span class="fl">1</span>, cex <span class="op">=</span> <span class="fl">.5</span><span class="op">)</span></span></code></pre></div>
-<p><img src="reference/figures/README-stereo_grid-1.png"></p>
+<div class="float">
+<img src="reference/figures/README-stereo_grid-1.png" alt="Equal-area projection with the grid rotated into the mean of the lines"><div class="figcaption">Equal-area projection with the grid rotated into the mean of the lines</div>
+</div>
 </div>
 <div class="section level3">
 <h3 id="density-on-a-sphere">Density on a Sphere<a class="anchor" aria-label="anchor" href="#density-on-a-sphere"></a>
 </h3>
-<p>Density shown by contour lines:</p>
-<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
+<p>Density shown by contour lines. By default, this is a kernel density estimate with a von Mises-Fisher kernel, in multiples of the uniform density. Its bandwidth adapts to your data by cross-validation:</p>
+<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/graphics/par.html" class="external-link">par</a></span><span class="op">(</span>mfrow <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">2</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="fu"><a href="reference/stereo_contour.html">contour</a></span><span class="op">(</span><span class="va">example_planes</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/graphics/points.html" class="external-link">points</a></span><span class="op">(</span><span class="va">example_planes</span>, col <span class="op">=</span> <span class="st">"grey"</span>, cex <span class="op">=</span> <span class="fl">.5</span><span class="op">)</span></span>
@@ -181,9 +369,11 @@
 <span><span class="fu"><a href="reference/stereo_contour.html">contour</a></span><span class="op">(</span><span class="va">example_lines</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/graphics/points.html" class="external-link">points</a></span><span class="op">(</span><span class="va">example_lines</span>, col <span class="op">=</span> <span class="st">"grey"</span>, cex <span class="op">=</span> <span class="fl">.5</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/graphics/title.html" class="external-link">title</a></span><span class="op">(</span>main <span class="op">=</span> <span class="st">"Lines"</span><span class="op">)</span></span></code></pre></div>
-<p><img src="reference/figures/README-stereo_density_lines-1.png"></p>
+<div class="float">
+<img src="reference/figures/README-stereo_density_lines-1.png" alt="Contour lines of the density of planes and lines"><div class="figcaption">Contour lines of the density of planes and lines</div>
+</div>
 <p>or as filled contours:</p>
-<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/graphics/par.html" class="external-link">par</a></span><span class="op">(</span>mfrow <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">2</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="fu"><a href="reference/stereo_contour.html">image</a></span><span class="op">(</span><span class="va">example_planes</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/graphics/points.html" class="external-link">points</a></span><span class="op">(</span><span class="va">example_planes</span>, col <span class="op">=</span> <span class="st">"grey"</span>, cex <span class="op">=</span> <span class="fl">.5</span><span class="op">)</span></span>
@@ -192,13 +382,29 @@
 <span><span class="fu"><a href="reference/stereo_contour.html">image</a></span><span class="op">(</span><span class="va">example_lines</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/graphics/points.html" class="external-link">points</a></span><span class="op">(</span><span class="va">example_lines</span>, col <span class="op">=</span> <span class="st">"grey"</span>, cex <span class="op">=</span> <span class="fl">.5</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/graphics/title.html" class="external-link">title</a></span><span class="op">(</span>main <span class="op">=</span> <span class="st">"Lines"</span><span class="op">)</span></span></code></pre></div>
-<p><img src="reference/figures/README-stereo_density_img-1.png"></p>
+<div class="float">
+<img src="reference/figures/README-stereo_density_img-1.png" alt="Filled density contours of planes and lines"><div class="figcaption">Filled density contours of planes and lines</div>
+</div>
+<p>You can also use a de la Vallée Poussin kernel (Schaeben, 1997), or the classical method of Kamb (1959):</p>
+<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/graphics/par.html" class="external-link">par</a></span><span class="op">(</span>mfrow <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">3</span><span class="op">)</span>, mar <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">1</span>, <span class="fl">3</span>, <span class="fl">1</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="fu"><a href="reference/stereo_contour.html">image</a></span><span class="op">(</span><span class="va">example_planes</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/graphics/title.html" class="external-link">title</a></span><span class="op">(</span>main <span class="op">=</span> <span class="st">"von Mises-Fisher (default)"</span><span class="op">)</span></span>
+<span></span>
+<span><span class="fu"><a href="reference/stereo_contour.html">image</a></span><span class="op">(</span><span class="va">example_planes</span>, density.params <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>kernel <span class="op">=</span> <span class="st">"poussin"</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/graphics/title.html" class="external-link">title</a></span><span class="op">(</span>main <span class="op">=</span> <span class="st">"de la Vallée Poussin"</span><span class="op">)</span></span>
+<span></span>
+<span><span class="fu"><a href="reference/stereo_contour.html">image</a></span><span class="op">(</span><span class="va">example_planes</span>, density.params <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>kamb <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/graphics/title.html" class="external-link">title</a></span><span class="op">(</span>main <span class="op">=</span> <span class="st">"Kamb"</span><span class="op">)</span></span></code></pre></div>
+<div class="float">
+<img src="reference/figures/README-stereo_density_kernels-1.png" alt="Density of the planes with three different methods"><div class="figcaption">Density of the planes with three different methods</div>
+</div>
 </div>
 <div class="section level3">
 <h3 id="spherical-statistics">Spherical Statistics<a class="anchor" aria-label="anchor" href="#spherical-statistics"></a>
 </h3>
-<p>Calculation of arithmetic mean, geodesic mean, confidence cones and eigenvectors… and plotting them in the equal-area projection:</p>
-<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
+<p>Calculate the arithmetic mean, the geodesic mean, the confidence region of the mean, and the eigenvectors, and plot them in the equal-area projection:</p>
+<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">planes_mean</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/stats.html">sph_mean</a></span><span class="op">(</span><span class="va">example_planes</span><span class="op">)</span></span>
 <span><span class="va">planes_geomean</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/geodesic-mean.html">geodesic_mean</a></span><span class="op">(</span><span class="va">example_planes</span><span class="op">)</span></span>
 <span><span class="va">planes_eig</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/ot_eigen.html">ot_eigen</a></span><span class="op">(</span><span class="va">example_planes</span><span class="op">)</span><span class="op">$</span><span class="va">vectors</span></span>
@@ -231,17 +437,51 @@
 <span><span class="fu"><a href="https://rdrr.io/r/graphics/legend.html" class="external-link">legend</a></span><span class="op">(</span></span>
 <span>  <span class="fl">0</span>, <span class="op">-</span><span class="fl">1.1</span>,</span>
 <span>  xjust <span class="op">=</span> <span class="fl">.5</span>,</span>
-<span>  legend <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Arithmetic mean"</span>, <span class="st">"95% confidence cone"</span>, <span class="st">"63% data cone"</span><span class="op">)</span>,</span>
+<span>  legend <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Arithmetic mean"</span>, <span class="st">"95% confidence region"</span>, <span class="st">"63% data cone"</span><span class="op">)</span>,</span>
 <span>  col <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"#B63679"</span>, <span class="st">"#E65164FF"</span>, <span class="st">"#FB8861FF"</span><span class="op">)</span>,</span>
 <span>  pch <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">19</span>, <span class="cn">NA</span>, <span class="cn">NA</span><span class="op">)</span>, lty <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="cn">NA</span>, <span class="fl">1</span>, <span class="fl">1</span><span class="op">)</span>, cex <span class="op">=</span> <span class="fl">.75</span></span>
 <span><span class="op">)</span></span></code></pre></div>
-<p><img src="reference/figures/README-stats-1.png"></p>
+<div class="float">
+<img src="reference/figures/README-stats-1.png" alt="Stereonets with means, eigenvectors, the confidence region, and the 63% data cone"><div class="figcaption">Stereonets with means, eigenvectors, the confidence region, and the 63% data cone</div>
+</div>
+</div>
+<div class="section level3">
+<h3 id="hypothesis-tests">Hypothesis Tests<a class="anchor" aria-label="anchor" href="#hypothesis-tests"></a>
+</h3>
+<p>Is the fabric a cluster or a girdle? <code><a href="reference/rotational_symmetry_test.html">rotational_symmetry_test()</a></code> tests both against the data (Bachmann et al., 2010):</p>
+<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="reference/rotational_symmetry_test.html">rotational_symmetry_test</a></span><span class="op">(</span><span class="va">example_planes</span><span class="op">)</span></span>
+<span><span class="co">#&gt; $bipolar</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt;  Test of bipolar symmetry (large-sample)</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; statistic = 73.655, df = 2, p-value &lt; 2.2e-16</span></span>
+<span><span class="co">#&gt; critical value (95% confidence level) = 5.9915</span></span>
+<span><span class="co">#&gt; null hypothesis rejected at the 95% confidence level: yes</span></span>
+<span><span class="co">#&gt; further statistics:</span></span>
+<span><span class="co">#&gt;    lambda1    lambda2    lambda3 </span></span>
+<span><span class="co">#&gt; 0.62975929 0.28812045 0.08212026 </span></span>
+<span><span class="co">#&gt; source: Bachmann et al. (2010) </span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; $girdle</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt;  Test of girdle symmetry (large-sample)</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; statistic = 54.541, df = 2, p-value = 1.434e-12</span></span>
+<span><span class="co">#&gt; critical value (95% confidence level) = 5.9915</span></span>
+<span><span class="co">#&gt; null hypothesis rejected at the 95% confidence level: yes</span></span>
+<span><span class="co">#&gt; further statistics:</span></span>
+<span><span class="co">#&gt;    lambda1    lambda2    lambda3 </span></span>
+<span><span class="co">#&gt; 0.62975929 0.28812045 0.08212026 </span></span>
+<span><span class="co">#&gt; source: Bachmann et al. (2010)</span></span></code></pre></div>
+<p>Both are rejected here: the poles to the planes form neither a rotationally symmetric cluster nor a rotationally symmetric girdle.</p>
 </div>
 <div class="section level3">
 <h3 id="orientation-tensor-and-fabric-plots">Orientation Tensor and Fabric Plots<a class="anchor" aria-label="anchor" href="#orientation-tensor-and-fabric-plots"></a>
 </h3>
-<p>The shape parameters of the orientation tensor of the above examples planes and lines can be visualized in two ways:</p>
-<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
+<p>The shape of the orientation tensor of the example planes and lines can be visualized in a Vollmer and a Hsu diagram:</p>
+<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/graphics/par.html" class="external-link">par</a></span><span class="op">(</span>mfrow <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">2</span><span class="op">)</span>, xpd <span class="op">=</span> <span class="cn">NA</span><span class="op">)</span></span>
 <span><span class="fu"><a href="reference/vollmer-plot.html">vollmer_plot</a></span><span class="op">(</span><span class="va">example_planes</span>, col <span class="op">=</span> <span class="st">"#000004"</span>, pch <span class="op">=</span> <span class="fl">16</span><span class="op">)</span></span>
 <span><span class="fu"><a href="reference/vollmer-plot.html">vollmer_plot</a></span><span class="op">(</span><span class="va">example_lines</span>, col <span class="op">=</span> <span class="st">"#B63679FF"</span>, pch <span class="op">=</span> <span class="fl">16</span>, add <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
@@ -254,13 +494,15 @@
 <span>  xjust <span class="op">=</span> <span class="fl">.5</span>, horiz <span class="op">=</span> <span class="cn">TRUE</span>, xpd <span class="op">=</span> <span class="cn">NA</span>,</span>
 <span>  legend <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Planes"</span>, <span class="st">"Lines"</span><span class="op">)</span>, col <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"#000004"</span>, <span class="st">"#B63679FF"</span><span class="op">)</span>, pch <span class="op">=</span> <span class="fl">16</span></span>
 <span><span class="op">)</span></span></code></pre></div>
-<p><img src="reference/figures/README-stereo_ortensor-1.png"></p>
+<div class="float">
+<img src="reference/figures/README-stereo_ortensor-1.png" alt="Vollmer and Hsu diagrams of the example planes and lines"><div class="figcaption">Vollmer and Hsu diagrams of the example planes and lines</div>
+</div>
 </div>
 <div class="section level3">
 <h3 id="best-fit-great--and-small-circles-geodesic-regression">Best-fit Great- and Small-Circles (Geodesic Regression)<a class="anchor" aria-label="anchor" href="#best-fit-great--and-small-circles-geodesic-regression"></a>
 </h3>
-<p>Finds the best-fit great or small-circle for a given set of vectors by applying geodesic regression:</p>
-<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
+<p>Find the best-fit great or small circle for a set of vectors with geodesic regression:</p>
+<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">20250411</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/utils/data.html" class="external-link">data</a></span><span class="op">(</span><span class="st">"gray_example"</span><span class="op">)</span></span>
 <span><span class="va">cleavage</span> <span class="op">&lt;-</span> <span class="va">gray_example</span><span class="op">[</span><span class="fl">1</span><span class="op">:</span><span class="fl">8</span>, <span class="op">]</span></span>
@@ -273,7 +515,7 @@
 <span><span class="va">bedding_sc</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/best_fit.html">regression_smallcircle</a></span><span class="op">(</span><span class="va">bedding</span><span class="op">)</span></span>
 <span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/graphics/par.html" class="external-link">par</a></span><span class="op">(</span>mfrow <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">2</span><span class="op">)</span>, xpd <span class="op">=</span> <span class="cn">NA</span><span class="op">)</span></span>
-<span><span class="fu"><a href="reference/stereoplot.html">stereoplot</a></span><span class="op">(</span>title <span class="op">=</span> <span class="st">"Best greatcircle"</span>, guides <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
+<span><span class="fu"><a href="reference/stereoplot.html">stereoplot</a></span><span class="op">(</span>title <span class="op">=</span> <span class="st">"Best great circle"</span>, guides <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
 <span><span class="fu"><a href="reference/lines.html">lines</a></span><span class="op">(</span><span class="va">cleavage_gc</span><span class="op">$</span><span class="va">vec</span>, col <span class="op">=</span> <span class="st">"#000004FF"</span><span class="op">)</span></span>
 <span><span class="fu"><a href="reference/lines.html">lines</a></span><span class="op">(</span><span class="va">bedding_gc</span><span class="op">$</span><span class="va">vec</span>, col <span class="op">=</span> <span class="st">"#B63679"</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/graphics/points.html" class="external-link">points</a></span><span class="op">(</span><span class="va">cleavage</span>, col <span class="op">=</span> <span class="st">"#1D1147"</span><span class="op">)</span></span>
@@ -283,10 +525,10 @@
 <span>  <span class="fl">0</span>, <span class="op">-</span><span class="fl">1.1</span>,</span>
 <span>  xjust <span class="op">=</span> <span class="fl">.5</span>,</span>
 <span>  col <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"#000004FF"</span>, <span class="st">"#B63679"</span><span class="op">)</span>,</span>
-<span>  lty <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">1</span><span class="op">)</span>, legend <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Cleavage greatcircle"</span>, <span class="st">"Bedding greatcircle"</span><span class="op">)</span>, bg <span class="op">=</span> <span class="st">"white"</span></span>
+<span>  lty <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">1</span><span class="op">)</span>, legend <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Cleavage great circle"</span>, <span class="st">"Bedding great circle"</span><span class="op">)</span>, bg <span class="op">=</span> <span class="st">"white"</span></span>
 <span><span class="op">)</span></span>
 <span></span>
-<span><span class="fu"><a href="reference/stereoplot.html">stereoplot</a></span><span class="op">(</span>title <span class="op">=</span> <span class="st">"Best smallcircle"</span>, guides <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
+<span><span class="fu"><a href="reference/stereoplot.html">stereoplot</a></span><span class="op">(</span>title <span class="op">=</span> <span class="st">"Best small circle"</span>, guides <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
 <span><span class="fu"><a href="reference/lines.html">lines</a></span><span class="op">(</span><span class="va">cleavage_sc</span><span class="op">$</span><span class="va">vec</span>, <span class="va">cleavage_sc</span><span class="op">$</span><span class="va">cone</span>, col <span class="op">=</span> <span class="st">"#000004FF"</span><span class="op">)</span></span>
 <span><span class="fu"><a href="reference/lines.html">lines</a></span><span class="op">(</span><span class="va">bedding_sc</span><span class="op">$</span><span class="va">vec</span>, <span class="va">bedding_sc</span><span class="op">$</span><span class="va">cone</span>, col <span class="op">=</span> <span class="st">"#B63679"</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/graphics/points.html" class="external-link">points</a></span><span class="op">(</span><span class="va">cleavage</span>, col <span class="op">=</span> <span class="st">"#1D1147"</span><span class="op">)</span></span>
@@ -294,15 +536,17 @@
 <span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/graphics/legend.html" class="external-link">legend</a></span><span class="op">(</span><span class="fl">0</span>, <span class="op">-</span><span class="fl">1.1</span>,</span>
 <span>  xjust <span class="op">=</span> <span class="fl">.5</span>,</span>
-<span>  col <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"#000004FF"</span>, <span class="st">"#B63679"</span><span class="op">)</span>, lty <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">1</span><span class="op">)</span>, legend <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Cleavage smallcircle"</span>, <span class="st">"Bedding smallcircle"</span><span class="op">)</span>, bg <span class="op">=</span> <span class="st">"white"</span></span>
+<span>  col <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"#000004FF"</span>, <span class="st">"#B63679"</span><span class="op">)</span>, lty <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">1</span><span class="op">)</span>, legend <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Cleavage small circle"</span>, <span class="st">"Bedding small circle"</span><span class="op">)</span>, bg <span class="op">=</span> <span class="st">"white"</span></span>
 <span><span class="op">)</span></span></code></pre></div>
-<p><img src="reference/figures/README-bestfit-1.png"></p>
+<div class="float">
+<img src="reference/figures/README-bestfit-1.png" alt="Best-fit great and small circles of cleavage and bedding"><div class="figcaption">Best-fit great and small circles of cleavage and bedding</div>
+</div>
 </div>
 <div class="section level3">
 <h3 id="fault-plots">Fault Plots<a class="anchor" aria-label="anchor" href="#fault-plots"></a>
 </h3>
-<p>Graphical representation of fault-slip data using Angelier plot (slip vector on fault plane great circle) and Hoeppener plot (fault slip vector projected on pole to fault plane):</p>
-<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
+<p>Graphical representation of fault-slip data using the Angelier plot (slip vector on fault plane great circle) and the Hoeppener plot (fault slip vector projected on pole to fault plane):</p>
+<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/data.html" class="external-link">data</a></span><span class="op">(</span><span class="st">"angelier1990"</span><span class="op">)</span></span>
 <span><span class="va">faults</span> <span class="op">&lt;-</span> <span class="va">angelier1990</span><span class="op">$</span><span class="va">TYM</span></span>
 <span></span>
@@ -312,27 +556,60 @@
 <span></span>
 <span><span class="fu"><a href="reference/stereoplot.html">stereoplot</a></span><span class="op">(</span>title <span class="op">=</span> <span class="st">"Hoeppener plot"</span>, guides <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
 <span><span class="fu"><a href="reference/fault-plot.html">hoeppener</a></span><span class="op">(</span><span class="va">faults</span>, points <span class="op">=</span> <span class="cn">FALSE</span>, col <span class="op">=</span> <span class="st">"grey20"</span><span class="op">)</span></span></code></pre></div>
-<p><img src="reference/figures/README-stereo_faults-1.png"></p>
+<div class="float">
+<img src="reference/figures/README-stereo_faults-1.png" alt="Angelier plot and Hoeppener plot of the same faults"><div class="figcaption">Angelier plot and Hoeppener plot of the same faults</div>
+</div>
+</div>
+<div class="section level3">
+<h3 id="clusters-and-means-of-faults">Clusters and Means of Faults<a class="anchor" aria-label="anchor" href="#clusters-and-means-of-faults"></a>
+</h3>
+<p>Because a fault is a single object, its plane, slip direction, and sense are averaged and clustered together. Here, <code><a href="reference/sph_cluster.html">sph_cluster()</a></code> finds two sets in the 80 faults of the example data <code>simongomez</code>, and <code><a href="reference/geodesic-mean.html">geodesic_mean()</a></code> gives the mean fault of each set:</p>
+<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/data.html" class="external-link">data</a></span><span class="op">(</span><span class="st">"simongomez"</span><span class="op">)</span></span>
+<span><span class="va">fault_sets</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/sph_cluster.html">sph_cluster</a></span><span class="op">(</span><span class="va">simongomez</span>, k <span class="op">=</span> <span class="fl">2</span><span class="op">)</span><span class="op">$</span><span class="va">cluster</span></span>
+<span></span>
+<span><span class="co"># the two sets separate the sinistral from the dextral faults</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/table.html" class="external-link">table</a></span><span class="op">(</span>sense <span class="op">=</span> <span class="fu"><a href="reference/Fault_components.html">Fault_sense</a></span><span class="op">(</span><span class="va">simongomez</span><span class="op">)</span>, set <span class="op">=</span> <span class="va">fault_sets</span><span class="op">)</span></span>
+<span><span class="co">#&gt;                    set</span></span>
+<span><span class="co">#&gt; sense                1  2</span></span>
+<span><span class="co">#&gt;   Sinistral         54  0</span></span>
+<span><span class="co">#&gt;   Normal-sinistral   1  0</span></span>
+<span><span class="co">#&gt;   Normal             4  2</span></span>
+<span><span class="co">#&gt;   Normal-dextral     0  6</span></span>
+<span><span class="co">#&gt;   Dextral            0 13</span></span>
+<span><span class="co">#&gt;   Reverse-dextral    0  0</span></span>
+<span><span class="co">#&gt;   Reverse            0  0</span></span>
+<span><span class="co">#&gt;   Reverse-sinistral  0  0</span></span>
+<span></span>
+<span><span class="va">set_cols</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"#000004"</span>, <span class="st">"#B63679"</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/graphics/par.html" class="external-link">par</a></span><span class="op">(</span>mfrow <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">2</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="kw">for</span> <span class="op">(</span><span class="va">i</span> <span class="kw">in</span> <span class="fl">1</span><span class="op">:</span><span class="fl">2</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="va">faults_i</span> <span class="op">&lt;-</span> <span class="va">simongomez</span><span class="op">[</span><span class="va">fault_sets</span> <span class="op">==</span> <span class="va">i</span>, <span class="op">]</span></span>
+<span>  <span class="fu"><a href="reference/stereoplot.html">stereoplot</a></span><span class="op">(</span>title <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste</a></span><span class="op">(</span><span class="st">"Set"</span>, <span class="va">i</span><span class="op">)</span>, guides <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
+<span>  <span class="fu"><a href="reference/stereo-pair.html">stereo_pair</a></span><span class="op">(</span><span class="va">faults_i</span>, col <span class="op">=</span> <span class="st">"grey80"</span>, cex <span class="op">=</span> <span class="fl">.5</span>, lwd <span class="op">=</span> <span class="fl">.5</span><span class="op">)</span></span>
+<span>  <span class="fu"><a href="reference/stereo-pair.html">stereo_pair</a></span><span class="op">(</span><span class="fu"><a href="reference/geodesic-mean.html">geodesic_mean</a></span><span class="op">(</span><span class="va">faults_i</span><span class="op">)</span>, col <span class="op">=</span> <span class="va">set_cols</span><span class="op">[</span><span class="va">i</span><span class="op">]</span>, lwd <span class="op">=</span> <span class="fl">2</span>, cex <span class="op">=</span> <span class="fl">1.5</span><span class="op">)</span></span>
+<span><span class="op">}</span></span></code></pre></div>
+<div class="float">
+<img src="reference/figures/README-fault_clusters-1.png" alt="Two sets of faults with their mean faults"><div class="figcaption">Two sets of faults with their mean faults</div>
+</div>
 </div>
 <div class="section level3">
 <h3 id="fault-slip-inversion">Fault-Slip Inversion<a class="anchor" aria-label="anchor" href="#fault-slip-inversion"></a>
 </h3>
-<blockquote>
-<p>structr can calculate the reduced deviatoric stress tensor from fault-slip data using the direct inversion methods after Michael (1984), Angelier (1990), Yamaji &amp; Sato (2006), and Hansen (2013). This allows to extract the orientation and relative magnitudes of the principal stress axes.</p>
-</blockquote>
-<p>Here, we compute the reduced stress tensor using direct fault-slip inversion after Michael (1984) and calculate 95% confidence intervals using bootstrap replicates:</p>
-<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
+<p><a href="https://tobiste.github.io/structr/">structr</a> calculates the reduced stress tensor from fault-slip data with the inversion methods after Michael (1984), Angelier (1990), Yamaji &amp; Sato (2006), Hansen (2013), and WISSI. The reduced tensor gives the orientation and the relative magnitudes of the principal stresses.</p>
+<p>Here, we use the method after Michael (1984) and calculate 95% confidence intervals from 1000 bootstrap replicates:</p>
+<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">20250411</span><span class="op">)</span></span>
-<span><span class="va">faults_stress</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/slip_inversion.html">slip_inversion</a></span><span class="op">(</span><span class="va">faults</span>, n_iter <span class="op">=</span> <span class="fl">10</span>, method <span class="op">=</span> <span class="st">"michael"</span><span class="op">)</span></span></code></pre></div>
-<p>Now we can visualize the slip inversion results, that are the orientation of principal stresses:</p>
-<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
+<span><span class="va">faults_stress</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/slip_inversion.html">slip_inversion</a></span><span class="op">(</span><span class="va">faults</span>, n_iter <span class="op">=</span> <span class="fl">1000</span>, method <span class="op">=</span> <span class="st">"michael"</span><span class="op">)</span></span></code></pre></div>
+<p>Now we can plot the principal stress axes with their confidence regions. The stress ratio is <em>R</em> = (σ<sub>1</sub> − σ<sub>2</sub>)/(σ<sub>1</sub> − σ<sub>3</sub>):</p>
+<div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">cols</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"#000004FF"</span>, <span class="st">"#B63679FF"</span>, <span class="st">"#FEC287FF"</span><span class="op">)</span></span>
 <span><span class="va">R_val</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">faults_stress</span><span class="op">$</span><span class="va">stress_shape</span><span class="op">$</span><span class="va">R</span>, <span class="fl">2</span><span class="op">)</span></span>
 <span><span class="va">R_CI</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">faults_stress</span><span class="op">$</span><span class="va">R_CI</span>, <span class="fl">2</span><span class="op">)</span></span>
 <span></span>
 <span><span class="fu"><a href="reference/stereoplot.html">stereoplot</a></span><span class="op">(</span></span>
 <span>  title <span class="op">=</span> <span class="st">"Principal stress axes"</span>,</span>
-<span>  sub <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste0</a></span><span class="op">(</span><span class="st">"Relative stress magnitudes R = "</span>, <span class="va">R_val</span>, <span class="st">" | "</span>, <span class="st">"95% CI: ["</span>, <span class="va">R_CI</span><span class="op">[</span><span class="fl">1</span><span class="op">]</span>, <span class="st">", "</span>, <span class="va">R_CI</span><span class="op">[</span><span class="fl">2</span><span class="op">]</span>, <span class="st">"]"</span><span class="op">)</span>,</span>
+<span>  sub <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste0</a></span><span class="op">(</span><span class="st">"Stress ratio R = "</span>, <span class="va">R_val</span>, <span class="st">" | "</span>, <span class="st">"95% CI: ["</span>, <span class="va">R_CI</span><span class="op">[</span><span class="fl">1</span><span class="op">]</span>, <span class="st">", "</span>, <span class="va">R_CI</span><span class="op">[</span><span class="fl">2</span><span class="op">]</span>, <span class="st">"]"</span><span class="op">)</span>,</span>
 <span>  guides <span class="op">=</span> <span class="cn">FALSE</span></span>
 <span><span class="op">)</span></span>
 <span><span class="fu"><a href="reference/fault-plot.html">angelier</a></span><span class="op">(</span><span class="va">faults</span>, col <span class="op">=</span> <span class="st">"grey80"</span><span class="op">)</span></span>
@@ -343,16 +620,18 @@
 <span>  label <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/colnames.html" class="external-link">rownames</a></span><span class="op">(</span><span class="va">faults_stress</span><span class="op">$</span><span class="va">principal_axes</span><span class="op">)</span>,</span>
 <span>  col <span class="op">=</span> <span class="va">cols</span>, adj <span class="op">=</span> <span class="op">-</span><span class="fl">.25</span></span>
 <span><span class="op">)</span></span></code></pre></div>
-<p><img src="reference/figures/README-stereo_inversion_plot-1.png"></p>
-<p>You can visualize the accuracy of the slip inversion by showing the deviation angle (α) between the theoretical slip and the actual slip vector:</p>
-<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
+<div class="float">
+<img src="reference/figures/README-stereo_inversion_plot-1.png" alt="Principal stress axes with confidence regions"><div class="figcaption">Principal stress axes with confidence regions</div>
+</div>
+<p>The deviation angle (α) between the predicted and the measured slip shows how well the stress tensor explains each fault:</p>
+<div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">alpha</span> <span class="op">&lt;-</span> <span class="va">faults_stress</span><span class="op">$</span><span class="va">misfit</span><span class="op">$</span><span class="va">alpha</span></span>
 <span><span class="va">alpha_mean</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">faults_stress</span><span class="op">$</span><span class="va">misfit</span><span class="op">$</span><span class="va">alpha_mean</span><span class="op">)</span></span>
 <span><span class="va">alpha_CI</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">faults_stress</span><span class="op">$</span><span class="va">alpha_CI</span><span class="op">)</span></span>
 <span></span>
 <span><span class="fu"><a href="reference/stereoplot.html">stereoplot</a></span><span class="op">(</span></span>
-<span>  title <span class="op">=</span> <span class="st">"Stress inversion accuracy"</span>,</span>
-<span>  sub <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/bquote.html" class="external-link">bquote</a></span><span class="op">(</span><span class="st">"Average deviation"</span> <span class="op">~</span> <span class="fu">bar</span><span class="op">(</span><span class="va">alpha</span><span class="op">)</span> <span class="op">==</span> <span class="fu">.</span><span class="op">(</span><span class="va">alpha_mean</span><span class="op">)</span> <span class="op">*</span> <span class="va">degree</span> <span class="op">~</span> <span class="st">"\U00B1"</span> <span class="op">~</span> <span class="fu">.</span><span class="op">(</span><span class="va">alpha_CI</span><span class="op">)</span> <span class="op">*</span> <span class="va">degree</span><span class="op">)</span>,</span>
+<span>  title <span class="op">=</span> <span class="st">"Misfit of the stress inversion"</span>,</span>
+<span>  sub <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/bquote.html" class="external-link">bquote</a></span><span class="op">(</span><span class="st">"Average deviation"</span> <span class="op">~</span> <span class="fu">bar</span><span class="op">(</span><span class="va">alpha</span><span class="op">)</span> <span class="op">==</span> <span class="fu">.</span><span class="op">(</span><span class="va">alpha_mean</span><span class="op">)</span> <span class="op">*</span> <span class="va">degree</span> <span class="op">~</span> <span class="st">"| 95% CI: ["</span> <span class="op">*</span> <span class="fu">.</span><span class="op">(</span><span class="va">alpha_CI</span><span class="op">[</span><span class="fl">1</span><span class="op">]</span><span class="op">)</span> <span class="op">*</span> <span class="va">degree</span> <span class="op">*</span> <span class="st">","</span> <span class="op">~</span> <span class="fu">.</span><span class="op">(</span><span class="va">alpha_CI</span><span class="op">[</span><span class="fl">2</span><span class="op">]</span><span class="op">)</span> <span class="op">*</span> <span class="va">degree</span> <span class="op">*</span> <span class="st">"]"</span><span class="op">)</span>,</span>
 <span>  guides <span class="op">=</span> <span class="cn">FALSE</span></span>
 <span><span class="op">)</span></span>
 <span><span class="fu"><a href="reference/fault-plot.html">angelier</a></span><span class="op">(</span><span class="va">faults</span>, col <span class="op">=</span> <span class="fu"><a href="reference/assign-color.html">assign_col</a></span><span class="op">(</span><span class="va">alpha</span><span class="op">)</span><span class="op">)</span></span>
@@ -360,9 +639,11 @@
 <span>  <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">min</a></span><span class="op">(</span><span class="va">alpha</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">max</a></span><span class="op">(</span><span class="va">alpha</span><span class="op">)</span>, <span class="fl">10</span><span class="op">)</span>,</span>
 <span>  title <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/bquote.html" class="external-link">bquote</a></span><span class="op">(</span><span class="st">"Deviation angle"</span> <span class="op">~</span> <span class="va">alpha</span> <span class="op">~</span> <span class="st">"("</span> <span class="op">*</span> <span class="va">degree</span> <span class="op">*</span> <span class="st">")"</span><span class="op">)</span></span>
 <span><span class="op">)</span></span></code></pre></div>
-<p><img src="reference/figures/README-stereo_inversion_deviation-1.png"></p>
+<div class="float">
+<img src="reference/figures/README-stereo_inversion_deviation-1.png" alt="Faults colored by the deviation angle"><div class="figcaption">Faults colored by the deviation angle</div>
+</div>
 <p>The azimuth of the maximum horizontal stress (in degrees) for the slip inversion result is:</p>
-<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb18"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="reference/SH.html">SH</a></span><span class="op">(</span></span>
 <span>  S1 <span class="op">=</span> <span class="va">faults_stress</span><span class="op">$</span><span class="va">principal_axes</span><span class="op">[</span><span class="fl">1</span>, <span class="op">]</span>,</span>
 <span>  S2 <span class="op">=</span> <span class="va">faults_stress</span><span class="op">$</span><span class="va">principal_axes</span><span class="op">[</span><span class="fl">2</span>, <span class="op">]</span>,</span>
@@ -374,12 +655,30 @@
 <span><span class="co"># or simply call</span></span>
 <span><span class="co"># faults_stress$SHmax</span></span>
 <span><span class="co"># faults_stress$SHmax_CI # confidence interval</span></span></code></pre></div>
+<p>How much does the result depend on the method? Run three of the inversions on the same faults:</p>
+<div class="sourceCode" id="cb19"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">methods</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Michael (1984)"</span> <span class="op">=</span> <span class="st">"michael"</span>, <span class="st">"Angelier (1990)"</span> <span class="op">=</span> <span class="st">"angelier"</span>, <span class="st">"Yamaji &amp; Sato (2006)"</span> <span class="op">=</span> <span class="st">"yamaji"</span><span class="op">)</span></span>
+<span></span>
+<span><span class="va">comparison</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">sapply</a></span><span class="op">(</span><span class="va">methods</span>, <span class="kw">function</span><span class="op">(</span><span class="va">m</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="va">res</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/slip_inversion.html">slip_inversion</a></span><span class="op">(</span><span class="va">faults</span>, method <span class="op">=</span> <span class="va">m</span><span class="op">)</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span></span>
+<span>    R <span class="op">=</span> <span class="va">res</span><span class="op">$</span><span class="va">stress_shape</span><span class="op">$</span><span class="va">R</span>,</span>
+<span>    SHmax <span class="op">=</span> <span class="va">res</span><span class="op">$</span><span class="va">SHmax</span>,</span>
+<span>    <span class="st">"mean misfit (deg)"</span> <span class="op">=</span> <span class="va">res</span><span class="op">$</span><span class="va">misfit</span><span class="op">$</span><span class="va">alpha_mean</span></span>
+<span>  <span class="op">)</span></span>
+<span><span class="op">}</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/t.html" class="external-link">t</a></span><span class="op">(</span><span class="va">comparison</span><span class="op">)</span>, <span class="fl">2</span><span class="op">)</span></span>
+<span><span class="co">#&gt;                         R SHmax mean misfit (deg)</span></span>
+<span><span class="co">#&gt; Michael (1984)       0.90 60.81             12.25</span></span>
+<span><span class="co">#&gt; Angelier (1990)      0.94 61.67             12.55</span></span>
+<span><span class="co">#&gt; Yamaji &amp; Sato (2006) 0.93 50.83             13.30</span></span></code></pre></div>
+<p>The <a href="https://tobiste.github.io/structr/articles/paleostress.html">paleostress article</a> compares all methods in detail.</p>
 </div>
 <div class="section level3">
 <h3 id="mohr-circle">Mohr Circle<a class="anchor" aria-label="anchor" href="#mohr-circle"></a>
 </h3>
 <p>The Mohr circle for the slip inversion result can be visualized:</p>
-<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb20"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="reference/Mohr_plot.html">Mohr_plot</a></span><span class="op">(</span></span>
 <span>  sigma1 <span class="op">=</span> <span class="va">faults_stress</span><span class="op">$</span><span class="va">principal_vals</span><span class="op">[</span><span class="fl">1</span><span class="op">]</span>,</span>
 <span>  sigma2 <span class="op">=</span> <span class="va">faults_stress</span><span class="op">$</span><span class="va">principal_vals</span><span class="op">[</span><span class="fl">2</span><span class="op">]</span>,</span>
@@ -394,7 +693,9 @@
 <span><span class="fu"><a href="https://rdrr.io/r/graphics/points.html" class="external-link">points</a></span><span class="op">(</span><span class="va">stress_components</span><span class="op">[</span>, <span class="st">"normal"</span><span class="op">]</span>, <span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">abs</a></span><span class="op">(</span><span class="va">stress_components</span><span class="op">[</span>, <span class="st">"shear"</span><span class="op">]</span><span class="op">)</span>,</span>
 <span>  col <span class="op">=</span> <span class="fu"><a href="reference/assign-color.html">assign_col</a></span><span class="op">(</span><span class="va">alpha</span><span class="op">)</span>, pch <span class="op">=</span> <span class="fl">16</span></span>
 <span><span class="op">)</span></span></code></pre></div>
-<p><img src="reference/figures/README-stereo_inversion_mohr-1.png"></p>
+<div class="float">
+<img src="reference/figures/README-stereo_inversion_mohr-1.png" alt="Mohr circle with the stress on each fault"><div class="figcaption">Mohr circle with the stress on each fault</div>
+</div>
 </div>
 <div class="section level3">
 <h3 id="strain-analysis">Strain Analysis<a class="anchor" aria-label="anchor" href="#strain-analysis"></a>
@@ -402,20 +703,22 @@
 <div class="section level4">
 <h4 id="id_2d-strain">2D Strain<a class="anchor" aria-label="anchor" href="#id_2d-strain"></a>
 </h4>
-<p>Aspect ratio of finite strain ellipses vs orientation of long-axis (R<sub>f</sub>/φ)</p>
-<div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
+<p>Aspect ratio of finite strain ellipses vs orientation of their long axis (R<sub>f</sub>/φ):</p>
+<div class="sourceCode" id="cb21"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/data.html" class="external-link">data</a></span><span class="op">(</span><span class="va">ramsay</span><span class="op">)</span></span>
 <span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/graphics/par.html" class="external-link">par</a></span><span class="op">(</span>mfrow <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">2</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="fu"><a href="reference/Rphi_plot.html">Rphi_plot</a></span><span class="op">(</span>r <span class="op">=</span> <span class="va">ramsay</span><span class="op">[</span>, <span class="fl">1</span><span class="op">]</span>, phi <span class="op">=</span> <span class="va">ramsay</span><span class="op">[</span>, <span class="fl">2</span><span class="op">]</span><span class="op">)</span></span>
 <span><span class="fu"><a href="reference/Rphi_polar_plot.html">elliott_plot</a></span><span class="op">(</span><span class="va">ramsay</span><span class="op">[</span>, <span class="fl">1</span><span class="op">]</span>, <span class="va">ramsay</span><span class="op">[</span>, <span class="fl">2</span><span class="op">]</span>, proj <span class="op">=</span> <span class="st">"eqd"</span><span class="op">)</span></span></code></pre></div>
-<p><img src="reference/figures/README-strain-1.png"></p>
+<div class="float">
+<img src="reference/figures/README-strain-1.png" alt="Rf/phi plot and Elliott plot with density contours"><div class="figcaption">Rf/phi plot and Elliott plot with density contours</div>
+</div>
 </div>
 <div class="section level4">
 <h4 id="id_3d-strain">3D Strain<a class="anchor" aria-label="anchor" href="#id_3d-strain"></a>
 </h4>
 <p>Finite strain ellipsoids plotted in Flinn diagram and Hsu diagram:</p>
-<div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb22"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/data.html" class="external-link">data</a></span><span class="op">(</span><span class="st">"holst"</span><span class="op">)</span></span>
 <span><span class="va">R_XY</span> <span class="op">&lt;-</span> <span class="va">holst</span><span class="op">[</span>, <span class="st">"R_XY"</span><span class="op">]</span></span>
 <span><span class="va">R_YZ</span> <span class="op">&lt;-</span> <span class="va">holst</span><span class="op">[</span>, <span class="st">"R_YZ"</span><span class="op">]</span></span>
@@ -423,27 +726,31 @@
 <span><span class="fu"><a href="https://rdrr.io/r/graphics/par.html" class="external-link">par</a></span><span class="op">(</span>mfrow <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">2</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="fu"><a href="reference/flinn_plot.html">flinn_plot</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">cbind</a></span><span class="op">(</span><span class="va">R_XY</span>, <span class="va">R_YZ</span><span class="op">)</span>, log <span class="op">=</span> <span class="cn">TRUE</span>, col <span class="op">=</span> <span class="st">"#B63679"</span>, pch <span class="op">=</span> <span class="fl">16</span><span class="op">)</span></span>
 <span><span class="fu"><a href="reference/hsu_plot.html">hsu_plot</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">cbind</a></span><span class="op">(</span><span class="va">R_XY</span>, <span class="va">R_YZ</span><span class="op">)</span>, col <span class="op">=</span> <span class="st">"#B63679"</span>, pch <span class="op">=</span> <span class="fl">16</span><span class="op">)</span></span></code></pre></div>
-<p><img src="reference/figures/README-strain3D-1.png"></p>
+<div class="float">
+<img src="reference/figures/README-strain3D-1.png" alt="Flinn and Hsu diagrams of finite strain ellipsoids"><div class="figcaption">Flinn and Hsu diagrams of finite strain ellipsoids</div>
+</div>
 </div>
 </div>
 <div class="section level3">
 <h3 id="vorticity-analysis">Vorticity Analysis<a class="anchor" aria-label="anchor" href="#vorticity-analysis"></a>
 </h3>
-<p>Aspect ratio of finite strain ellipses of porphyroclasts vs orientation of long-axis with respect to foliation plotted in the <strong>Rigid Grain Net</strong></p>
-<div class="sourceCode" id="cb18"><pre class="downlit sourceCode r">
+<p>Shape factor of rigid porphyroclasts vs orientation of their long axis with respect to the foliation, plotted in the <strong>Rigid Grain Net</strong>. The grey band is the estimated mean kinematic vorticity number (W<sub>m</sub>):</p>
+<div class="sourceCode" id="cb23"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/data.html" class="external-link">data</a></span><span class="op">(</span><span class="va">shebandowan</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">20250411</span><span class="op">)</span></span>
 <span></span>
 <span><span class="co"># Color code porphyroclasts by size of clast (area in log-scale):</span></span>
 <span><span class="fu"><a href="reference/RGN_plot.html">RGN_plot</a></span><span class="op">(</span><span class="va">shebandowan</span><span class="op">$</span><span class="va">r</span>, <span class="va">shebandowan</span><span class="op">$</span><span class="va">phi</span>, col <span class="op">=</span> <span class="fu"><a href="reference/assign-color.html">assign_col</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">log</a></span><span class="op">(</span><span class="va">shebandowan</span><span class="op">$</span><span class="va">area</span><span class="op">)</span><span class="op">)</span>, pch <span class="op">=</span> <span class="fl">16</span>, guides <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></code></pre></div>
-<p><img src="reference/figures/README-rgn-1.png"></p>
+<div class="float">
+<img src="reference/figures/README-rgn-1.png" alt="Rigid Grain Net with porphyroclasts colored by size"><div class="figcaption">Rigid Grain Net with porphyroclasts colored by size</div>
+</div>
 </div>
 <div class="section level3">
 <h3 id="deformation-and-velocity-gradient-tensors">Deformation and Velocity Gradient Tensors<a class="anchor" aria-label="anchor" href="#deformation-and-velocity-gradient-tensors"></a>
 </h3>
-<p>Define a deformation gradient tensor and deform some orientation data over time <code>t</code> in <code>i</code> increments:</p>
-<div class="sourceCode" id="cb19"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="co"># Define deformation time and increments</span></span>
+<p>Define a deformation gradient tensor and deform some orientation data over the time <code>t</code>, in time steps of <code>i</code>:</p>
+<div class="sourceCode" id="cb24"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="co"># Define deformation time and time step</span></span>
 <span><span class="va">t</span> <span class="op">&lt;-</span> <span class="fl">10</span></span>
 <span><span class="va">i</span> <span class="op">&lt;-</span> <span class="fl">2</span></span>
 <span></span>
@@ -489,14 +796,23 @@
 <span><span class="op">)</span></span>
 <span></span>
 <span><span class="fu"><a href="reference/assign-color.html">legend_col</a></span><span class="op">(</span><span class="va">increments</span>, title <span class="op">=</span> <span class="st">"Time"</span><span class="op">)</span></span></code></pre></div>
-<p><img src="reference/figures/README-defgrad1-1.png"></p>
+<div class="float">
+<img src="reference/figures/README-defgrad1-1.png" alt="Stereonet with the paths of lineations during progressive deformation"><div class="figcaption">Stereonet with the paths of lineations during progressive deformation</div>
+</div>
 <p>Show how the orientation tensor changes during progressive deformation:</p>
-<div class="sourceCode" id="cb20"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb25"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/graphics/par.html" class="external-link">par</a></span><span class="op">(</span>mfrow <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">2</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="fu"><a href="reference/vollmer-plot.html">vollmer_plot</a></span><span class="op">(</span><span class="va">xl_steps</span>, type <span class="op">=</span> <span class="st">"b"</span>, col <span class="op">=</span> <span class="fu"><a href="reference/assign-color.html">assign_col</a></span><span class="op">(</span><span class="va">increments</span><span class="op">)</span>, pch <span class="op">=</span> <span class="fl">16</span><span class="op">)</span></span>
 <span><span class="fu"><a href="reference/hsu_plot.html">hsu_plot</a></span><span class="op">(</span><span class="va">xl_steps</span>, type <span class="op">=</span> <span class="st">"b"</span>, col <span class="op">=</span> <span class="fu"><a href="reference/assign-color.html">assign_col</a></span><span class="op">(</span><span class="va">increments</span><span class="op">)</span>, pch <span class="op">=</span> <span class="fl">16</span><span class="op">)</span></span></code></pre></div>
-<p><img src="reference/figures/README-defgrad2-1.png"></p>
+<div class="float">
+<img src="reference/figures/README-defgrad2-1.png" alt="Vollmer and Hsu diagrams with the path of the orientation tensor"><div class="figcaption">Vollmer and Hsu diagrams with the path of the orientation tensor</div>
 </div>
+</div>
+</div>
+<div class="section level2">
+<h2 id="citation">Citation<a class="anchor" aria-label="anchor" href="#citation"></a>
+</h2>
+<p>If you use <a href="https://tobiste.github.io/structr/">structr</a> in a publication, please cite the package. <code>citation("structr")</code> gives the reference for your installed version.</p>
 </div>
 <div class="section level2">
 <h2 id="author">Author<a class="anchor" aria-label="anchor" href="#author"></a>
@@ -511,7 +827,7 @@
 <div class="section level2">
 <h2 id="license">License<a class="anchor" aria-label="anchor" href="#license"></a>
 </h2>
-<p>MIT License</p>
+<p>MIT License. You can use, change, and share <a href="https://tobiste.github.io/structr/">structr</a> freely, also commercially.</p>
 </div>
 </div>
   </main><aside class="col-md-3"><div class="links">
