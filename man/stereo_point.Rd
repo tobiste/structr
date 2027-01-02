@@ -51,6 +51,9 @@ Visualization of lines, planes in a stereographic projection.
 }
 \note{
 \code{"Plane"}, \code{"Pair"}, and \code{"Fault"} objects will be displayed as pole to the plane (only).
+
+Rows of \code{x} with missing values are omitted. Arguments with one value for each row,
+such as \code{col}, \code{pch}, or \code{lab}, still refer to the rows of the original \code{x}.
 }
 \examples{
 stereoplot()

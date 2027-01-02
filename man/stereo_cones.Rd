@@ -57,6 +57,9 @@ Visualization of small-circles and great-circles in a stereographic or equal-are
 If \code{fill=TRUE}, a small circle is filled around its axis. A great circle
 (\code{stereo_greatcircle()}) is filled between its arc and the primitive circle
 in the dip direction of the plane.
+
+Rows of \code{x} with missing values are omitted. Arguments with one value for each row,
+such as \code{d} or \code{col}, still refer to the rows of the original \code{x}.
 }
 \examples{
 stereoplot()

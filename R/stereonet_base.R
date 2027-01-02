@@ -116,20 +116,43 @@ stereo_coords <- function(az, inc, upper.hem = NULL, earea = NULL, radius = NULL
   cbind(x = rho * sin(deg2rad(az)), y = rho * cos(deg2rad(az)))
 }
 
+# Which rows have a complete orientation? (the sense of a fault may be missing)
+#' @keywords internal
+.complete_rows <- function(x) {
+  x <- unclass(x)
+  stats::complete.cases(x[, seq_len(min(ncol(x), 4)), drop = FALSE])
+}
+
 # Unit vectors (n x 3 matrix, no class) of any spherical object. Planes and
-# pairs are represented by the pole to the plane.
+# pairs are represented by the pole to the plane. Incomplete rows stay in the
+# matrix as NA, so that colors, labels etc. still match the rows of `x`. They are
+# skipped when plotting.
 #' @keywords internal
 .stereo_vec <- function(x) {
   stopifnot(is.spherical(x))
+  ok <- .complete_rows(x)
   if (is.Pair(x)) x <- Plane(x)
-  vnorm(unclass(Vec3(x)))
+  v <- matrix(NA_real_, nrow(x), 3)
+  if (any(ok)) v[ok, ] <- vnorm(unclass(Vec3(x[ok, ])))
+  v
 }
 
-# Projected coordinates of any spherical object
+# Azimuth and plunge of any spherical object (n x 2 matrix, no class), with NA
+# in incomplete rows as in .stereo_vec()
+#' @keywords internal
+.stereo_line <- function(x) {
+  stopifnot(is.spherical(x))
+  ok <- .complete_rows(x)
+  if (is.Pair(x)) x <- Plane(x)
+  l <- matrix(NA_real_, nrow(x), 2)
+  if (any(ok)) l[ok, ] <- unclass(Line(x[ok, ]))
+  l
+}
+
+# Projected coordinates of any spherical object (NA for incomplete rows)
 #' @keywords internal
 .stereo_xy <- function(x, upper.hem = NULL, earea = NULL, radius = NULL) {
-  stopifnot(is.spherical(x))
-  l <- if (is.Pair(x)) Line(Plane(x)) else Line(x)
+  l <- .stereo_line(x)
   stereo_coords(l[, 1], l[, 2], upper.hem = upper.hem, earea = earea, radius = radius)
 }
 
@@ -210,12 +233,19 @@ stereo_coords <- function(az, inc, upper.hem = NULL, earea = NULL, radius = NULL
   )
 }
 
-# Draws a path of unit vectors
+# Draws a path of unit vectors. Rows with NA interrupt the path.
 #' @keywords internal
 .draw_path <- function(v, upper.hem = NULL, earea = NULL, radius = NULL, closed = FALSE, ...) {
   upper.hem <- upper.hem %||% getOption("structr.upper.hem")
+
+  # missing vectors interrupt the path
+  ok <- stats::complete.cases(v)
+  if (!any(ok)) return(invisible(cbind(x = NA_real_, y = NA_real_)))
+  runs <- split(which(ok), cumsum(!ok)[ok])
+  pieces <- lapply(runs, function(i) .split_hemispheres(v[i, , drop = FALSE], closed && all(ok)))
+
   crds <- lapply(
-    .split_hemispheres(v, closed), .project_piece,
+    unlist(pieces, recursive = FALSE, use.names = FALSE), .project_piece,
     upper.hem = upper.hem, earea = earea, radius = radius
   )
   # pieces are separated by NA
@@ -265,6 +295,9 @@ stereo_coords <- function(az, inc, upper.hem = NULL, earea = NULL, radius = NULL
 #' @param cex character expansion of the points
 #' @param ... optional graphical parameters passed to [graphics::points()]
 #' @note `"Plane"`, `"Pair"`, and `"Fault"` objects will be displayed as pole to the plane (only).
+#'
+#' Rows of `x` with missing values are omitted. Arguments with one value for each row,
+#' such as `col`, `pch`, or `lab`, still refer to the rows of the original `x`.
 #' @importFrom graphics points text
 #'
 #' @family stereo-plot
@@ -323,6 +356,7 @@ NULL
 #' @export
 stereo_pair <- function(x, pch = 16, col = 1, lwd = 1, lty = 1, lab = NULL, cex = 1, greatcircles = TRUE, upper.hem = NULL, earea = NULL, radius = NULL) {
   stopifnot(is.Pair(x))
+  x[!.complete_rows(x), ] <- NA # omit the plane and the line
   
   if (greatcircles) {
     stereo_greatcircle(x, lwd = lwd, lty = lty, col = col, upper.hem = upper.hem, earea = earea, radius = radius)
@@ -351,6 +385,9 @@ stereo_pair <- function(x, pch = 16, col = 1, lwd = 1, lty = 1, lab = NULL, cex 
 #' If `fill=TRUE`, a small circle is filled around its axis. A great circle
 #' (`stereo_greatcircle()`) is filled between its arc and the primitive circle
 #' in the dip direction of the plane.
+#'
+#' Rows of `x` with missing values are omitted. Arguments with one value for each row,
+#' such as `d` or `col`, still refer to the rows of the original `x`.
 #'
 #' @importFrom graphics lines polygon
 #' @name stereo_cones
@@ -395,7 +432,7 @@ stereo_smallcircle <- function(x, d = 90, col = par("col"), N = 1000, upper.hem 
   lwd <- rep_len(lwd, n)
   border <- rep_len(border, n)
   
-  for (i in seq_len(n)) {
+  for (i in which(stats::complete.cases(v, d))) {
     if (isTRUE(fill)) {
       .fill_cone(v[i, ], d[i],
                  N = N, upper.hem = upper.hem, earea = earea, radius = radius,
@@ -500,6 +537,7 @@ stereo_segment <- function(x, y, upper.hem = NULL, earea = NULL, n = 100L, radiu
   
   x <- .stereo_vec(x)
   y <- .stereo_vec(y)
+  if (anyNA(x) || anyNA(y)) return(invisible(cbind(x = NA_real_, y = NA_real_)))
   if (axial && vdot(x, y) < 0) y <- -y
   
   n <- max(2, ceiling(n * rad2deg(vangle(x, y)) / 90))
@@ -522,6 +560,7 @@ stereo_segment <- function(x, y, upper.hem = NULL, earea = NULL, n = 100L, radiu
 #'
 #' @returns two-column matrix of the stereographic or equal-area coordinates (invisible).
 #' If the line crosses the primitive circle, the crossing points are added and separated by `NA`.
+#' Rows with missing values are omitted and interrupt the line.
 #' @family stereo-plot
 #' @seealso [slerp()], [stereo_greatcircle], [stereo_lines()], [stereo_segment()]
 #' @importFrom graphics lines
@@ -537,13 +576,16 @@ stereo_lines <- function(x, upper.hem = NULL, earea = NULL, radius = NULL, ...) 
   .draw_path(v, upper.hem = upper.hem, earea = earea, radius = radius, ...)
 }
 
-# Flips the sign of axes, so that successive vectors are never more than 90 degrees apart
+# Flips the sign of axes, so that successive vectors are never more than 90 degrees apart.
+# Rows with NA are ignored.
 #' @keywords internal
 .align_axes <- function(v) {
-  n <- nrow(v)
+  ok <- which(stats::complete.cases(v))
+  n <- length(ok)
   if (n < 2) return(v)
-  flip <- vdot(v[-n, , drop = FALSE], v[-1, , drop = FALSE]) < 0
-  v * cumprod(c(1, ifelse(flip, -1, 1)))
+  flip <- vdot(v[ok[-n], , drop = FALSE], v[ok[-1], , drop = FALSE]) < 0
+  v[ok, ] <- v[ok, ] * cumprod(c(1, ifelse(flip, -1, 1)))
+  v
 }
 
 #' Stereoplot frame
@@ -756,6 +798,9 @@ stereoplot_guides <- function(d = 10, earea = NULL, radius = NULL, center = NULL
 #' If `x` is a Ray and `pch` is `NULL`, solid symbols show rays pointing into the displayed
 #' hemisphere (the lower one by default), while open symbols point into the other hemisphere.
 #'
+#' Rows of `x` with missing values are omitted. Arguments with one value for each row,
+#' such as `col`, `pch`, or `lab`, still refer to the rows of the original `x`.
+#'
 #' @name plot-spherical
 #' @family stereo-plot
 #'
@@ -924,11 +969,11 @@ stereo_arrows <- function(x, sense, scale = 0.1, angle = 10, length = 0.1, upper
   radius <- radius %||% getOption("structr.radius")
   
   # horizontal direction of the movement (`sense = 1`: towards the plunge direction)
-  l <- if (is.Pair(x)) Line(Plane(x)) else Line(x)
+  l <- .stereo_line(x)
   dx <- sense * scale * radius * sind(l[, 1])
   dy <- sense * scale * radius * cosd(l[, 1])
   
-  crds <- .stereo_xy(l, upper.hem, earea, radius)
+  crds <- .stereo_xy(x, upper.hem, earea, radius)
   graphics::arrows(crds[, "x"], crds[, "y"], crds[, "x"] + dx, crds[, "y"] + dy, angle = angle, length = length, ...)
 }
 
@@ -942,11 +987,17 @@ stereo_hoeppener <- function(pole, slip, scale = 0.1, angle = 10, length = 0.1, 
   p0 <- .stereo_vec(pole)
   p0 <- p0 * ifelse(xor(p0[, 3] < 0, upper.hem), -1, 1)
   # the slip vector is not flipped
-  p1 <- p0 + scale * vnorm(unclass(Vec3(slip)))
+  p1 <- p0 + scale * .stereo_vec(slip)
+
+  # missing observations
+  ok <- stats::complete.cases(p0, p1)
+  if (!any(ok)) return(invisible(NULL))
   
   project <- function(v) {
-    r <- Ray(as.Vec3(vnorm(v)))
-    stereo_coords(r[, 1], r[, 2], upper.hem = upper.hem, earea = earea, radius = radius, fix = FALSE)
+    crds <- matrix(NA_real_, nrow(v), 2)
+    r <- Ray(as.Vec3(vnorm(v[ok, , drop = FALSE])))
+    crds[ok, ] <- stereo_coords(r[, 1], r[, 2], upper.hem = upper.hem, earea = earea, radius = radius, fix = FALSE)
+    crds
   }
   start <- project(p0)
   end <- project(p1)
@@ -1026,6 +1077,7 @@ fault_plot <- function(x, type = c("angelier", "hoeppener"), ...) {
 #' @export
 hoeppener <- function(x, pch = 1, col = "black", cex = 1, bg = NULL, points = TRUE, upper.hem = NULL, earea = NULL, radius = NULL, ...) {
   stopifnot(is.Fault(x))
+  x[!.complete_rows(x), ] <- NA # omit the plane and the line
   p <- Plane(x)
   
   stereo_hoeppener(p, slip = Ray(x), col = col, upper.hem = upper.hem, earea = earea, radius = radius, ...)
@@ -1039,6 +1091,7 @@ hoeppener <- function(x, pch = 1, col = "black", cex = 1, bg = NULL, points = TR
 #' @export
 angelier <- function(x, pch = 1, lwd = 1, lty = 1, col = "black", cex = 1, points = TRUE, bg = NULL, upper.hem = NULL, earea = NULL, radius = NULL, ...) {
   stopifnot(is.Fault(x))
+  x[!.complete_rows(x), ] <- NA # omit the plane and the line
   l <- Line(x)
   
   stereo_greatcircle(x, lwd = lwd, lty = lty, col = col, upper.hem = upper.hem, earea = earea, radius = radius)
@@ -1110,6 +1163,7 @@ stereo_shmax <- function(azi, ..., type = c("arrows", "line"), shmin = FALSE, ra
 #'
 #' @returns list. `angles` is a vector of the geodesic angles (in degrees)
 #' between all vectors in `x` and `y` (or the mean), and `var` is a scalar giving the Fr&eacute;chet variance.
+#' Rows of `x` with missing values are omitted, and their angle is `NA`.
 #' @export
 #'
 #' @seealso [stereo_segment()], [sph_mean()], [geodesic_mean()], [projected_mean()], [geodesic_var()]
@@ -1121,6 +1175,11 @@ stereo_shmax <- function(azi, ..., type = c("arrows", "line"), shmin = FALSE, ra
 variance_plot <- function(x, y = NULL, .mean = c("geodesic", "arithmetic", "projected"), show.center = TRUE, segments = TRUE, upper.hem = NULL, earea = NULL, ...) {
   upper.hem <- upper.hem %||% getOption("structr.upper.hem")
   earea <- earea %||% getOption("structr.earea")
+
+  # missing observations get the angle NA
+  ok <- .complete_rows(x)
+  if (!any(ok)) stop("`x` has no complete observations")
+  x <- x[ok, ]
   
   if (is.null(y)) {
     y <- switch(match.arg(.mean),
@@ -1161,7 +1220,9 @@ variance_plot <- function(x, y = NULL, .mean = c("geodesic", "arithmetic", "proj
     )
   )
   
-  invisible(list(angles = ang, var = var_frechet))
+  angles <- rep(NA_real_, length(ok))
+  angles[ok] <- ang
+  invisible(list(angles = angles, var = var_frechet))
 }
 
 
@@ -1256,6 +1317,7 @@ stereo_path <- function(x, type = c("l", "p", "b"), add = TRUE, n = 5L, upper.he
     
     if (type != "p" && nrow(v) > 1) {
       steps <- lapply(seq_len(nrow(v) - 1), function(i) {
+        if (anyNA(v[i + 0:1, ])) return(matrix(NA_real_, 1, 3))
         slerp(as.Vec3(v[i, ]), as.Vec3(v[i + 1, ]), t = seq(0, 1, length.out = n)) |> unclass()
       })
       .draw_path(do.call(rbind, steps), upper.hem = upper.hem, earea = earea, radius = radius, ...)

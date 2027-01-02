@@ -46,6 +46,9 @@ Plot Spherical Objects
 \details{
 If \code{x} is a Ray and \code{pch} is \code{NULL}, solid symbols show rays pointing into the displayed
 hemisphere (the lower one by default), while open symbols point into the other hemisphere.
+
+Rows of \code{x} with missing values are omitted. Arguments with one value for each row,
+such as \code{col}, \code{pch}, or \code{lab}, still refer to the rows of the original \code{x}.
 }
 \examples{
 plot(rvmf(10, mu = Vec3(1, 0, 0))) # Vec

@@ -25,6 +25,7 @@ Defaults to \code{getOption("structr.earea")}.}
 \value{
 two-column matrix of the stereographic or equal-area coordinates (invisible).
 If the line crosses the primitive circle, the crossing points are added and separated by \code{NA}.
+Rows with missing values are omitted and interrupt the line.
 }
 \description{
 Draws simple lines between vector points in stereographic or equal-area projection

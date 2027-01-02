@@ -42,6 +42,7 @@ Defaults to \code{getOption("structr.earea")}.}
 \value{
 list. \code{angles} is a vector of the geodesic angles (in degrees)
 between all vectors in \code{x} and \code{y} (or the mean), and \code{var} is a scalar giving the Fréchet variance.
+Rows of \code{x} with missing values are omitted, and their angle is \code{NA}.
 }
 \description{
 Shows the greatcircle of the shortest distance between a set of vectors to a

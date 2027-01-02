@@ -6,6 +6,11 @@ editor_options:
     wrap: 72
 ---
 
+-   Stereonet plotting functions, e.g. `stereo_greatcircle()`, omit rows
+    with missing values. Colors, symbols, labels, and cone angles stay
+    matched to the original rows. Previously, missing values gave an
+    error in many functions. Written by Claude (Anthropic's AI model).
+
 # structr 0.2.2.9022 _01_01_2027_
 
 Unless noted otherwise, the code changes below, their tests and
