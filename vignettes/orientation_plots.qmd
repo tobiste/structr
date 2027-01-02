@@ -366,8 +366,11 @@ also the Flinn diagram (`flinn_plot()`), see `vignette("strain")`.
 
 ## Density plots
 
-**Kamb** contours[^5] and densities can be added to an existing
-projection plot using the `contour` functions. Weighted densities can be
+Density contours can be added to an existing projection plot using the
+`contour` functions. By default, the density is estimated with a von
+Mises-Fisher kernel, whose bandwidth is chosen from the data. The units are
+multiples of the uniform density. The counting method of **Kamb**[^5] and
+others are also available, see [below](#density-methods). Weighted densities can be
 controlled by the `weights` argument and are useful when the orientation
 measurements have different accuracies.
 
@@ -408,7 +411,7 @@ points(planes, col = "grey", pch = 16, cex = .5)
 contourf(planes, add = TRUE, density.params = list(weights = plane_weightings))
 ```
 
-### Comparison of the density methods
+### Comparison of the density methods {#density-methods}
 
 There are two families of methods:
 
@@ -447,9 +450,11 @@ There are two families of methods:
 | Kamb, all counts equal                   | `FUN = kamb_count`                       | `sigma`     | `sigma`                           |
 | Kamb, linear weights                     | `FUN = linear_inverse_kamb`              | `sigma`     | `sigma`                           |
 | Kamb, squared weights                    | `FUN = square_inverse_kamb`              | `sigma`     | `sigma`                           |
-| Kamb, exponential weights (the default)  | `FUN = exponential_kamb`                 | `sigma`     | `sigma`                           |
-| von Mises-Fisher kernel                  | `kernel = "vmf"`                         | `vmf_hw`    | 1                                 |
+| Kamb, exponential weights                | `FUN = exponential_kamb`                 | `sigma`     | `sigma`                           |
+| von Mises-Fisher kernel (the default)    | `kernel = "vmf"`                         | `vmf_hw`    | 1                                 |
 | de la Vallée Poussin kernel              | `kernel = "poussin"`                     | `halfwidth` | 1                                 |
+
+The counting methods are used as soon as `FUN` or `sigma` is given.
 
 The **units differ**: Kamb densities are in standard deviations, the
 others are multiples of the uniform density. The same number therefore does

@@ -85,12 +85,12 @@ as.spherical <- function(x, .class = NULL) {
     )
   } else {
     switch(.class,
-      Vec3 = as.Vec3(x),
-      Line = as.Line(x),
-      Plane = as.Plane(x),
-      Ray = as.Ray(x),
-      Pair = as.Pair(x),
-      Fault = as.Fault(x)
+           Vec3 = as.Vec3(x),
+           Line = as.Line(x),
+           Plane = as.Plane(x),
+           Ray = as.Ray(x),
+           Pair = as.Pair(x),
+           Fault = as.Fault(x)
     )
   }
 }
@@ -226,7 +226,7 @@ Line <- function(x, plunge) {
   if (is.Line(x)) {
     return(x) # already correct, no-op
   }
-
+  
   if (is.Vec3(x)) {
     rn <- rownames(unclass(x))
     v <- vec2lin(x[, 1L], x[, 2L], x[, 3L])
@@ -259,7 +259,7 @@ Line <- function(x, plunge) {
     azimuth <- as.double(x)
     plunge <- as.double(plunge)
   }
-
+  
   res <- cbind(azimuth %% 360, plunge)
   rownames(res) <- rn
   as.Line(res)
@@ -330,7 +330,7 @@ Plane <- function(x, dip) {
   if (is.Plane(x)) {
     return(x)
   }
-
+  
   if (is.Vec3(x)) {
     rn <- rownames(unclass(x))
     v <- vec2fol(x[, 1L], x[, 2L], x[, 3L])
@@ -356,7 +356,7 @@ Plane <- function(x, dip) {
     dip_direction <- as.double(x)
     dip <- as.double(dip)
   }
-
+  
   res <- cbind(dip_direction %% 360, dip)
   rownames(res) <- rn
   as.Plane(res)
@@ -446,12 +446,12 @@ Fault <- function(x, y, azimuth, plunge, sense, correction = FALSE) {
 #' @export
 Spherical <- function(x, .class) {
   switch(.class,
-    Vec3 = Vec3(x),
-    Line = Line(x),
-    Plane = Plane(x),
-    Ray = Ray(x),
-    Pair = Pair(x),
-    Fault = Fault(x)
+         Vec3 = Vec3(x),
+         Line = Line(x),
+         Plane = Plane(x),
+         Ray = Ray(x),
+         Pair = Pair(x),
+         Fault = Fault(x)
   )
 }
 
@@ -461,7 +461,7 @@ print.Vec3 <- function(x, ...) {
   n <- nrow(x)
   cat(paste0("Vector (Vec3) object (n = ", n, "):\n"))
   print(unclass(x)[seq_len(n), ]) # avoids printing all the attributes of x
-
+  
   return(invisible(x))
 }
 
@@ -510,6 +510,9 @@ print.Fault <- function(x, ...) {
 
 #' @export
 `[.Vec3` <- function(x, i, j) {
+  if (nargs() == 2L && !missing(i)) {
+    return(as.numeric(unclass(x)[i])) # x[i]: elements, as for a matrix
+  }
   if (missing(j)) {
     j <- TRUE
   }
@@ -519,6 +522,9 @@ print.Fault <- function(x, ...) {
 
 #' @export
 `[.Line` <- function(x, i, j) {
+  if (nargs() == 2L && !missing(i)) {
+    return(as.numeric(unclass(x)[i])) # x[i]: elements, as for a matrix
+  }
   if (missing(j)) {
     j <- TRUE
   }
@@ -528,6 +534,9 @@ print.Fault <- function(x, ...) {
 
 #' @export
 `[.Ray` <- function(x, i, j) {
+  if (nargs() == 2L && !missing(i)) {
+    return(as.numeric(unclass(x)[i])) # x[i]: elements, as for a matrix
+  }
   if (missing(j)) {
     j <- TRUE
   }
@@ -537,20 +546,26 @@ print.Fault <- function(x, ...) {
 
 #' @export
 `[.Plane` <- function(x, i, j) {
+  if (nargs() == 2L && !missing(i)) {
+    return(as.numeric(unclass(x)[i])) # x[i]: elements, as for a matrix
+  }
   if (missing(j)) {
     j <- TRUE
   }
-
+  
   res <- NextMethod("`[`")
   if (isTRUE(j)) as.Plane(res) else as.numeric(res)
 }
 
 #' @export
 `[.Pair` <- function(x, i, j) {
+  if (nargs() == 2L && !missing(i)) {
+    return(as.numeric(unclass(x)[i])) # x[i]: elements, as for a matrix
+  }
   if (missing(j)) {
     j <- TRUE
   }
-
+  
   res <- NextMethod("`[`")
   if (isTRUE(j)) {
     if (is.Fault(x)) as.Fault(res) else as.Pair(res)
@@ -584,15 +599,15 @@ print.Fault <- function(x, ...) {
 rbind.spherical <- function(..., .class = NULL) {
   allargs <- list(...)
   allargs <- allargs[lengths(allargs) > 0L]
-
+  
   if (is.null(.class)) {
     .class <- class(allargs[[1]])[1]
   }
-
+  
   allargs_class <- lapply(allargs, function(i) {
     Spherical(i, .class = .class) |> unclass()
   })
-
+  
   do.call(rbind, allargs_class) |>
     as.spherical(.class)
 }

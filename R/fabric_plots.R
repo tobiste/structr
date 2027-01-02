@@ -51,6 +51,7 @@ vollmer <- function(x, ...) {
   
   if (is.Pair(x) & any(eig < 0)) eig <- abs(eig) |> sort(decreasing = TRUE)
   
+  eig <- pmax(eig, 0) # rounding errors
   
   # Vollmer
   N <- nrow(x)

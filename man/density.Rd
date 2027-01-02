@@ -17,7 +17,7 @@ density_calc(
   weights = NULL,
   upper.hem = NULL,
   radius = NULL,
-  kamb = is.null(kernel),
+  kamb = NULL,
   vmf_hw = NULL,
   vmf_optimal = c("cross", "rot"),
   axial = NULL,
@@ -31,13 +31,13 @@ rows are the observations and the columns are the coordinates.}
 
 \item{...}{arguments passed to \code{\link[=density_calc]{density_calc()}}}
 
-\item{FUN}{Only for \code{kamb = TRUE}. One of \code{\link[=exponential_kamb]{exponential_kamb()}} (the default),
+\item{FUN}{Counting method. One of \code{\link[=exponential_kamb]{exponential_kamb()}} (the default for \code{kamb = TRUE}),
 \code{\link[=linear_inverse_kamb]{linear_inverse_kamb()}}, \code{\link[=square_inverse_kamb]{square_inverse_kamb()}}, \code{\link[=kamb_count]{kamb_count()}}, and
 \code{\link[=schmidt_count]{schmidt_count()}}.}
 
 \item{n}{integer. Number of grid points in each direction.}
 
-\item{sigma}{numeric. Only for \code{kamb = TRUE}. Smoothing factor: the expected
+\item{sigma}{numeric. Only for Kamb's methods. Smoothing factor: the expected
 count of a uniform distribution, in standard deviations. Higher values give
 a larger counting circle, and thus more smoothing.}
 
@@ -50,8 +50,9 @@ hemisphere (\code{TRUE}) or lower hemisphere (\code{FALSE}). Defaults to
 
 \item{radius}{numeric. Radius of circle. Defaults to \code{getOption("structr.radius")}.}
 
-\item{kamb}{logical. Whether to use Kamb's method (\code{TRUE}, the default) or a
-kernel density estimate (\code{FALSE}, the default if \code{kernel} is given).}
+\item{kamb}{logical. Whether to use a counting method, i.e. Kamb or Schmidt
+(\code{TRUE}), or a kernel density estimate (\code{FALSE}). If \code{NULL} (the default), it is
+\code{TRUE} if \code{FUN} or \code{sigma} is given, and \code{FALSE} otherwise.}
 
 \item{vmf_hw}{numeric. Only for \code{kernel = "vmf"}. Kernel bandwidth in degrees,
 i.e. \eqn{1 / \sqrt{\kappa}} in radians.}
@@ -68,8 +69,8 @@ The density of directed data is only given for the lower (or upper)
 hemisphere, as set by \code{upper.hem}.}
 
 \item{kernel}{character. The kernel of the density estimate: \code{"vmf"} for von
-Mises-Fisher (the default for \code{kamb = FALSE}), or \code{"poussin"} for de la Vallée
-Poussin (Schaeben 1997).}
+Mises-Fisher (the default), or \code{"poussin"} for de la Vallée Poussin (Schaeben
+1997).}
 
 \item{halfwidth}{numeric. Only for \code{kernel = "poussin"}. Full width of the
 kernel at half of its maximum, in degrees (\eqn{b} in Schaeben 1997). If \code{NULL}
@@ -77,33 +78,118 @@ kernel at half of its maximum, in degrees (\eqn{b} in Schaeben 1997). If \code{N
 }
 \value{
 Object of class \code{"sph_density"}: a list with the grid coordinates \code{x}
-and \code{y} and the matrix \code{density} (\code{NA} outside the net). For the units, see
-\code{\link[=exponential_kamb]{exponential_kamb()}}. For \code{kamb = FALSE}, the units are multiples of the
-uniform density. For \code{kernel = "poussin"}, the list also contains the
+and \code{y} and the matrix \code{density} (\code{NA} outside the net). The units are
+multiples of the uniform density, except for Kamb's methods, see
+\code{\link[=exponential_kamb]{exponential_kamb()}}. For \code{kernel = "poussin"}, the list also contains the
 \code{halfwidth} in degrees.
 }
 \description{
 Density of axes or directed data on a regular grid in the equal-area projection.
 }
 \details{
-The de la Vallée Poussin kernel on the sphere is
+By default, the density is a kernel density estimate with the von Mises-Fisher
+kernel and a bandwidth found by cross-validation. The counting methods are used
+if \code{FUN} or \code{sigma} is given, or with \code{kamb = TRUE}.
+
+All methods sum up a function of the angle \eqn{\eta} between a grid point and
+each of the \eqn{n} observations. For axes, \eqn{\eta \le 90^\circ} is the angle
+to the closer end of the axis. The methods differ in the shape of the function,
+its width, and the units. The width has by far the largest effect. For weighted
+data, the counts are weighted, and \eqn{n} is the effective sample size.
+\subsection{Schmidt counting}{
+
+\code{FUN = schmidt_count} counts the observations within a circle with 1\% of the
+area of the hemisphere (of the sphere for directed data):
+\deqn{\frac{1}{0.01 n} \sum_{i=1}^{n} I(\cos \eta_i \ge 1 - 0.01)}
+where \eqn{I} is 1 if the condition is true, and 0 otherwise (0.02 instead of
+0.01 in the condition for directed data). The units are multiples of the
+uniform density, i.e. percent of the observations per 1\% area. The circle does
+not depend on \eqn{n}, so that small samples give isolated spots. The density
+has steps, as observations are either inside or outside (Schaeben 1984, p. 148).
+}
+
+\subsection{Kamb's method}{
+
+The area of the counting circle depends on \eqn{n}. Under a uniform
+distribution, the count in a circle with the area fraction \eqn{p} has the
+expected value \eqn{n p} and the standard deviation
+\eqn{s = \sqrt{n p (1 - p)}}. Kamb (1959) chooses the area so that
+\eqn{n p = k s}, where \eqn{k} is \code{sigma}:
+\deqn{p = \frac{k^2}{n + k^2}}
+(Davis & Titus 2017, Section 3.5). The density is the count divided by
+\eqn{s}. Hence, a uniform distribution has the density \eqn{k}, not 0 or 1.
+\code{FUN = kamb_count} is this method without smoothing. \code{linear_inverse_kamb} and
+\code{square_inverse_kamb} give less weight to observations close to the edge of the
+circle.
+
+\code{FUN = exponential_kamb} (the default for \code{kamb = TRUE}) has no circle, but the weights
+\deqn{\exp(f (\cos \eta - 1)), \quad f = 2 (1 + n / k^2)}
+(\eqn{f = 1 + n / k^2} for directed data). This is a von Mises-Fisher kernel
+with the concentration \eqn{\kappa = f}: the density divided by \code{sigma} is the
+von Mises-Fisher density for \code{vmf_hw} = \eqn{1 / \sqrt{f}} (in degrees). For axes,
+it only counts the closer end, which makes a difference for very small
+samples.
+
+The width of Kamb's methods only depends on \eqn{n} and \code{sigma}, not on how
+clustered the data are. They smooth small samples strongly, which blunts and
+widens clusters, and large samples weakly.
+}
+
+\subsection{Von Mises-Fisher kernel}{
+
+\code{kernel = "vmf"} is the mean of von Mises-Fisher densities centered at the
+observations (e.g. Schaeben 1984, p. 148; Jupp & Mardia 1989, Section 10). In
+multiples of the uniform density, the kernel is
+\deqn{\frac{\kappa}{\sinh \kappa} \exp(\kappa \cos \eta)}
+For axes, it is the mean of the kernels at both ends of the axis:
+\deqn{\frac{\kappa}{\sinh \kappa} \cosh(\kappa \cos \eta)}
+The concentration \eqn{\kappa} follows from the bandwidth \eqn{h} (\code{vmf_hw}, in
+radians):
+\deqn{\kappa = 1 / h^2}
+For small \eqn{h}, the kernel is close to a normal distribution with the
+standard deviation \eqn{h} in each direction.
+}
+
+\subsection{De la Vallée Poussin kernel}{
+
+\code{kernel = "poussin"}, in multiples of the uniform density, is
 \deqn{(\kappa + 1) \cos^{2 \kappa}(\eta / 2)}
-where \eqn{\eta} is the angle to the observation (Schaeben 1997, eq. 24). For
-axes, it is the mean of the kernels at both ends of the axis. The
-concentration \eqn{\kappa} follows from the halfwidth \eqn{b} (eq. 23):
+(Schaeben 1997, eq. 24). For axes, it is the mean of the kernels at both ends
+of the axis. The concentration \eqn{\kappa} follows from the halfwidth
+\eqn{b} (eq. 23):
 \deqn{\kappa = \frac{\ln(1/2)}{2 \ln \cos(b / 4)}}
 The shape is close to that of a von Mises-Fisher kernel with the concentration
 \eqn{\kappa / 2}, but it drops to 0 at the opposite direction. This relation
-is used for \code{vmf_optimal = "rot"}.
+is used for \code{vmf_optimal = "rot"}. Note that MTEX calls \eqn{b / 2} the
+halfwidth.
+}
 
-Note that MTEX calls \eqn{b / 2} the halfwidth.
+\subsection{Bandwidth of the kernels}{
+
+\code{vmf_optimal = "cross"} maximizes the likelihood of each observation under the
+density of all others. It adapts to clusters and girdles. As its time increases
+with \eqn{n^2}, samples of more than 2000 observations use 1000 evenly spaced
+rows, and the bandwidth is multiplied by \eqn{(1000 / n)^{1/6}}, the rate at
+which the optimal bandwidth decreases (García-Portugués 2013). \code{"rot"} is fast, but assumes a single cluster. It
+smooths girdles and several clusters too much. A single observation gets the
+bandwidth of Kamb's method, as nothing can be estimated from it.
+}
 }
 \examples{
 set.seed(20250411)
 test <- rfb(100, mu = Line(120, 10), k = 5, A = diag(c(-1, 0, 1)))
-density(x = test, n = 100, sigma = 3, weights = runif(100))
-density(x = test, n = 100, kamb = FALSE)
+
+# Von Mises-Fisher Kernel density with weights
+density(x = test, n = 100, weights = runif(100))
+
+# Von Mises-Fisher Kernel density with a fixed bandwidth
+density(x = test, n = 100, vmf_hw = 10)
+
+# De la Vallée Poussin Kernel density with a fixed halfwidth
 density(x = test, n = 100, kernel = "poussin", halfwidth = 30)
+
+# Kamb's method
+density(x = test, n = 100, sigma = 3)
 }
 \references{
 Davis, J. R., & Titus, S. J. (2017). Modern methods of analysis for
@@ -121,10 +207,17 @@ Jupp, P. E., & Mardia, K. V. (1989). A unified view of the theory of
 directional statistics, 1975-1988. International Statistical Review, 57(3),
 261-294.
 
+Kamb, W. B. (1959). Ice Petrofabric Observations from Blue Glacier, Washington,
+in Relation to Theory and Experiment. Journal of Geophysical Research, 54(11).
+
 Schaeben, H. (1997). A simple standard orientation density function: The
 hyperspherical de la Vallée Poussin kernel. Physica Status Solidi (B),
 200(2), 367-376.
 \doi{10.1002/1521-3951(199704)200:2<367::AID-PSSB367>3.0.CO;2-I}
+
+Vollmer, F. W. (1995). C program for automatic contouring of spherical
+orientation data using a modified Kamb method. Computers & Geosciences, 21(1),
+31–49. \doi{10.1016/0098-3004(94)00058-3}
 }
 \seealso{
 Other density:

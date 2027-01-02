@@ -60,6 +60,16 @@ test_that("arguments of the kernels", {
   expect_error(density(x, halfwidth = 10), "poussin")
   expect_error(density(x, kernel = "poussin", halfwidth = 400))
   expect_error(density(x, kernel = "other"))
+  
+  # the default is the von Mises-Fisher kernel
+  expect_equal(density(x), density(x, kernel = "vmf"))
+  expect_error(density(x, sigma = 3, kernel = "vmf"), "sigma")
+  expect_error(density(x, sigma = 3, vmf_hw = 10), "sigma")
+  # FUN or sigma select the counting methods
+  kamb <- density(x, kamb = TRUE)
+  expect_false(isTRUE(all.equal(kamb, density(x))))
+  expect_equal(density(x, sigma = 3), kamb)
+  expect_equal(density(x, FUN = exponential_kamb), kamb)
 })
 
 test_that("contour functions accept the de la Vallee Poussin kernel", {
@@ -73,4 +83,49 @@ test_that("contour functions accept the de la Vallee Poussin kernel", {
     expect_equal(f(d), d)
     expect_error(f(p, kernel = "poussin"), "density.params")
   }
+})
+
+test_that("the methods are related as described in the documentation", {
+  set.seed(1)
+  n <- 100
+  x <- rvmf(n, Line(120, 40), 15)
+  r <- Ray(x[, 1], x[, 2])
+  l <- Line(r)
+  f <- 2 * (1 + n / 9)
+  hw <- function(k) 180 / pi / sqrt(k)
+  # exponential Kamb is a von Mises-Fisher kernel
+  expect_equal(density(l, kamb = TRUE)$density / 3, density(l, kernel = "vmf", vmf_hw = hw(f))$density, tolerance = 1e-6)
+  expect_equal(density(r, kamb = TRUE)$density / 3, density(r, kernel = "vmf", vmf_hw = hw(f / 2))$density, tolerance = 1e-6)
+  # Kamb: the area fraction of the circle is p
+  p <- 9 / (n + 9)
+  d <- c(1, 1 - p + 1e-9, 1 - p - 1e-9)
+  k <- kamb_count(d, 3, n)
+  expect_equal(k$count, c(1, 1, 0))
+  expect_equal(k$units, sqrt(n * p * (1 - p)))
+})
+
+test_that("leaving out the far end of an axis does not change the kernels", {
+  d <- seq(-1, 1, length.out = 501)
+  both_ends <- function(f, k) (f(d, k, FALSE) + f(-d, k, FALSE)) / 2
+  for (k in c(1, 49.9, 50.1, 61, 400)) {
+    expect_lt(max(abs(.vmf_kernel(d, k) - both_ends(.vmf_kernel, k))), 1e-12)
+    expect_lt(max(abs(.poussin_kernel(d, k) - both_ends(.poussin_kernel, k))), 1e-12)
+  }
+})
+
+test_that("the default bandwidth works for very small and very large samples", {
+  set.seed(1)
+  for (x in list(Line(10, 20), Line(c(10, 10), c(20, 20)), Ray(c(0, 180), c(90, -90)))) {
+    for (method in c("cross", "rot")) {
+      d <- density(x[1, ], n = 32, vmf_optimal = method)$density
+      expect_true(all(is.finite(d[!is.na(d)])) && any(!is.na(d)))
+    }
+    d <- density(x, n = 32)$density
+    expect_true(all(is.finite(d[!is.na(d)])) && any(!is.na(d)))
+  }
+  
+  # the bandwidth of a subsample is close to that of the full sample
+  xyz <- unname(unclass(Vec3(rvmf(4000, Line(120, 40), 20))))
+  full <- function(k) .vmf_bandwidth(xyz[k, ])
+  expect_equal(.vmf_bandwidth(xyz), full(1:2000) * 2^(-1 / 6), tolerance = 0.15)
 })
