@@ -84,6 +84,10 @@ If `fill=TRUE`, a small circle is filled around its axis. A great circle
 (`stereo_greatcircle()`) is filled between its arc and the primitive
 circle in the dip direction of the plane.
 
+Rows of `x` with missing values are omitted. Arguments with one value
+for each row, such as `d` or `col`, still refer to the rows of the
+original `x`.
+
 ## See also
 
 [`lines.spherical()`](https://tobiste.github.io/structr/reference/lines.md),

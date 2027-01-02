@@ -2,6 +2,13 @@
 
 ## structr (development version)
 
+- Stereonet plotting functions,
+  e.g. [`stereo_greatcircle()`](https://tobiste.github.io/structr/reference/stereo_cones.md),
+  omit rows with missing values. Colors, symbols, labels, and cone
+  angles stay matched to the original rows. Previously, missing values
+  gave an error in many functions. Written by Claude (Anthropic’s AI
+  model).
+
 ## structr 0.2.2.9022 *01_01_2027*
 
 Unless noted otherwise, the code changes below, their tests and

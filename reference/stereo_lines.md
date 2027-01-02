@@ -42,7 +42,8 @@ stereo_lines(x, upper.hem = NULL, earea = NULL, radius = NULL, ...)
 
 two-column matrix of the stereographic or equal-area coordinates
 (invisible). If the line crosses the primitive circle, the crossing
-points are added and separated by `NA`.
+points are added and separated by `NA`. Rows with missing values are
+omitted and interrupt the line.
 
 ## See also
 

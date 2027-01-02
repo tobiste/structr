@@ -69,6 +69,10 @@ If `x` is a Ray and `pch` is `NULL`, solid symbols show rays pointing
 into the displayed hemisphere (the lower one by default), while open
 symbols point into the other hemisphere.
 
+Rows of `x` with missing values are omitted. Arguments with one value
+for each row, such as `col`, `pch`, or `lab`, still refer to the rows of
+the original `x`.
+
 ## See also
 
 Other stereo-plot:

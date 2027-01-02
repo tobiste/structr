@@ -70,7 +70,8 @@ variance_plot(
 
 list. `angles` is a vector of the geodesic angles (in degrees) between
 all vectors in `x` and `y` (or the mean), and `var` is a scalar giving
-the Fréchet variance.
+the Fréchet variance. Rows of `x` with missing values are omitted, and
+their angle is `NA`.
 
 ## See also
 

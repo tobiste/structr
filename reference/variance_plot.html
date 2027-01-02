@@ -135,7 +135,8 @@ Defaults to <code>getOption("structr.earea")</code>.</p></dd>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>list. <code>angles</code> is a vector of the geodesic angles (in degrees)
-between all vectors in <code>x</code> and <code>y</code> (or the mean), and <code>var</code> is a scalar giving the Fréchet variance.</p>
+between all vectors in <code>x</code> and <code>y</code> (or the mean), and <code>var</code> is a scalar giving the Fréchet variance.
+Rows of <code>x</code> with missing values are omitted, and their angle is <code>NA</code>.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>

@@ -77,6 +77,10 @@ two-column matrix of the stereographic or equal-area coordinates
 `"Plane"`, `"Pair"`, and `"Fault"` objects will be displayed as pole to
 the plane (only).
 
+Rows of `x` with missing values are omitted. Arguments with one value
+for each row, such as `col`, `pch`, or `lab`, still refer to the rows of
+the original `x`.
+
 ## See also
 
 Other stereo-plot:
